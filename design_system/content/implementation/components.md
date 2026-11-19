@@ -58,7 +58,8 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 
 ## Navigation
 
-- Navs, tabs, pills and breadcrumbs are Bootstrap's, used unmodified. Keep the ARIA attributes Bootstrap's examples carry.
+- Navs, tabs, pills and breadcrumbs are Bootstrap's. Keep the ARIA attributes Bootstrap's examples carry.
+- **Underline tabs** (`.nav-underline`) are the system's one change: every tab is bold, the inactive ones Dark Greystone and the active one the body text colour over a maroon underline. Use them for tabs inside a component, such as the search box; Bootstrap's boxed `.nav-tabs` inside a bordered box would nest borders.
 - Give every `<nav>` its own `aria-label`, since a page usually has several.
 - End a breadcrumb on the current page, unlinked.
 - The site's own header and footer are in [Site Chrome](/design/implementation/site-chrome/).
