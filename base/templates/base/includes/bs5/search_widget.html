@@ -31,7 +31,6 @@
         <form action="/switchboard/" method="post" data-ga-label="Library Catalog">
           {% csrf_token %}
           <input type="hidden" name="which-form" value="catalog">
-          <h3 class="h5">Library Catalog</h3>
           <label class="visually-hidden" for="search_form1">Search the Library Catalog</label>
           <label class="visually-hidden" for="search-widget-type">Search in</label>
           <div class="input-group">
@@ -137,7 +136,6 @@
         <form action="/switchboard/" method="post" data-ga-label="Website Search">
           {% csrf_token %}
           <input type="hidden" name="which-form" value="website">
-          <h3 class="h5">Website Search</h3>
           <label class="visually-hidden" for="search_form5">Search the Library website</label>
           <div class="input-group">
             <input class="form-control" type="search" name="query" id="search_form5" placeholder="lockers" data-search-widget-query>

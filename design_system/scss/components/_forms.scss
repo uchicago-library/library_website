@@ -11,3 +11,13 @@
   max-width: 40%;
   min-width: 0;
 }
+
+/// An input group's outer corners are pills, so a search box's input and its
+/// pill button read as one shape, as the header's search field does.
+.input-group {
+  --bs-border-radius: var(--bs-border-radius-pill);
+
+  > .form-control:first-child {
+    padding-inline-start: $input-padding-x * 1.5;
+  }
+}
