@@ -20,7 +20,7 @@
             {% picture story.thumbnail format-{avif,jpeg} fill-{273x125,546x250} sizes="(min-width: 576px) 50vw, 100vw" alt="" class="card-img-top h-auto" %}
             <div class="card-body">
               {% if category %}<p class="small text-body-secondary mb-1">{{ category }}</p>{% endif %}
-              <h3 class="h6 card-title"><a href="{% pageurl story %}" class="stretched-link" data-ga-position="{{ forloop.counter }}" data-ga-label="{{ category }}">{{ story.title }}</a></h3>
+              <h3 class="h5 card-title"><a href="{% pageurl story %}" class="stretched-link" data-ga-position="{{ forloop.counter }}" data-ga-label="{{ category }}">{{ story.title }}</a></h3>
               <p class="card-text small mb-0">{{ story.excerpt|richtext|striptags }}</p>
             </div>
           </article>
