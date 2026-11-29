@@ -1,35 +1,33 @@
 {% load wagtailimages_tags %}
-{% image value.image original as original %}
+{% comment %}
+  Image block: a figure, full width or beside the text (Components › Images).
+  The stored alignment values are Bootstrap 3 class names, kept as data:
+  pull-left and pull-right become .figure-start and .figure-end, which float
+  from md; fullwidth takes the column. "Lightbox" links the image to a larger
+  rendition, which lightbox.js opens in a modal.
 
-{% if value.alignment == 'fullwidth' %}
-    {% image value.image width-800 as tmp_img %}
-{% else %}
-    {% image value.image width-400 as tmp_img %}
-{% endif %}
-
-<figure class="imgcaption {{ value.alignment }}">
-    {% if value.lightbox %}
-        <a href="{{ original.url }}" data-toggle="lightbox">
-            <img src="{{ tmp_img.url }}" alt="{% firstof value.alt_text value.image %}" class="img-responsive" />
-        </a>
-    {% else %}
-        <img src="{{ tmp_img.url }}" alt="{% firstof value.alt_text value.image %}" class="img-responsive" />
-    {% endif %}
-
-    {% if value.title or value.citation or value.caption %}
-        <figcaption>
-            {% if value.title %}
-                <span class="img-title">{{value.title}}</span><br/>
-            {% endif %}
-            {% if value.citation %}
-                <span class="img-citation">{{value.citation}}</span><br/>
-            {% endif %}
-            {% if value.caption %}
-                <span class="img-caption">{{value.caption}}</span><br/>
-            {% endif %}
-            {% if value.source %}
-                <a class="img-src" href="{{value.source}}">{{value.source}}</a>
-            {% endif %}
-        </figcaption>
-    {% endif %}
+  Context: value (image, title, citation, caption, alt_text, alignment,
+  source, lightbox).
+{% endcomment %}
+<figure class="figure {% if value.alignment == "pull-left" %}figure-start{% elif value.alignment == "pull-right" %}figure-end{% else %}d-block clear-both{% endif %}">
+  {% if value.lightbox %}
+    {% image value.image max-2000x2000 as large %}
+    <a href="{{ large.url }}" data-ucl-lightbox="{% firstof value.title '' %}">
+  {% endif %}
+  {% if value.alignment == "fullwidth" %}
+    {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 760px, (min-width: 992px) 600px, 100vw" class="figure-img img-fluid" alt=value.alt_text %}
+  {% else %}
+    {% srcset_image value.image width-{400,800} sizes="(min-width: 768px) 320px, 100vw" class="figure-img img-fluid" alt=value.alt_text %}
+  {% endif %}
+  {% if value.lightbox %}
+    <span class="visually-hidden">View larger</span></a>
+  {% endif %}
+  {% if value.title or value.citation or value.caption or value.source %}
+    <figcaption class="figure-caption">
+      {% if value.title %}<span class="d-block fw-semibold text-body">{{ value.title }}</span>{% endif %}
+      {% if value.caption %}<span class="d-block">{{ value.caption }}</span>{% endif %}
+      {% if value.citation %}<span class="d-block">{{ value.citation }}</span>{% endif %}
+      {% if value.source %}<a href="{{ value.source }}">Image source</a>{% endif %}
+    </figcaption>
+  {% endif %}
 </figure>

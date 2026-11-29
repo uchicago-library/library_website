@@ -1,0 +1,76 @@
+"""
+StreamField block templates on the design system (#1113, #1123): each branch
+that depends on a block's value, and the hooks scripts rely on.
+"""
+
+from django.test import TestCase
+from wagtail.images.models import Image
+from wagtail.images.tests.utils import get_test_image_file
+
+from base.models import DuoImage, ImageBlock, SoloImage
+
+
+def make_image(title="Reading Room"):
+    return Image.objects.create(title=title, file=get_test_image_file())
+
+
+class ImageBlocksTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.image = make_image()
+
+    def render_image(self, **fields):
+        block = ImageBlock()
+        value = block.to_python(
+            {
+                "image": self.image.pk,
+                "alt_text": "Readers at long tables",
+                "alignment": "fullwidth",
+                "lightbox": False,
+                **fields,
+            }
+        )
+        return block.render(value)
+
+    def test_stored_alignment_maps_to_a_figure_class(self):
+        # The stored values are Bootstrap 3 class names, kept as data.
+        for stored, expected in [
+            ("pull-left", "figure-start"),
+            ("pull-right", "figure-end"),
+            ("fullwidth", "d-block clear-both"),
+        ]:
+            with self.subTest(stored=stored):
+                html = self.render_image(alignment=stored)
+                self.assertIn(f'class="figure {expected}"', html)
+                self.assertNotIn(stored, html)
+
+    def test_lightbox_links_the_image_for_the_script(self):
+        html = self.render_image(lightbox=True, title="The reading room")
+        self.assertIn('data-ucl-lightbox="The reading room"', html)
+        self.assertNotIn("data-ucl-lightbox", self.render_image(lightbox=False))
+
+    def test_images_come_in_several_sizes(self):
+        html = self.render_image()
+        self.assertIn("srcset=", html)
+        self.assertIn('alt="Readers at long tables"', html)
+
+    def test_exhibit_images_fall_back_to_the_image_title_for_alt_text(self):
+        solo = SoloImage()
+        html = solo.render(solo.to_python({"image": self.image.pk, "alt_text": ""}))
+        self.assertIn('alt="Reading Room"', html)
+        self.assertIn("data-ucl-lightbox", html)
+
+    def test_duo_image_renders_both_images(self):
+        other = make_image("Stacks")
+        duo = DuoImage()
+        html = duo.render(
+            duo.to_python(
+                {
+                    "image_one": {"image": self.image.pk, "alt_text": "One"},
+                    "image_two": {"image": other.pk, "alt_text": "Two"},
+                }
+            )
+        )
+        self.assertIn('alt="One"', html)
+        self.assertIn('alt="Two"', html)
+        self.assertEqual(html.count("data-ucl-lightbox"), 2)

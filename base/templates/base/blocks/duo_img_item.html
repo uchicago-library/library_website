@@ -1,0 +1,15 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  One image of the duo_image block, in its grid column.
+
+  Context: value (image, citation, caption, alt_text).
+{% endcomment %}
+{% image value.image max-2000x2000 as large %}
+{% firstof value.alt_text value.image.title as alt %}
+<figure class="figure col mb-0">
+  <a href="{{ large.url }}" data-ucl-lightbox="{{ value.image.title }}">
+    {% srcset_image value.image width-{400,800} sizes="(min-width: 1200px) 370px, (min-width: 576px) 45vw, 100vw" class="figure-img img-fluid" alt=alt %}
+    <span class="visually-hidden">View larger</span>
+  </a>
+  {% include "base/blocks/exhibit_figure_caption.html" with value=value only %}
+</figure>

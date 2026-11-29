@@ -1,25 +1,23 @@
 {% load wagtailimages_tags %}
-{% image value.image original as original %}
+{% comment %}
+  Web exhibit image with its caption beside it from md, below it on phones
+  (Components › Images). The image opens larger in the lightbox. Alt text
+  falls back to the image's title, as before.
 
-<div class="col-xs-12 collex-solo">
-    <div class="row">
-        <div class="col-sm-12 col-md-7">
-            <a href="{{original.url}}" data-toggle="lightbox">
-                <img class="img-responsive" src="{{original.url}}" alt="{% firstof value.alt_text value.image %}"/>
-            </a>
-        </div>
-        <div class="col-sm-12 col-md-5">
-            {% if value.image %}
-                <span class="img-title">{{value.image}}</span><br>
-            {% endif %}
-            {% if value.citation %}
-                <span class="img-citation">{{value.citation}}</span>
-            {% endif %}
-            {% if value.caption %}
-                <span class="img-caption">
-                    {{value.caption}}
-                </span>
-            {% endif %}
-        </div>
+  Context: value (image, citation, caption, alt_text).
+{% endcomment %}
+{% image value.image max-2000x2000 as large %}
+<figure class="figure d-block clear-both">
+  <div class="row g-4">
+    <div class="col-md-7">
+      <a href="{{ large.url }}" data-ucl-lightbox="{{ value.image.title }}">
+        {% firstof value.alt_text value.image.title as alt %}
+        {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 450px, (min-width: 768px) 55vw, 100vw" class="figure-img img-fluid mb-0" alt=alt %}
+        <span class="visually-hidden">View larger</span>
+      </a>
     </div>
-</div>
+    <div class="col-md-5">
+      {% include "base/blocks/exhibit_figure_caption.html" with value=value only %}
+    </div>
+  </div>
+</figure>

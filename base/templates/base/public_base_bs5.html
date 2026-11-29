@@ -245,6 +245,8 @@
     {% include "base/includes/bs5/footer.html" %}
 
     <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
+    {# Opens images marked data-ucl-lightbox in a modal (Components › Images). #}
+    <script src="{% static "design_system/js/lightbox.js" %}"></script>
     {# jQuery stays until #1118: the scripts below still use it. #}
     <script src="{% static "base/js/jquery.min.js" %}"></script>
     <script src="{% static "base/js/voc-button.js" %}"></script>
