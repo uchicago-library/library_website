@@ -48,7 +48,7 @@ DEMOS = {
     "content-blocks": (
         "Content Blocks",
         "The patterns a page's body is built from, in the main column beside "
-        "a sidebar: figures, images beside the text, the lightbox, quotes and "
+        "a sidebar: figures, the lightbox, button groups, sections, quotes and "
         "video.",
     ),
     "layouts": (

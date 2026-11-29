@@ -61,7 +61,7 @@
             <figcaption class="figure-caption">They stack below the <code>sm</code> breakpoint.</figcaption>
           </figure>
         </div>
-        <span class="element-label badge">.row.row-cols-sm-2 &gt; figure.figure.col</span>
+        <span class="element-label badge">.row-cols-sm-2 <span class="element-label badge">.row.row-cols-sm-2 &gt; figure.figure.col</span>gt; .figure.col</span>
       </div>
 
       <h2 class="mt-5">Buttons</h2>
@@ -82,7 +82,77 @@
           </blockquote>
           <figcaption class="blockquote-footer">A student, in <cite>The Maroon</cite>, 1932</figcaption>
         </figure>
-        <span class="element-label badge">figure &gt; blockquote.blockquote + figcaption.blockquote-footer</span>
+        <span class="element-label badge">.blockquote + .blockquote-footer</span>
+      </div>
+
+      <h2 class="mt-5">Sections</h2>
+      <p>Inside a column beside a sidebar, a section is a rounded panel at the column's width.</p>
+
+      <div class="element-with-label mt-4" id="demo-section-light">
+        <section class="section section--light" aria-labelledby="demo-section-light-heading">
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-light-heading">Ask a librarian</h2>
+              <p>Chat, email or meet with a librarian about your research, any day of the week.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="#">Start a chat</a>
+                <a class="btn btn-default" href="#">Book a consultation</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section.section--light</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-section-dark">
+        <section class="section section--dark" aria-labelledby="demo-section-dark-heading">
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-dark-heading">Support the Library</h2>
+              <p>Gifts fund collections, spaces and the people who care for them. <a href="#">Read about our donors</a>.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light" href="#">Make a gift</a>
+                <a class="btn btn-outline-white" href="#">Other ways to give</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section.section--dark</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-section-split">
+        <section class="section section--split section--light" aria-labelledby="demo-section-split-heading">
+          <div class="section__media">
+            <img class="section__image" src="{% static 'design_system/img/demo/portrait.jpg' %}" alt="A reader seated by a tall window" style="--section-focus: 50% 30%">
+          </div>
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-split-heading">Quiet study</h2>
+              <p>Silent floors and carrels in every library, open to everyone with a UChicago ID.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-default" href="#">Find a study space</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section--split.section--light</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-section-image">
+        <section class="section section--image" aria-labelledby="demo-section-image-heading">
+          <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 60%">
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-image-heading">Visit the reading room</h2>
+              <p>Anyone can use the collections. Request what you would like to see before you come.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light" href="#">Plan your visit</a>
+                <a class="btn btn-outline-white" href="#">See the hours</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section.section--image</span>
       </div>
 
       <h2 class="mt-5">Video</h2>
@@ -100,6 +170,43 @@
         <p class="mb-0">The patterns on this page sit in the main column beside a sidebar, the narrowest column they meet on the site.</p>
       </div>
     </aside>
+  </div>
+
+  <div class="mt-5" id="demo-section-bleed">
+    <div class="row">
+      <div class="col-lg-10 mx-auto">
+        <h2>Sections on a page with no sidebar</h2>
+        <p>With <code>.section--bleed</code>, a section spans the viewport and its content lines up with the page.</p>
+      </div>
+    </div>
+    <section class="section section--image section--bleed" aria-labelledby="demo-bleed-image-heading">
+      <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 60%">
+      <div class="section__inner">
+        <div class="container-lg">
+          <div class="section__content">
+            <h2 id="demo-bleed-image-heading">A history of the book</h2>
+            <p>Five centuries of printing, binding and reading, in a new exhibition at the Special Collections Research Center.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-light" href="#">See the exhibition</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section section--split section--split-end section--dark section--bleed" aria-labelledby="demo-bleed-split-heading">
+      <div class="section__media">
+        <img class="section__image" src="{% static 'design_system/img/demo/portrait.jpg' %}" alt="" style="--section-focus: 50% 30%">
+      </div>
+      <div class="section__inner">
+        <div class="section__content">
+          <h2 id="demo-bleed-split-heading">Workshops for graduate students</h2>
+          <p>Citation management, data visualisation and writing a literature review, every week of the quarter.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-light" href="#">See this week's workshops</a>
+          </div>
+        </div>
+      </div>
+    </section>
   </div>
 
   <template class="ds-annotations-template">
@@ -120,6 +227,18 @@
     </div>
     <div data-target="#demo-button-group" data-category="tracking" data-title="Tracking">
       The group names its <code>data-ga-subcategory</code>, and each button its <code>data-ga-label</code>.
+    </div>
+    <div data-target="#demo-section-image" data-category="a11y" data-title="Contrast over any image">
+      The scrim (<code>$ucl-scrim</code>, Greystone Black at 65%) keeps white text at least 5.18:1 even over a white image, and the focus outline turns white. The photograph is decorative, so <code>alt=""</code>.
+    </div>
+    <div data-target="#demo-section-split" data-category="responsive" data-title="Stacking">
+      Below <code>lg</code> the image sits above the text, whichever side it takes from <code>lg</code>.
+    </div>
+    <div data-target="#demo-section-light" data-category="a11y" data-title="Heading">
+      A section's heading is an <code>&lt;h2&gt;</code>, and names the section through <code>aria-labelledby</code>.
+    </div>
+    <div data-target="#demo-section-bleed" data-category="behavior" data-title="Full width only without a sidebar">
+      <code>.section--bleed</code> breaks out of the column, so it is only for pages with no sidebar. Beside a sidebar, the section stays a rounded panel.
     </div>
     <div data-target="#demo-quote" data-category="a11y" data-title="Attribution">
       The <code>figcaption</code> ties the attribution to the quote, and <code>&lt;cite&gt;</code> marks the title of the work.

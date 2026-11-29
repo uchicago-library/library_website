@@ -1,0 +1,148 @@
+// Section — a band that sets a call to action or a landing page's part apart
+// from the text around it: a heading, a few sentences and a button group, on
+// a plain surface, over a photograph, or beside one. Documented under
+// Components › Sections.
+
+/// A section of a page set apart as a band: a heading, a few sentences and up
+/// to three buttons. Takes a theme (`.section--light` or `.section--dark`) or
+/// the image layout (`.section--image`), and optionally `.section--split`.
+/// Inside a column it is a rounded panel; with `.section--bleed` it spans the
+/// viewport.
+.section {
+  position: relative;
+  margin-bottom: $spacer * 1.5;
+  overflow: hidden;
+  border-radius: var(--bs-border-radius-lg);
+}
+
+/// The section's padded content area. Inside `.section--bleed`, wrap the
+/// content in `.container-lg` so it lines up with the page.
+.section__inner {
+  position: relative;
+  z-index: 2;
+  padding: ($spacer * 2) ($spacer * 1.5);
+
+  @include media-breakpoint-up(lg) {
+    padding: ($spacer * 3);
+  }
+}
+
+/// The heading, text and buttons, kept to a readable measure.
+.section__content {
+  max-width: 40rem;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+/// Light theme: the subtlest grey surface, with body text.
+.section--light {
+  background-color: var(--bs-tertiary-bg);
+}
+
+/// Dark theme: Greystone Black with white text and links, as `.text-bg-dark`.
+/// Buttons on it are `.btn-light` and `.btn-outline-white`.
+.section--dark,
+.section--image {
+  --bs-heading-color: #fff;
+  --bs-body-color: #fff;
+  --bs-link-color-rgb: 255, 255, 255;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+
+  color: #fff;
+  background-color: var(--bs-dark);
+}
+
+/// Text over a photograph. The image (`.section__image`) fills the section,
+/// cropped round its focal point (`--section-focus`, an `object-position`),
+/// under `$ucl-scrim`, so white text keeps AA contrast whatever the image.
+/// The photograph is decorative (`alt=""`): the text carries the message.
+.section--image {
+  display: flex;
+  align-items: center;
+  min-height: 20rem;
+
+  // White focus outline: the light lake outline falls to 2:1 on the scrim
+  // over a bright photograph; white stays at least 5.18:1.
+  --bs-focus-ring-color: #fff;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: '';
+    background-color: $ucl-scrim;
+  }
+
+  > .section__inner {
+    flex-grow: 1;
+  }
+}
+
+/// The section's photograph, filling its area and cropped round the focal
+/// point the template sets as `--section-focus` (for example `30% 40%`).
+.section__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--section-focus, 50% 50%);
+}
+
+/// Image beside the text, half and half from `lg`. Below `lg` the image sits
+/// above the text, whichever side it takes from `lg`. Combine with a theme
+/// for the text's half. The image may carry meaning, so it takes alt text
+/// unless it is decorative.
+.section--split {
+  display: grid;
+
+  @include media-breakpoint-up(lg) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/// The half of `.section--split` that holds the image.
+.section__media {
+  position: relative;
+  min-height: 14rem;
+
+  @include media-breakpoint-up(lg) {
+    min-height: 20rem;
+  }
+}
+
+/// Modifier for `.section--split` that puts the image after the text from
+/// `lg`. Below `lg` the image stays above it.
+.section--split-end > .section__media {
+  @include media-breakpoint-up(lg) {
+    order: 2;
+  }
+}
+
+/// Spans the viewport's width, out of the column it sits in, for pages with
+/// no sidebar. On a page with a sidebar leave it off: the section stays a
+/// rounded panel at the column's width.
+.section--bleed {
+  margin-inline: calc(50% - 50vw);
+  border-radius: 0;
+
+  > .section__inner {
+    padding-inline: 0;
+  }
+
+  &.section--split > .section__inner {
+    padding-inline: $spacer * 1.5;
+
+    @include media-breakpoint-up(lg) {
+      padding-inline: $spacer * 3;
+    }
+  }
+}
+
+// 100vw includes a vertical scrollbar, which would let a bleeding section
+// scroll the page sideways by its width.
+body:has(.section--bleed) {
+  overflow-x: clip;
+}

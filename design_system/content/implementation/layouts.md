@@ -100,3 +100,5 @@ Each band spans the viewport while its content stays in the standard container, 
 ```
 
 Use a surface token such as `bg-body-secondary` or `bg-primary` rather than a literal colour. For a dark band, use `text-bg-dark`, sparingly: see [Dark Surfaces](/design/guidelines/color/#dark-surfaces).
+
+For a band that calls visitors to act, with a heading, a sentence or two and buttons, use the [section component](/design/implementation/components/#sections). It has named themes, a photograph layout and a split layout, and spans the viewport only on pages with no sidebar.

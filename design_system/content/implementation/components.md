@@ -49,6 +49,43 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 </figure>
 ```
 
+## Sections
+
+A section sets one part of a page apart as a band, for a call to action or the parts of a landing page: a heading, a sentence or two, and a [button group](#buttons). Use one where a visitor should stop and act, not to box ordinary text.
+
+- **Layouts.** Pick one:
+    - a plain band in a theme: `.section--light` or `.section--dark`;
+    - text over a photograph: `.section--image`;
+    - the photograph beside the text: `.section--split` with a theme, plus `.section--split-end` to put the image second.
+
+    Themes are named for what they look like, not chosen colour by colour. Maroon is not one of them: it is kept for calls to action ([Color](/design/guidelines/color/)).
+- **Text over a photograph stays readable whatever the image.** `$ucl-scrim` (Greystone Black at 65%) darkens it, keeping white text at least 5.18:1 even over a white image, and the focus outline turns white. Don't lighten it to show more of the photograph. A photograph behind text is decorative, `alt=""`, since the text carries the message.
+- **Crop round the focal point.** `.section__image` fills its area with `object-fit: cover`, positioned by `--section-focus` (an `object-position`, such as `30% 40%`), so the subject stays in view at every width. Serve it in several sizes with `srcset`.
+- **A photograph beside the text may carry meaning.** Give it alt text, or `alt=""` when it is decorative.
+- **On a phone** the image layout keeps its text over the photograph, and the split layout puts the image above the text, whichever side it takes from `lg`.
+- **Headings.** The section's heading is an `<h2>`: a section is one of the page's main parts. Name the section with `aria-labelledby` pointing at it.
+- **Width.** On a page with no sidebar, add `.section--bleed`: the band spans the viewport, and its content sits in `.container-lg` so it lines up with the page. On a page with a sidebar, leave it off: the section stays a rounded panel at the column's width. Breaking out of a column with a sidebar beside it would cover the sidebar.
+- **Buttons** on the dark theme and on a photograph are `.btn-light` for the main action and `.btn-outline-white` for the rest.
+- **Sparingly.** A page with several dark or image bands loses the contrast that makes one stand out ([Dark Surfaces](/design/guidelines/color/#dark-surfaces)).
+
+```html
+<section class="section section--image section--bleed" aria-labelledby="visit-heading">
+  <img class="section__image" src="…" srcset="…" sizes="100vw" alt="" style="--section-focus: 30% 40%">
+  <div class="section__inner">
+    <div class="container-lg">
+      <div class="section__content">
+        <h2 id="visit-heading">Visit the reading room</h2>
+        <p>Anyone can use the collections. Request what you'd like to see before you come.</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-light" href="…">Plan your visit</a>
+          <a class="btn btn-outline-white" href="…">See the hours</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+```
+
 ## Quotes
 
 - **A quotation is a figure**, so its attribution stays tied to it: `figure > blockquote.blockquote` for the words, and `figcaption.blockquote-footer` for who said them. Put the title of a work in `<cite>`.
