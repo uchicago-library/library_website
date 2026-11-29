@@ -13,6 +13,7 @@ from wagtail.images.tests.utils import get_test_image_file
 from base.models import (
     DefaultBodyFields,
     DuoImage,
+    HeadingBlock,
     ImageBlock,
     ReusableContentBlock,
     SoloImage,
@@ -150,3 +151,12 @@ class ReusableContentBlockTestCase(TestCase):
                     self.assertIn(expected, html)
                 else:
                     self.assertNotIn("-subtle", html)
+
+
+class HeadingBlockTestCase(TestCase):
+    def test_renders_at_the_chosen_level(self):
+        block = HeadingBlock()
+        for level in ["h2", "h3", "h4", "h5"]:
+            with self.subTest(level=level):
+                html = block.render(block.to_python({"text": "Hours", "level": level}))
+                self.assertHTMLEqual(html, f"<{level}>Hours</{level}>")

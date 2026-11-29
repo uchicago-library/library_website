@@ -1,0 +1,6 @@
+{% comment %}
+  Heading block: the text at the level the editor chose (h2–h5).
+
+  Context: value (text, level).
+{% endcomment %}
+{% if value.level == "h3" %}<h3>{{ value.text }}</h3>{% elif value.level == "h4" %}<h4>{{ value.text }}</h4>{% elif value.level == "h5" %}<h5>{{ value.text }}</h5>{% else %}<h2>{{ value.text }}</h2>{% endif %}

@@ -69,7 +69,7 @@ def image_blocks(image):
         "caption": "<p>Caption for a solo image.</p>",
         "alt_text": "Solo image",
     }
-    blocks = [{"type": "h2", "value": "Images"}]
+    blocks = [{"type": "heading", "value": {"text": "Images", "level": "h2"}}]
     for alignment in ["fullwidth", "pull-left", "pull-right"]:
         blocks += [
             {
@@ -110,10 +110,10 @@ def image_blocks(image):
 def body(image, staff, snippet):
     blocks = [
         {"type": "paragraph", "value": {"paragraph": TEXT}},
-        {"type": "h2", "value": "Heading 2"},
-        {"type": "h3", "value": "Heading 3"},
-        {"type": "h4", "value": "Heading 4"},
-        {"type": "h5", "value": "Heading 5"},
+        {"type": "heading", "value": {"text": "Heading 2", "level": "h2"}},
+        {"type": "heading", "value": {"text": "Heading 3", "level": "h3"}},
+        {"type": "heading", "value": {"text": "Heading 4", "level": "h4"}},
+        {"type": "heading", "value": {"text": "Heading 5", "level": "h5"}},
         {
             "type": "columns_block",
             "value": [
@@ -126,7 +126,7 @@ def body(image, staff, snippet):
             "value": {"quote": "A block quote.", "attribution": "Its author"},
         },
         {"type": "pullquote", "value": {"quote": "<p>A pull quote.</p>"}},
-        {"type": "h2", "value": "Links"},
+        {"type": "heading", "value": {"text": "Links", "level": "h2"}},
     ]
     for button_type in ["btn-primary", "btn-default", "btn-reserve"]:
         blocks.append(
@@ -164,7 +164,7 @@ def body(image, staff, snippet):
     ]
     blocks += image_blocks(image)
     blocks += [
-        {"type": "h2", "value": "Layout and data"},
+        {"type": "heading", "value": {"text": "Layout and data", "level": "h2"}},
         {
             "type": "table",
             "value": {

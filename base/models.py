@@ -848,6 +848,10 @@ class ReusableContentBlock(StructBlock):
     class Meta:
         icon = "folder-inverse"
         template = "base/blocks/reusable_content.html"
+        description = (
+            "A snippet of content shared between pages, so a change to it "
+            "reaches every page that uses it."
+        )
 
 
 class ImageFormatChoiceBlock(FieldBlock):
@@ -897,6 +901,12 @@ class ImageBlock(StructBlock):
     class Meta:
         icon = "image"
         template = "base/blocks/img.html"
+        label_format = "Image: {alt_text}"
+        description = (
+            "One image with an optional title, caption and credit, at the "
+            "column's width or beside the text. Turn on the lightbox to let "
+            "visitors open it larger."
+        )
 
 
 class SoloImage(StructBlock):
@@ -915,6 +925,11 @@ class SoloImage(StructBlock):
     class Meta:
         icon = "image"
         template = "base/blocks/solo_img.html"
+        label_format = "Exhibit image: {alt_text}"
+        description = (
+            "An exhibit image with its title, citation and caption beside it. "
+            "Visitors can open the image larger."
+        )
 
 
 class DuoImage(StructBlock):
@@ -931,6 +946,10 @@ class DuoImage(StructBlock):
     class Meta:
         icon = "image"
         template = "base/blocks/duo_img.html"
+        description = (
+            "Two exhibit images side by side, each with its caption below. "
+            "They stack on a phone."
+        )
 
 
 class ColumnsBlock(StreamBlock):
@@ -999,6 +1018,11 @@ class AnchorTargetBlock(StructBlock):
         icon = "tag"
         template = "base/blocks/anchor_target.html"
         label = "Anchor link target"
+        label_format = "#{anchor_id_name}"
+        description = (
+            "An invisible point that an anchor link elsewhere on the page "
+            "can jump to."
+        )
 
 
 class ClearBlock(StructBlock):
@@ -1009,6 +1033,43 @@ class ClearBlock(StructBlock):
     class Meta:
         icon = "horizontalrule"
         template = "base/blocks/clear.html"
+        label = "Clear formatting"
+        description = (
+            "Makes what follows start below an image placed beside the text, "
+            "instead of wrapping round it."
+        )
+
+
+class HeadingBlock(StructBlock):
+    """
+    A section heading in the page body, at the level the page's outline
+    needs (Typography › Headings). Replaces the h2–h5 CharBlocks (#1113).
+    """
+
+    text = CharBlock(help_text="The heading's text, short and descriptive.")
+    level = ChoiceBlock(
+        choices=[
+            ("h2", "Heading 2: a main section"),
+            ("h3", "Heading 3: within a heading 2"),
+            ("h4", "Heading 4: within a heading 3"),
+            ("h5", "Heading 5: within a heading 4"),
+        ],
+        default="h2",
+        help_text="Choose the level from the page's outline, never for its "
+        "size: a heading 3 belongs under a heading 2, and no level is skipped.",
+    )
+
+    class Meta:
+        icon = "title"
+        label = "Heading"
+        label_format = "{text}"
+        template = "base/blocks/heading.html"
+        description = (
+            "A heading that starts a section of the page. Screen reader users "
+            "move through a page by its headings, so pick the level from the "
+            "outline, not the size."
+        )
+        preview_value = {"text": "Plan your visit", "level": "h2"}
 
 
 class ParagraphBlock(StructBlock):
@@ -1134,6 +1195,14 @@ class AgendaItemFields(StructBlock):
         label=" ",
     )
 
+    class Meta:
+        label = "Agenda item"
+        label_format = "{start_time} {session_title}"
+        description = (
+            "One session of a conference schedule: its time, then each talk "
+            "with its presenters, room and description."
+        )
+
 
 class LinkBlock(StructBlock):
     """
@@ -1245,6 +1314,8 @@ immediate children only.",
         icon = "list-ul"
         label = "Page Listing"
         template = "base/blocks/page_listing.html"
+        label_format = "Page listing: {heading}"
+        description = "A list of the pages in a section, kept up to date automatically."
 
 
 class StaffListingFields(StructBlock):
@@ -1268,6 +1339,10 @@ class StaffListingFields(StructBlock):
         template = "blocks/staff_listing_block.html"
         icon = "form"
         label = "Staff Listing"
+        description = (
+            "Staff members with their titles, and optionally their photos, "
+            "contact details and subject specialties."
+        )
 
 
 class ImageLink(StructBlock):
@@ -1370,6 +1445,10 @@ class LocalMediaBlock(AbstractMediaChooserBlock):
     class Meta:
         icon = "media"
         template = "base/blocks/local_media.html"
+        description = (
+            "Audio or video uploaded to Wagtail, with its captions and text "
+            "alternative."
+        )
 
 
 class VideoEmbedBlock(StructBlock):
@@ -1413,6 +1492,11 @@ class VideoEmbedBlock(StructBlock):
     class Meta:
         icon = "media"
         template = "base/blocks/video_embed.html"
+        label_format = "Video: {title}"
+        description = (
+            "A YouTube or Vimeo video with a title for screen readers. Prefer "
+            "it to a video embedded in a paragraph, which can't have a title."
+        )
 
 
 class DefaultBodyFields(StreamBlock):
@@ -1422,30 +1506,7 @@ class DefaultBodyFields(StreamBlock):
     """
 
     paragraph = ParagraphBlock(group="Format and Text")
-    h2 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h2.html",
-        group="Format and Text",
-    )
-    h3 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h3.html",
-        group="Format and Text",
-    )
-    h4 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h4.html",
-        group="Format and Text",
-    )
-    h5 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h5.html",
-        group="Format and Text",
-    )
+    heading = HeadingBlock(group="Format and Text")
     columns_block = ColumnsBlock(group="Format and Text")
     blockquote = BlockQuoteBlock(group="Format and Text")
     pullquote = PullQuoteBlock(group="Format and Text")
@@ -1481,7 +1542,8 @@ class DefaultBodyFields(StreamBlock):
         group="Links",
     )
     anchor_target = AnchorTargetBlock(
-        help_text='Where you want an anchor link to jump to. Must exactly match the "#" label supplied in anchor link (found in Paragraph streamfield).',
+        help_text="A point a link can jump to. Give it a short name, then in a "
+        "paragraph link to it as an anchor link with exactly the same name.",
         group="Links",
     )
 
@@ -1527,7 +1589,10 @@ Use <em>text</em> for italics, <strong>text</strong> for bold, and \
         group="Layout and Data",
     )
     html = RawHTMLBlock(
-        help_text="Display code as text for tutorial or documentation purposes",
+        help_text="HTML added to the page exactly as written, for embeds no "
+        "other block can make. It isn't checked or styled for you, so use it "
+        "only when no other block can do the job. To show code as text, use "
+        "the code block.",
         group="Layout and Data",
     )
     markdown = MarkdownBlock(icon="code", label="Markdown", group="Layout and Data")
