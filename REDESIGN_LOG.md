@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 7: merge pullquote into blockquote (D7). blockquote.quote becomes rich text; the data migration (StreamDataMigration, base/block_migrations.py) escapes stored text into paragraphs and renames pullquote to blockquote. Design system first: Components › Quotes (figure > blockquote.blockquote + figcaption.blockquote-footer) and the Content Blocks demo. Steps 1–6 are done (heading merge in 76b10531).
+**Resume here:** #1113, step 8: one Bootstrap 5 pagination partial on Django's paginator (base/includes/bs5/pagination.html), for finding aids and lib_collections/includes/general_listing.html. Steps 1–7 are done (quote merge in 4eccc765).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
