@@ -1,8 +1,10 @@
 {% comment %}
   The main search box: tabs for the catalog, articles and the website, each
-  posting to the switchboard. On the Articles tab, radio buttons pick which of
-  three forms shows. base/js/search-widget.js shows that form and copies a
-  query typed in one form to the others; the tabs are Bootstrap's.
+  posting to the switchboard. On the Articles tab, radio buttons above the box
+  pick which of three forms shows, so the checked one is its visible label;
+  each input keeps its own hidden label. base/js/search-widget.js shows that
+  form and copies a query typed in one form to the others; the tabs are
+  Bootstrap's.
 
   jquery.track-everything.js reads #search-widget, the data-ga-* attributes,
   .btn-search on the submit buttons and .btn-searchtype on the catalog's field
@@ -62,12 +64,27 @@
         </p>
       </div>
 
-    {# Articles, Journals & Databases: one form per radio button #}
+    {# Articles, Journals & Databases: the radio buttons, first in reading order, pick the form below them #}
       <div class="tab-pane" id="tab-2" role="tabpanel" aria-labelledby="t-2" tabindex="0" data-ga-subcategory="Tab Articles">
+        <fieldset class="mb-2">
+          <legend class="float-start w-auto fs-6 fw-semibold mb-0 me-3">Searching for</legend>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="searching_for" value="articles" id="radio_articles" checked data-radio-button-controller="articles-plus" data-ga-label="Articles">
+            <label class="form-check-label" for="radio_articles">Articles</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="searching_for" value="journals" id="radio_journals" data-radio-button-controller="ejournals" data-ga-label="Journals">
+            <label class="form-check-label" for="radio_journals">Journals</label>
+          </div>
+          <div class="form-check form-check-inline">
+            <input class="form-check-input" type="radio" name="searching_for" value="databases" id="radio_databases" data-radio-button-controller="database-finder" data-ga-label="Databases">
+            <label class="form-check-label" for="radio_databases">Databases</label>
+          </div>
+        </fieldset>
+
         <form action="/switchboard/" method="post" data-ga-label="Articles Plus" data-radio-button-content-panel="articles-plus">
           {% csrf_token %}
           <input type="hidden" name="which-form" value="articles">
-          <h3 class="h5">Articles Plus</h3>
           <label class="visually-hidden" for="ebscohostsearchtext">Search articles</label>
           <div class="input-group">
             <input class="form-control" type="search" name="ebscohostsearchtext" id="ebscohostsearchtext" placeholder="evolutionary biology" data-search-widget-query>
@@ -83,7 +100,6 @@
           <input type="hidden" name="param_jumpToPage_value" value="">
           <input type="hidden" name="param_perform_value" value="searchTitle">
           <input type="hidden" name="param_textSearchType_value" value="startsWith">
-          <h3 class="h5">Ejournals</h3>
           <label class="visually-hidden" for="search_form3">Search journals</label>
           <div class="input-group">
             <input class="form-control" type="search" name="param_pattern_value" id="search_form3" placeholder="journal of evolutionary biology" data-search-widget-query>
@@ -94,29 +110,12 @@
         <form action="/switchboard/" method="post" data-ga-label="Database Finder" data-radio-button-content-panel="database-finder" hidden>
           {% csrf_token %}
           <input type="hidden" name="which-form" value="databases">
-          <h3 class="h5">Database Finder</h3>
           <label class="visually-hidden" for="search_form4">Search databases</label>
           <div class="input-group">
             <input class="form-control" type="search" name="q" id="search_form4" placeholder="evolutionary biology database" data-search-widget-query>
             <button class="btn btn-primary btn-search" type="submit" aria-label="Search" data-ga-label="Search"><i class="fa-solid fa-magnifying-glass d-sm-none" aria-hidden="true"></i><span class="d-none d-sm-inline">Search</span></button>
           </div>
         </form>
-
-        <fieldset class="mt-2">
-          <legend class="float-start w-auto fs-6 fw-semibold mb-0 me-3">Searching for</legend>
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="searching_for" value="articles" id="radio_articles" checked data-radio-button-controller="articles-plus" data-ga-label="Articles">
-            <label class="form-check-label" for="radio_articles">Articles</label>
-          </div>
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="searching_for" value="journals" id="radio_journals" data-radio-button-controller="ejournals" data-ga-label="Journals">
-            <label class="form-check-label" for="radio_journals">Journals</label>
-          </div>
-          <div class="form-check form-check-inline">
-            <input class="form-check-input" type="radio" name="searching_for" value="databases" id="radio_databases" data-radio-button-controller="database-finder" data-ga-label="Databases">
-            <label class="form-check-label" for="radio_databases">Databases</label>
-          </div>
-        </fieldset>
 
         <p class="small text-body-secondary mt-3 mb-0" data-radio-button-content-panel="articles-plus">
           <i class="fa-solid fa-circle-info me-1" aria-hidden="true"></i><a href="https://guides.lib.uchicago.edu/c.php?g=297381" data-ga-label="How Do I Find Articles?">How Do I Find Articles?</a>
