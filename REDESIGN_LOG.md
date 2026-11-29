@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 3: design system Components › Images (figure captions, rich text image floats, responsive embeds, lightbox) with SCSS and a demo, then the img/solo_img/duo_img templates and the lightbox script.
+**Resume here:** #1113, step 5: the remaining block templates (table, staff_listing, agenda, video_with_title, local_media, code CSS on the new base, reusable_content callouts, help texts for html and anchor_target). Steps 1–4 are done (events, page index, DS Images + lightbox, image templates + clear).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -54,10 +54,26 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 
 | Change | Page or file | Commit |
 | --- | --- | --- |
+| New component Images: `.figure-start`, `.figure-end` (float from md, max 40%), `.richtext-image` (.left/.right/.full-width), `.responsive-object`, `.lightbox__image`. Rules for figures, alt text vs captions, srcset and the lightbox. | `scss/components/_images.scss`, Components › Images | `7e40fbf0` |
+| New utility `.clear-both`. | `scss/base/_layout.scss` | `7e40fbf0` |
+| New published script `/static/design_system/js/lightbox.js` (Bootstrap modal for links marked `data-ucl-lightbox`), added to the Published Files table and the architecture tree. | `static/design_system/js/lightbox.js`, Contributing, Architecture | `7e40fbf0` |
+| New demo, Content Blocks, with generated placeholder images in `static/design_system/img/demo/`. | `/design/demos/content-blocks/` | `7e40fbf0` |
+| Rule: a figure at the column's width takes `.d-block.clear-both`. | Components › Images | `278df930` |
 
 ## Issues to file
 
+### Tests write to the development Redis and media folders
+- **Labels:** bug, testing
+- **Sub-issue of #1109:** no. It belongs in `master` now.
+
+Tests use an in-memory SQLite database, but they keep the `default` cache (Redis, `redis://redis:6379/1` under Docker) and `MEDIA_ROOT`. Wagtail caches rendition objects in the `default` cache, keyed by image id and filter, so a test that renders image id 2 at `width-400` leaves a cached rendition. The development site then serves that rendition for its own image id 2, pointing at the test's `test_*.png` file. Each test run also leaves image files in `media/`.
+
+- Under `if "test" in sys.argv`, set `CACHES` to `LocMemCache` (with a `renditions` alias too) and `MEDIA_ROOT` to a temporary directory.
+- Done when running `./manage.py test base` leaves Redis and `media/` untouched.
+
 ## Needs a human
+
+- **Local dev media (changed by the run).** To check image blocks in the browser, I copied `design_system/static/design_system/img/demo/landscape.jpg` to `media/original_images/Star_Trek_William_Shatner.jpg`, which was missing (image 2 in the dev fixture, used by `make_template_test_page`). I also deleted image 2's stale rendition rows and cleared the dev Redis cache. All local development data, outside git.
 
 - **Usage-limit check.** `mcp__ccd_session_mgmt__get_usage` isn't available in this environment, so the run relies on small steps and the Resume line instead.
 
