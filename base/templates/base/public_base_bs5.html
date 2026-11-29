@@ -125,10 +125,13 @@
             {% comment %}
               The skip link lands on the title, which spans the main column
               and the right sidebar so it isn't squeezed beside it.
+              A page without the search box, carousel or below-content widgets
+              is a document page, and gets the larger heading scale.
             {% endcomment %}
-            <div id="content" tabindex="-1">
+            <div id="content" tabindex="-1"{% if not has_search_widget and not carousel_items and not self.has_richtext_widget and not has_featured_lib_expert and not self.news_feed_source %} class="content-document"{% endif %}>
               {% block page_heading %}
-                <h1>{% if object_title %}{{ object_title }}{% else %}{{ self.title }}{% endif %}</h1>
+                {# Hidden on screen on the homepage, as on the old site, and where the page's own banner shows its title (a banner can come from the section). It stays for screen readers. #}
+                <h1{% if self.is_site_root or self.banner_image and self.banner_title %} class="visually-hidden"{% endif %}>{% if object_title %}{{ object_title }}{% else %}{{ self.title }}{% endif %}</h1>
               {% endblock %}
               {% block under_h1 %}{% endblock %}
 

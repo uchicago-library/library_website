@@ -10,7 +10,8 @@ Everything else is Bootstrap 5.3's typography, except where this page says so. [
 ## Headings
 
 - Use `<h1>` to `<h6>` in order: one `<h1>` per page, and no level skipped to get a smaller size.
-- The system sets their sizes and weights. Headings are in the body text colour, and `<h6>` is uppercase and muted.
+- Sizes are Bootstrap's, which shrink with the screen below the `xl` breakpoint. The system sets weights, line heights and spacing. Headings are in the body text colour, and `<h6>` is small, uppercase and muted.
+- Document pages, pages of running text, get a larger `<h1>` (`3rem`) and `<h2>` (`2.25rem`), which also shrink on smaller screens. Landing pages, with a search box, carousel or widgets, keep Bootstrap's sizes so their many headings don't compete. The Wagtail base marks document pages with `.content-document` on `#content`; elsewhere, add that class to the element around the page's title and content.
 - Display headings, `.display-1` to `.display-4`, are for a hero only, and still go on the heading level the outline needs.
 
 ## Body Text

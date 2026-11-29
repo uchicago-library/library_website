@@ -296,6 +296,14 @@ $font-family-sans-serif:
 /// [Line Length](/design/guidelines/typography/#line-length).
 $ucl-text-max-width: 58ch;
 
+/// The h1 size on document pages (`.content-document`), larger than
+/// Bootstrap's 2.5rem. It shrinks with the viewport below xl.
+$ucl-document-h1-font-size: 3rem;
+
+/// The h2 size on document pages (`.content-document`), larger than
+/// Bootstrap's 2rem. It shrinks with the viewport below xl.
+$ucl-document-h2-font-size: 2.25rem;
+
 // == Breadcrumb Overrides ==
 //! Level 3 component tokens. They live here because Bootstrap reads them while
 //! building its component styles, which happens after this file is imported.

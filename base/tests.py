@@ -2,6 +2,7 @@ import json
 import sys
 from datetime import datetime, timedelta
 from io import StringIO
+from unittest.mock import patch
 
 import pandas as pd
 from django.contrib.auth.models import AnonymousUser, Group, User
@@ -30,6 +31,7 @@ from base.models import (
     get_available_path_under,
 )
 from base.utils import get_hours_by_id, get_json_for_library
+from lib_news.templatetags.lib_news_tags import badge_color
 from news.models import NewsPage
 from public.models import LocationPage, StandardPage
 from site_settings.models import EmergencyHours
@@ -1285,6 +1287,25 @@ class TestDesignSystemBase(TestCase):
                 self.assertEqual("base/js/search-widget.js" in html, enabled)
                 if enabled:
                     self.assertIn('name="csrfmiddlewaretoken"', html)
+
+    def test_document_pages_get_the_larger_heading_scale(self):
+        for enabled in [True, False]:
+            self.child.enable_search_widget = enabled
+            html = self.child.serve(self.request("/ten-forward/")).rendered_content
+            with self.subTest(search_widget=enabled):
+                self.assertEqual('class="content-document"' in html, not enabled)
+
+    def test_title_shows_unless_the_page_is_the_homepage(self):
+        html = self.render_base(self.child)
+        self.assertInHTML("<h1>Ten Forward</h1>", html)
+        with patch.object(StandardPage, "is_site_root", return_value=True):
+            html = self.render_base(self.child)
+        self.assertInHTML('<h1 class="visually-hidden">Ten Forward</h1>', html)
+
+    def test_news_category_colours_are_stable_and_never_maroon_or_red(self):
+        colours = {badge_color(name) for name in ["Exhibits", "Research", "Events"]}
+        self.assertTrue(colours <= {"info", "success", "warning", "secondary"})
+        self.assertEqual(badge_color("Exhibits"), badge_color("Exhibits"))
 
     # Partials
 
