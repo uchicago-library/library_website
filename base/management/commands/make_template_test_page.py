@@ -123,9 +123,8 @@ def body(image, staff, snippet):
         },
         {
             "type": "blockquote",
-            "value": {"quote": "A block quote.", "attribution": "Its author"},
+            "value": {"quote": "<p>A quote.</p>", "attribution": "Its author"},
         },
-        {"type": "pullquote", "value": {"quote": "<p>A pull quote.</p>"}},
         {"type": "heading", "value": {"text": "Links", "level": "h2"}},
     ]
     for button_type in ["btn-primary", "btn-default", "btn-reserve"]:

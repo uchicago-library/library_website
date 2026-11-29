@@ -13,6 +13,8 @@ from django.test import TestCase
 from base.block_migrations import (
     HeadingBlocksToHeadingOperation,
     HeadingToHeadingBlocksOperation,
+    QuotesToPlainTextOperation,
+    QuotesToRichTextOperation,
     StreamDataMigration,
 )
 from public.models import StandardPage
@@ -48,6 +50,54 @@ class HeadingOperationTestCase(TestCase):
     def test_reverse_restores_the_original_data(self):
         migrated = HeadingBlocksToHeadingOperation().apply(HEADINGS)
         self.assertEqual(HeadingToHeadingBlocksOperation().apply(migrated), HEADINGS)
+
+
+class QuoteOperationTestCase(TestCase):
+    QUOTES = [
+        {
+            "type": "blockquote",
+            "value": {
+                "quote": "Books & <maps>\nfor all.\n\nA second paragraph.",
+                "attribution": "A reader",
+            },
+            "id": "a",
+        },
+        {
+            "type": "pullquote",
+            "value": {"quote": "<p><b>Bold</b> words</p>"},
+            "id": "b",
+        },
+    ]
+
+    def test_plain_text_becomes_escaped_paragraphs(self):
+        migrated = QuotesToRichTextOperation().apply(self.QUOTES)
+        self.assertEqual(
+            migrated[0]["value"],
+            {
+                "quote": "<p>Books &amp; &lt;maps&gt;<br/>for all.</p>"
+                "<p>A second paragraph.</p>",
+                "attribution": "A reader",
+            },
+        )
+
+    def test_pull_quotes_become_quotes_with_their_rich_text(self):
+        migrated = QuotesToRichTextOperation().apply(self.QUOTES)
+        self.assertEqual(
+            migrated[1],
+            {
+                "type": "blockquote",
+                "value": {"quote": "<p><b>Bold</b> words</p>", "attribution": ""},
+                "id": "b",
+            },
+        )
+
+    def test_reverse_restores_the_plain_text(self):
+        migrated = QuotesToRichTextOperation().apply(self.QUOTES)
+        reverted = QuotesToPlainTextOperation().apply(migrated)
+        self.assertEqual(reverted[0], self.QUOTES[0])
+        # A former pull quote can't be told apart, so it stays a quote.
+        self.assertEqual(reverted[1]["type"], "blockquote")
+        self.assertEqual(reverted[1]["value"]["quote"], "Bold words")
 
 
 class StreamDataMigrationTestCase(TestCase):

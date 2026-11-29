@@ -11,6 +11,7 @@ from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
 
 from base.models import (
+    BlockQuoteBlock,
     DefaultBodyFields,
     DuoImage,
     HeadingBlock,
@@ -160,3 +161,15 @@ class HeadingBlockTestCase(TestCase):
             with self.subTest(level=level):
                 html = block.render(block.to_python({"text": "Hours", "level": level}))
                 self.assertHTMLEqual(html, f"<{level}>Hours</{level}>")
+
+
+class QuoteBlockTestCase(TestCase):
+    def test_attribution_shows_only_when_given(self):
+        block = BlockQuoteBlock()
+        quote = "<p>Read widely.</p>"
+        html = block.render(block.to_python({"quote": quote, "attribution": "Dean"}))
+        self.assertInHTML(
+            '<figcaption class="blockquote-footer">Dean</figcaption>', html
+        )
+        html = block.render(block.to_python({"quote": quote, "attribution": ""}))
+        self.assertNotIn("figcaption", html)

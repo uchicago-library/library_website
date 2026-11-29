@@ -7,10 +7,13 @@ from its own migration, with body_field_migrations().
 """
 
 import json
+import re
+from html import unescape
 
 from django.db.migrations import RunPython
 from django.db.models import F, JSONField, Q
 from django.db.models.functions import Cast
+from django.utils.html import escape, strip_tags
 from wagtail.blocks import StreamValue
 from wagtail.blocks.migrations.operations import BaseBlockOperation
 
@@ -63,6 +66,76 @@ class HeadingToHeadingBlocksOperation(HeadingBlocksToHeadingOperation):
     @property
     def operation_name_fragment(self):
         return "heading_to_headings"
+
+
+class QuotesToRichTextOperation(BaseBlockOperation):
+    """
+    blockquote's quote becomes rich text: the stored plain text is escaped
+    and split into paragraphs at blank lines, with single line breaks kept.
+    pullquote, rich text with no attribution, becomes a blockquote.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] == "blockquote":
+                value = dict(child["value"] or {})
+                value["quote"] = text_to_paragraphs(value.get("quote") or "")
+                child = {**child, "value": value}
+            elif child["type"] == "pullquote":
+                value = child["value"] or {}
+                child = {
+                    **child,
+                    "type": "blockquote",
+                    "value": {"quote": value.get("quote", ""), "attribution": ""},
+                }
+            mapped.append(child)
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "quotes_to_rich_text"
+
+
+class QuotesToPlainTextOperation(QuotesToRichTextOperation):
+    """
+    The reverse of QuotesToRichTextOperation: blockquote's quote goes back to
+    plain text. Former pull quotes can't be told apart, so they stay
+    blockquotes, with their text kept.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] == "blockquote":
+                value = dict(child["value"] or {})
+                value["quote"] = paragraphs_to_text(value.get("quote") or "")
+                child = {**child, "value": value}
+            mapped.append(child)
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "quotes_to_plain_text"
+
+
+def text_to_paragraphs(text):
+    """Plain text as escaped HTML paragraphs, keeping single line breaks."""
+    text = text.replace("\r\n", "\n").strip()
+    if not text:
+        return ""
+    paragraphs = re.split(r"\n\s*\n", text)
+    return "".join(
+        "<p>" + "<br/>".join(escape(line) for line in p.split("\n")) + "</p>"
+        for p in paragraphs
+    )
+
+
+def paragraphs_to_text(html):
+    """The reverse of text_to_paragraphs, for HTML it produced."""
+    html = re.sub(r"<br\s*/?>", "\n", html)
+    html = re.sub(r"</p>\s*<p[^>]*>", "\n\n", html)
+    return unescape(strip_tags(html)).strip()
 
 
 class StreamDataMigration(RunPython):

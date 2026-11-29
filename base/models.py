@@ -968,27 +968,47 @@ class ColumnsBlock(StreamBlock):
 
 class BlockQuoteBlock(StructBlock):
     """
-    Blockquote streamfield block.
+    A quotation with its attribution (Components › Quotes). Since #1113 it
+    also holds what the pull quote block did: the quote is rich text.
     """
 
-    quote = TextBlock("quote title")
-    attribution = CharBlock(required=False)
+    quote = RichTextBlock(
+        features=["bold", "italic", "link"],
+        help_text="The words quoted, without quotation marks.",
+    )
+    attribution = CharBlock(
+        required=False,
+        help_text="Who said or wrote it, and where, such as "
+        '"Hanna Holborn Gray, Searching for Utopia".',
+    )
 
     class Meta:
         icon = "openquote"
+        label = "Quote"
+        label_format = "Quote: {attribution}"
         template = "base/blocks/blockquote.html"
+        description = (
+            "A quotation set apart from the text, with who said it. Use it "
+            "for words from elsewhere, not to repeat the page's own text."
+        )
+        preview_value = {
+            "quote": "<p>The reading room was full every evening, and nobody "
+            "spoke above a whisper.</p>",
+            "attribution": "A student, 1932",
+        }
 
 
 class PullQuoteBlock(StructBlock):
     """
-    Pullquote streamfield block.
+    No longer offered: merged into BlockQuoteBlock in #1113. Kept because
+    old migrations refer to it.
     """
 
     quote = RichTextBlock()
 
     class Meta:
         icon = "arrow-left"
-        template = "base/blocks/pullquote.html"
+        template = "base/blocks/blockquote.html"
 
 
 class ButtonBlock(StructBlock):
@@ -1509,7 +1529,6 @@ class DefaultBodyFields(StreamBlock):
     heading = HeadingBlock(group="Format and Text")
     columns_block = ColumnsBlock(group="Format and Text")
     blockquote = BlockQuoteBlock(group="Format and Text")
-    pullquote = PullQuoteBlock(group="Format and Text")
     reusable_content = ReusableContentBlock(group="Format and Text")
     image = ImageBlock(label="Image", group="Images and Media")
     solo_image = SoloImage(
