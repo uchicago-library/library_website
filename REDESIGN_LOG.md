@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 2: render the auto-generated page index (index_pages) through a template in the new base, reusing base/blocks/page_listing_nodes.html. Step 1 (events widget) is done in 34ce42b7.
+**Resume here:** #1113, step 3: design system Components › Images (figure captions, rich text image floats, responsive embeds, lightbox) with SCSS and a demo, then the img/solo_img/duo_img templates and the lightbox script.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
