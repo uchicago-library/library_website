@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 1: the Workshops & Events sidebar partial on LiveWhale (`base/includes/bs5/sidebar/events.html`, and load `events_feed.js` in the new base). The block audit decisions are recorded (Notion, D2–D10). The later #1113 steps are listed under Progress.
+**Resume here:** #1113, step 2: render the auto-generated page index (index_pages) through a template in the new base, reusing base/blocks/page_listing_nodes.html. Step 1 (events widget) is done in 34ce42b7.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
