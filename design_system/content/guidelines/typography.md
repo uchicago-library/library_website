@@ -19,6 +19,7 @@ Everything else is Bootstrap 5.3's typography, except where this page says so. [
 - `.lead` is for the introductory paragraph under a page title, once per page.
 - `.text-muted` is for secondary information, such as captions, metadata and helper text, and never for anything a reader needs.
 - `<small>` is for fine print and legal notices.
+- `.text-truncate-3` cuts a preview to three lines, such as a news card's excerpt. Use it only where the full text is one click away, and never on text a reader needs.
 
 ## Line Length
 

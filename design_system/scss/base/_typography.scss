@@ -85,6 +85,17 @@ h6 {
   }
 }
 
+/// Cuts text to three lines with an ellipsis, like Bootstrap's one-line
+/// `.text-truncate`. For previews, such as a news card's excerpt, whose full
+/// text is one click away. The full text stays in the page for screen readers.
+.text-truncate-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
 // Line length
 // Running text in <main> stops at $ucl-text-max-width, whatever the column width;
 // tables, images, cards and components keep the full column. Lists and
