@@ -1,7 +1,8 @@
-{% load wagtailcore_tags wagtailimages_tags %}
+{% load wagtailcore_tags wagtailimages_tags lib_news_tags %}
 {% comment %}
   The four latest stories for the page's news kiosk, as cards, two across at
-  most: the main column can be as narrow as half the page.
+  most: the main column can be as narrow as half the page. Up to three
+  categories show as badges, coloured by name for variety, not meaning.
 
   Context: stories (LibNewsPage), more_url.
 {% endcomment %}
@@ -19,7 +20,15 @@
           <article class="card h-100">
             {% picture story.thumbnail format-{avif,jpeg} fill-{273x125,546x250} sizes="(min-width: 576px) 50vw, 100vw" alt="" class="card-img-top h-auto" %}
             <div class="card-body">
-              {% if category %}<p class="small text-body-secondary mb-1">{{ category }}</p>{% endif %}
+              {% with categories=story.get_categories %}
+                {% if categories %}
+                  <ul class="list-unstyled d-flex flex-wrap gap-1 mb-2" aria-label="Categories">
+                    {% for name in categories|slice:":3" %}
+                      <li class="badge text-bg-{{ name|badge_color }}">{{ name }}</li>
+                    {% endfor %}
+                  </ul>
+                {% endif %}
+              {% endwith %}
               <h3 class="h5 card-title"><a href="{% pageurl story %}" class="stretched-link" data-ga-position="{{ forloop.counter }}" data-ga-label="{{ category }}">{{ story.title }}</a></h3>
               <p class="card-text small mb-0">{{ story.excerpt|richtext|striptags }}</p>
             </div>

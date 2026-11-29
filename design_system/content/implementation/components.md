@@ -56,6 +56,7 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 ## Badges
 
 - A badge's colour only repeats what its text, or the text around it, already says.
+- Tags, such as news categories, can take varied colours that mean nothing: `.text-bg-info`, `-success`, `-warning` or `-secondary`, picked from the tag's name so a tag has the same colour everywhere. Not `-primary` (maroon is for calls to action) or `-danger` (it reads as an error).
 
 ## Navigation
 
