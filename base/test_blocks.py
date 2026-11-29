@@ -3,11 +3,22 @@ StreamField block templates on the design system (#1113, #1123): each branch
 that depends on a block's value, and the hooks scripts rely on.
 """
 
+from unittest.mock import patch
+
 from django.test import TestCase
+from wagtail.embeds.exceptions import EmbedException
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
 
-from base.models import DuoImage, ImageBlock, SoloImage
+from base.models import (
+    DefaultBodyFields,
+    DuoImage,
+    ImageBlock,
+    ReusableContentBlock,
+    SoloImage,
+    VideoEmbedBlock,
+)
+from reusable_content.models import ReusableContent
 
 
 def make_image(title="Reading Room"):
@@ -74,3 +85,68 @@ class ImageBlocksTestCase(TestCase):
         self.assertIn('alt="One"', html)
         self.assertIn('alt="Two"', html)
         self.assertEqual(html.count("data-ucl-lightbox"), 2)
+
+
+class VideoEmbedBlockTestCase(TestCase):
+    def render(self, html):
+        block = VideoEmbedBlock()
+        value = block.to_python({"url": "https://youtu.be/x", "title": 'A "talk"'})
+        with patch("base.models.embeds.get_embed") as get_embed:
+            get_embed.return_value.html = html
+            return block.render(value)
+
+    def test_the_frame_gets_the_editors_title(self):
+        for html in [
+            '<iframe src="https://y/x" title="YouTube video player"></iframe>',
+            '<iframe src="https://y/x"></iframe>',
+        ]:
+            with self.subTest(html=html):
+                out = self.render(html)
+                self.assertIn('title="A &quot;talk&quot;"', out)
+                self.assertIn('class="ratio ratio-16x9', out)
+
+    def test_nothing_renders_when_the_url_cannot_be_embedded(self):
+        block = VideoEmbedBlock()
+        value = block.to_python({"url": "https://example.com/", "title": "T"})
+        with patch("base.models.embeds.get_embed", side_effect=EmbedException):
+            self.assertEqual(block.render(value).strip(), "")
+
+
+class TableBlockTestCase(TestCase):
+    def render(self, **extra):
+        block = DefaultBodyFields().child_blocks["table"]
+        value = {
+            "data": [["Day", "Opens"], ["Monday", "8am"]],
+            "first_row_is_table_header": True,
+            "first_col_is_header": True,
+            **extra,
+        }
+        return block.render(block.to_python(value))
+
+    def test_header_cells_are_scoped_and_the_caption_shows(self):
+        html = self.render(table_caption="Opening hours")
+        self.assertIn('<th scope="col">', html)
+        self.assertIn('<th scope="row">', html)
+        self.assertIn("<caption>Opening hours</caption>", html)
+        self.assertIn('class="table-responsive"', html)
+        self.assertNotIn("<caption>", self.render())
+
+
+class ReusableContentBlockTestCase(TestCase):
+    def test_styling_maps_to_a_callout(self):
+        for style, expected in [
+            ("general-box", None),
+            ("info-box", "bg-info-subtle"),
+            ("alert-box", "bg-danger-subtle"),
+        ]:
+            snippet = ReusableContent.objects.create(
+                title=style, content="<p>Note</p>", style_type=style
+            )
+            block = ReusableContentBlock()
+            html = block.render(block.to_python({"content": snippet.pk}))
+            with self.subTest(style=style):
+                self.assertIn("Note", html)
+                if expected:
+                    self.assertIn(expected, html)
+                else:
+                    self.assertNotIn("-subtle", html)

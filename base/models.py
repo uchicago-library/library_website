@@ -13,7 +13,7 @@ from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
 from django.forms.utils import ErrorList
 from django.utils import translation
-from django.utils.html import format_html, strip_tags
+from django.utils.html import escape, strip_tags
 from django.utils.safestring import mark_safe
 from localflavor.us.models import USStateField
 from localflavor.us.us_states import STATE_CHOICES
@@ -1355,72 +1355,21 @@ class LocalMedia(AbstractMedia):
 
 
 class LocalMediaBlock(AbstractMediaChooserBlock):
-    def render_basic(self, value, context=None):
+    """
+    Audio or video uploaded to Wagtail, with its captions track and its text
+    alternative.
+    """
 
-        if not value:
-            return ""
-
-        text_alt = ""
-        if strip_tags(value.text_alternative):
-            cid = "c-" + str(value.id)
-            text_alt = """
-            <div>
-              <a class="btn btn-primary" data-toggle="collapse" href="#%s" role="button" aria-expanded="false" aria-controls="%s">
-                Alternative description
-              </a>
-            </div>
-            <div class="collapse" id="%s">
-              <div class="card card-body">
-                %s
-              </div>
-            </div>
-            """ % (
-                cid,
-                cid,
-                cid,
-                value.text_alternative,
-            )
-
-        track = ""
-        if value.captions:
-            track = (
-                '<track srclang="%s" kind="captions" src="%s" type="text/vtt" default=""></track>'
-                % (value.caption_language, value.captions.url)
-            )
-
-        if value.type == "video":
-            player_code = """
-            <div>
-              <video width="320" height="240" aria-label="%s" controls>
-                <source src="{0}" type="video/mp4">
-                  %s
-                  Your browser does not support the video tag.
-              </video>
-              %s
-            </div>
-            """ % (
-                value.aria_label,
-                track,
-                text_alt,
-            )
-        else:
-            player_code = """
-            <div>
-              <audio aria-label="%s" controls>
-                <source src="{0}" type="audio/mpeg">
-                Your browser does not support the audio element.
-              </audio>
-              %s
-            </div>
-            """ % (
-                value.aria_label,
-                text_alt,
-            )
-
-        return format_html(player_code, value.file.url)
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        context["has_text_alternative"] = bool(
+            value and strip_tags(value.text_alternative).strip()
+        )
+        return context
 
     class Meta:
         icon = "media"
+        template = "base/blocks/local_media.html"
 
 
 class VideoEmbedBlock(StructBlock):
@@ -1436,33 +1385,34 @@ class VideoEmbedBlock(StructBlock):
         help_text='Descriptive title for screen readers (e.g., "Introduction to Python Programming")',
     )
 
-    def render(self, value, context=None):
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        context["embed_html"] = self.embed_html(value)
+        return context
+
+    @staticmethod
+    def embed_html(value):
+        """
+        The provider's embed code for the URL, with the editor's title on
+        the iframe, or "" when the URL can't be embedded.
+        """
         if not value or not value.get("url"):
             return ""
-
         try:
-            # Get the embed HTML from Wagtail's embed service
-            embed = embeds.get_embed(value["url"])
-            html = embed.html
-
-            # Inject the title attribute into the iframe tag using regex
-            # This handles iframes with or without existing title attributes
-            title = value.get("title", "").replace('"', "&quot;")  # Escape quotes
-
-            # Replace existing title attribute or add new one
-            if "title=" in html:
-                # Replace existing title
-                html = re.sub(r'title="[^"]*"', f'title="{title}"', html)
-            else:
-                # Add title attribute after the opening <iframe tag
-                html = re.sub(r"<iframe\s", f'<iframe title="{title}" ', html, count=1)
-
-            return mark_safe(html)
+            html = embeds.get_embed(value["url"]).html
         except EmbedException:
             return ""
+        title = escape(value.get("title", ""))
+        # Replace the provider's title, or add one after "<iframe".
+        if "title=" in html:
+            html = re.sub(r'title="[^"]*"', f'title="{title}"', html)
+        else:
+            html = re.sub(r"<iframe\s", f'<iframe title="{title}" ', html, count=1)
+        return mark_safe(html)
 
     class Meta:
         icon = "media"
+        template = "base/blocks/video_embed.html"
 
 
 class DefaultBodyFields(StreamBlock):

@@ -1,45 +1,29 @@
-<div class="col-xs-12 col-sm-12 col-md-12 agenda">
-    <div class="row agenda-header">
-        <div class="col-xs-12 col-sm-12 col-md-3">
-            {% if value.start_time %}
-                <span class="start-time">{{value.start_time|time:"g:i a"}}</span>
-            {% endif %}
-            {% if value.end_time %}
-                <span class="end-time">{{value.end_time|time:"g:i a"}}</span>
-            {% endif %}
-        </div>
+{% comment %}
+  Agenda item block (conference schedules): the time beside the session
+  from md, above it on phones, then each talk with its room, presenters and
+  description. Bootstrap grid and utilities only.
 
-        {% if value.session_title %}
-            <div class="col-xs-9 col-sm-9 col-md-9 session-title">
-                {{value.session_title}}
-            </div>
+  Context: value (start_time, end_time, session_title, event: list of title,
+  presenters, room_number, description).
+{% endcomment %}
+<div class="row g-3 py-3 border-bottom">
+  <div class="col-md-3 fw-semibold">
+    {% if value.start_time %}{{ value.start_time|time:"g:i a" }}{% endif %}{% if value.start_time and value.end_time %}–{% endif %}{% if value.end_time %}{{ value.end_time|time:"g:i a" }}{% endif %}
+  </div>
+  <div class="col-md-9">
+    {% if value.session_title %}
+      <p class="h5 mb-2">{{ value.session_title }}</p>
+    {% endif %}
+    {% for event in value.event %}
+      <div class="{% if not forloop.last %}mb-3{% endif %}">
+        {% if event.title %}<p class="fw-semibold mb-0">{{ event.title }}</p>{% endif %}
+        {% if event.room_number or event.presenters %}
+          <p class="text-muted mb-1">
+            {% if event.presenters %}{{ event.presenters }}{% endif %}{% if event.presenters and event.room_number %} · {% endif %}{% if event.room_number %}{{ event.room_number }}{% endif %}
+          </p>
         {% endif %}
-    </div>
-
-    <div class="col-xs-12 col-sm-12 col-md-offset-3 col-md-9 agenda-body">
-        {# p.conferencesubpage.body.stream_data[7]['value']['event'][0]['room_number'] #}
-        {% for event in value.event %}
-            {% if event.title or event.room_number %}
-                <div class="row">
-                    {% if event.title %}
-                        <span class="session-subtitle">{{event.title}}</span>
-                    {% endif %}
-                    {% if event.room_number %}
-                        <span class="location">{{event.room_number}}</span>
-                    {% endif %}
-                </div>
-            {% endif %}
-            {% if event.presenters %}
-                <div class="row agenda-presenters">
-                    {{event.presenters}}
-                </div>
-            {% endif %}
-
-            {% if event.description %}
-                <div class="row">
-                    {{event.description}}
-                </div>
-            {% endif %}
-        {% endfor %}
-    </div>
+        {% if event.description %}{{ event.description }}{% endif %}
+      </div>
+    {% endfor %}
+  </div>
 </div>
