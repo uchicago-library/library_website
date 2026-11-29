@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 8: one Bootstrap 5 pagination partial on Django's paginator (base/includes/bs5/pagination.html), for finding aids and lib_collections/includes/general_listing.html. Steps 1–7 are done (quote merge in 4eccc765).
+**Resume here:** #1123, step b: ButtonGroupBlock (one to three buttons, 'Highlight the first button' option, D6) replacing the button body block, with a data migration (button → button_group) in every app using DefaultBodyFields. Step a (DS button group rule, 8dd63c85) is done. Then: DS Section component + demo, SectionBlock, columns redesign + migration, DS link cards, LinkCardsBlock + image_link migration.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -8,7 +8,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 
 | Sub-issue | State | What's left | Commits |
 | --- | --- | --- | --- |
-| #1113 Shared partials and block templates | partial | The partials (PR 1) and the audit decisions are done. Steps left: (1) events widget, (2) page index partial, (3) DS Images + lightbox, then the img/solo/duo templates, (4) clear utility, (5) table, staff listing, agenda, video, local media, code CSS, page listing, reusable content, help texts, (6) heading merge + migration, (7) quote merge + migration, (8) pagination partial. | `3da1a8da`.. |
+| #1113 Shared partials and block templates | done | Every partial and block template is on Bootstrap 5. button, image_link and columns_block are replaced by #1123's blocks (D6, D8, D9). Reviewed by a subagent; its fixes are in `0bfd0c1b`. Open: the duplicate id when the same media item appears twice on a page (pre-existing, minor). The session title in the agenda block stays a styled paragraph, not a heading (Notion row). | `34ce42b7`..`0bfd0c1b` (with the PR 1 base-branch commits before `3da1a8da`) |
 | #1123 New blocks (section, button group, columns) | not started | | |
 | #1114 Home and standard pages (+ carousel, banner) | not started | | |
 | #1115 Collections and exhibits | not started | | |
@@ -77,6 +77,24 @@ Tests use an in-memory SQLite database, but they keep the `default` cache (Redis
 
 - Under `if "test" in sys.argv`, set `CACHES` to `LocMemCache` (with a `renditions` alias too) and `MEDIA_ROOT` to a temporary directory.
 - Done when running `./manage.py test base` leaves Redis and `media/` untouched.
+
+### Rich text embeds have no iframe title
+- **Labels:** accessibility, enhancement
+- **Sub-issue of #1109:** yes (follow-up)
+
+Videos embedded in a paragraph (Wagtail's rich text embed) render an `<iframe>` with no `title`, which fails WCAG 4.1.2. The video block (`video_with_title`) has a required title, and its description now recommends it over an embed in a paragraph. Options: a custom embed finder or rich text handler that adds the provider's title (oEmbed returns one), or removing the embed feature from paragraphs once the stored embeds have moved to video blocks (#1121's list). Done when no page renders an untitled iframe.
+
+### Show file type and size on document links
+- **Labels:** enhancement, accessibility
+- **Sub-issue of #1109:** no
+
+Links to Wagtail documents in rich text give no hint that they open a PDF or a spreadsheet, or how big it is. Add a rich text link handler for `doc` links that appends the type and size, such as "(PDF, 2 MB)", as the GOV.UK pattern does. Done when a document link shows its type and size in body text.
+
+### Ideas from the #1113 planning notes, not built
+- **Labels:** design, question
+- **Sub-issue of #1109:** yes, if accepted
+
+`redesign-notes.md` listed two ideas for #1113 PR 1: a floating "In this section" button at the bottom left on small screens, and a second header layer for site sections. Under the working agreement, ideas are questions until someone says yes, so the run didn't build them. The section navigation is an offcanvas opened by an "In this section" button below `lg` (Layouts). Decide whether either is wanted. If so, design it in the design system first (Layouts), then build it.
 
 ## Needs a human
 
