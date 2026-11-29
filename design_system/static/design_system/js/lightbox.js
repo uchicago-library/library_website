@@ -32,7 +32,7 @@
       '<img class="lightbox__image img-fluid" alt="">' +
       '</div>' +
       '<div class="modal-footer justify-content-start">' +
-      '<a data-ucl-lightbox-original href="">Open the full-size image</a>' +
+      '<a data-ucl-lightbox-original href="">View the image on its own</a>' +
       '</div>' +
       '</div>' +
       '</div>';
