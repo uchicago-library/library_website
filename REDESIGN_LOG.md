@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1123, step b: ButtonGroupBlock (one to three buttons, 'Highlight the first button' option, D6) replacing the button body block, with a data migration (button → button_group) in every app using DefaultBodyFields. Step a (DS button group rule, 8dd63c85) is done. Then: DS Section component + demo, SectionBlock, columns redesign + migration, DS link cards, LinkCardsBlock + image_link migration.
+**Resume here:** #1123, step c: design system Section component (scss/components/_section.scss, $ucl-scrim token at 65% Greystone Black = 5.18:1 for white text over white, themes light/dark, layouts plain/image/split start/end, .section--bleed for full-width pages via body:has(), contained fallback in columns), documented in Layouts or Components, with demo. Then SectionBlock. Steps a–b done (button group 285c697f).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
