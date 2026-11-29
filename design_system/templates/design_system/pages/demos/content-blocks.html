@@ -64,6 +64,17 @@
         <span class="element-label badge">.row.row-cols-sm-2 &gt; figure.figure.col</span>
       </div>
 
+      <h2 class="mt-5">Quotes</h2>
+      <div class="element-with-label mt-4" id="demo-quote">
+        <figure>
+          <blockquote class="blockquote">
+            <p>The reading room was full every evening, and nobody spoke above a whisper.</p>
+          </blockquote>
+          <figcaption class="blockquote-footer">A student, in <cite>The Maroon</cite>, 1932</figcaption>
+        </figure>
+        <span class="element-label badge">figure &gt; blockquote.blockquote + figcaption.blockquote-footer</span>
+      </div>
+
       <h2 class="mt-5">Video</h2>
       <div class="element-with-label mt-4" id="demo-video">
         <div class="ratio ratio-16x9 bg-body-tertiary">
@@ -93,6 +104,9 @@
     </div>
     <div data-target="#demo-figure-full" data-category="behavior" data-title="Clearing a float">
       <code>.clear-both</code> starts this figure below the floated one, instead of beside it.
+    </div>
+    <div data-target="#demo-quote" data-category="a11y" data-title="Attribution">
+      The <code>figcaption</code> ties the attribution to the quote, and <code>&lt;cite&gt;</code> marks the title of the work.
     </div>
     <div data-target="#demo-video" data-category="a11y" data-title="Frame title">
       An embedded video's <code>&lt;iframe&gt;</code> needs a <code>title</code> naming the video, so a screen reader can tell what the frame holds.

@@ -46,6 +46,21 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 </figure>
 ```
 
+## Quotes
+
+- **A quotation is a figure**, so its attribution stays tied to it: `figure > blockquote.blockquote` for the words, and `figcaption.blockquote-footer` for who said them. Put the title of a work in `<cite>`.
+- **One quote style.** The system has no separate pull quote. A quotation repeated from the page's own text adds nothing for a screen reader user, who hears it twice, so pull a quote only when it comes from somewhere else.
+- **No decoration.** Bootstrap's larger type sets the quote apart. Don't add a border, a background or large quotation marks: [Grouping Content](/design/guidelines/grouping-content/) keeps those for components.
+
+```html
+<figure>
+  <blockquote class="blockquote">
+    <p>A library is not a luxury but one of the necessities of life.</p>
+  </blockquote>
+  <figcaption class="blockquote-footer">Henry Ward Beecher, <cite>Star Papers</cite></figcaption>
+</figure>
+```
+
 ## Accordions
 
 - When an accordion's labels act as section titles, make each `.accordion-header` a heading one level below the section it sits in.
