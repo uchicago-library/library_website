@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 5: the remaining block templates (table, staff_listing, agenda, video_with_title, local_media, code CSS on the new base, reusable_content callouts, help texts for html and anchor_target). Steps 1–4 are done (events, page index, DS Images + lightbox, image templates + clear).
+**Resume here:** #1113, step 6: merge h2–h5 into one heading block (D4) with a data migration in every app using DefaultBodyFields, with the help text fixes (html, anchor_target) and editor-experience options (label_format, preview, description) for the touched blocks. Shared migration helpers go in base/block_migrations.py. Steps 1–5 are done.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
