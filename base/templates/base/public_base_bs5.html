@@ -204,7 +204,7 @@
                       {% endif %}
 
                       {% if self.events_feed_url %}
-                        {% include "base/includes/bs5/sidebar/events.html" only %}
+                        {% include "base/includes/bs5/sidebar/events.html" with feed_url=self.events_feed_url only %}
                       {% endif %}
 
                       {% if self.collection_page %}
@@ -248,6 +248,9 @@
     {# jQuery stays until #1118: the scripts below still use it. #}
     <script src="{% static "base/js/jquery.min.js" %}"></script>
     <script src="{% static "base/js/voc-button.js" %}"></script>
+    {% if self.events_feed_url %}
+      <script src="{% static "base/js/events_feed.js" %}"></script>
+    {% endif %}
     <script src="{% static "base/js/library_website.js" %}"></script>
     <script>
       if (document.querySelector('pre.mermaid')) {

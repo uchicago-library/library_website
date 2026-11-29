@@ -1288,6 +1288,18 @@ class TestDesignSystemBase(TestCase):
                 if enabled:
                     self.assertIn('name="csrfmiddlewaretoken"', html)
 
+    def test_events_widget_and_its_scripts_only_with_a_feed(self):
+        feed = "https://events.uchicago.edu/live/json/events/group/Library/"
+        for url in [feed, ""]:
+            self.child.events_feed_url = url
+            response = self.child.serve(self.request("/ten-forward/"))
+            with self.subTest(feed=bool(url)):
+                html = response.rendered_content
+                # library_website.js fills #events-target from this attribute
+                self.assertEqual(f'data-events-feed="{feed}"' in html, bool(url))
+                self.assertEqual('id="events-target"' in html, bool(url))
+                self.assertEqual("base/js/events_feed.js" in html, bool(url))
+
     def test_document_pages_get_the_larger_heading_scale(self):
         for enabled in [True, False]:
             self.child.enable_search_widget = enabled
