@@ -173,3 +173,27 @@ class QuoteBlockTestCase(TestCase):
         )
         html = block.render(block.to_python({"quote": quote, "attribution": ""}))
         self.assertNotIn("figcaption", html)
+
+
+class ImageAltTextTestCase(TestCase):
+    def test_a_blank_alt_text_falls_back_to_the_image_title(self):
+        image = make_image("Harper Library")
+        block = ImageBlock()
+        value = block.to_python(
+            {"image": image.pk, "alt_text": "", "alignment": "fullwidth"}
+        )
+        self.assertIn('alt="Harper Library"', block.render(value))
+
+
+class LocalMediaBlockTestCase(TestCase):
+    def test_text_alternative_toggle_only_with_text(self):
+        from base.models import LocalMedia, LocalMediaBlock
+
+        block = LocalMediaBlock()
+        for text, shown in [("<p>A transcript.</p>", True), ("<p> </p>", False)]:
+            media = LocalMedia(id=7, title="Talk", type="video", text_alternative=text)
+            media.file.name = "media/talk.mp4"
+            with self.subTest(shown=shown):
+                html = block.render(media)
+                self.assertEqual('id="media-alt-7"' in html, shown)
+                self.assertIn("<video", html)

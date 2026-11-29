@@ -89,10 +89,7 @@ class Migration(migrations.Migration):
                     7: (
                         "wagtail.blocks.RichTextBlock",
                         (),
-                        {
-                            "features": ["bold", "italic", "link"],
-                            "help_text": "The words quoted, without quotation marks.",
-                        },
+                        {"help_text": "The words quoted, without quotation marks."},
                     ),
                     8: (
                         "wagtail.blocks.CharBlock",
@@ -695,10 +692,7 @@ class Migration(migrations.Migration):
                     7: (
                         "wagtail.blocks.RichTextBlock",
                         (),
-                        {
-                            "features": ["bold", "italic", "link"],
-                            "help_text": "The words quoted, without quotation marks.",
-                        },
+                        {"help_text": "The words quoted, without quotation marks."},
                     ),
                     8: (
                         "wagtail.blocks.CharBlock",
@@ -1301,10 +1295,7 @@ class Migration(migrations.Migration):
                     7: (
                         "wagtail.blocks.RichTextBlock",
                         (),
-                        {
-                            "features": ["bold", "italic", "link"],
-                            "help_text": "The words quoted, without quotation marks.",
-                        },
+                        {"help_text": "The words quoted, without quotation marks."},
                     ),
                     8: (
                         "wagtail.blocks.CharBlock",
@@ -1906,10 +1897,7 @@ class Migration(migrations.Migration):
                     7: (
                         "wagtail.blocks.RichTextBlock",
                         (),
-                        {
-                            "features": ["bold", "italic", "link"],
-                            "help_text": "The words quoted, without quotation marks.",
-                        },
+                        {"help_text": "The words quoted, without quotation marks."},
                     ),
                     8: (
                         "wagtail.blocks.CharBlock",

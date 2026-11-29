@@ -972,10 +972,9 @@ class BlockQuoteBlock(StructBlock):
     also holds what the pull quote block did: the quote is rich text.
     """
 
-    quote = RichTextBlock(
-        features=["bold", "italic", "link"],
-        help_text="The words quoted, without quotation marks.",
-    )
+    # Wagtail's default features: the merged pull quotes were written with
+    # them, and a narrower list would drop what they hold on the next save.
+    quote = RichTextBlock(help_text="The words quoted, without quotation marks.")
     attribution = CharBlock(
         required=False,
         help_text="Who said or wrote it, and where, such as "
@@ -1502,11 +1501,18 @@ class VideoEmbedBlock(StructBlock):
         except EmbedException:
             return ""
         title = escape(value.get("title", ""))
-        # Replace the provider's title, or add one after "<iframe".
-        if "title=" in html:
-            html = re.sub(r'title="[^"]*"', f'title="{title}"', html)
-        else:
-            html = re.sub(r"<iframe\s", f'<iframe title="{title}" ', html, count=1)
+        # Replace the iframe's title, or add one after "<iframe". The
+        # replacement is a function, so a backslash in the title is literal.
+        iframe = re.search(r"<iframe\b[^>]*>", html)
+        if iframe:
+            tag = iframe.group(0)
+            if re.search(r'\stitle="[^"]*"', tag):
+                new_tag = re.sub(
+                    r'\stitle="[^"]*"', lambda m: f' title="{title}"', tag, count=1
+                )
+            else:
+                new_tag = tag.replace("<iframe", f'<iframe title="{title}"', 1)
+            html = html.replace(tag, new_tag, 1)
         return mark_safe(html)
 
     class Meta:

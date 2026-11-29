@@ -6,18 +6,21 @@
   from md; fullwidth takes the column. "Lightbox" links the image to a larger
   rendition, which lightbox.js opens in a modal.
 
+  Alt text falls back to the image's title, as before.
+
   Context: value (image, title, citation, caption, alt_text, alignment,
   source, lightbox).
 {% endcomment %}
+{% firstof value.alt_text value.image.title as alt %}
 <figure class="figure {% if value.alignment == "pull-left" %}figure-start{% elif value.alignment == "pull-right" %}figure-end{% else %}d-block clear-both{% endif %}">
   {% if value.lightbox %}
     {% image value.image max-2000x2000 as large %}
     <a href="{{ large.url }}" data-ucl-lightbox="{% firstof value.title '' %}">
   {% endif %}
   {% if value.alignment == "fullwidth" %}
-    {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 760px, (min-width: 992px) 600px, 100vw" class="figure-img img-fluid" alt=value.alt_text %}
+    {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 760px, (min-width: 992px) 600px, 100vw" class="figure-img img-fluid" alt=alt %}
   {% else %}
-    {% srcset_image value.image width-{400,800} sizes="(min-width: 768px) 320px, 100vw" class="figure-img img-fluid" alt=value.alt_text %}
+    {% srcset_image value.image width-{400,800} sizes="(min-width: 768px) 320px, 100vw" class="figure-img img-fluid" alt=alt %}
   {% endif %}
   {% if value.lightbox %}
     <span class="visually-hidden">View larger</span></a>

@@ -5,6 +5,7 @@
 
   Context: value (a LocalMedia: file, type, aria_label, captions,
   caption_language, text_alternative), has_text_alternative.
+  data-toggle and data-target serve the Bootstrap 3 base until #1128.
 {% endcomment %}
 {% if value %}
   <div class="mb-3 clear-both">
@@ -24,7 +25,7 @@
     {% endif %}
     {% if has_text_alternative %}
       <p class="mt-2 mb-0">
-        <button class="btn btn-default btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#media-alt-{{ value.id }}" aria-expanded="false" aria-controls="media-alt-{{ value.id }}">
+        <button class="btn btn-default btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#media-alt-{{ value.id }}" data-toggle="collapse" data-target="#media-alt-{{ value.id }}" aria-expanded="false" aria-controls="media-alt-{{ value.id }}">
           Text alternative
         </button>
       </p>

@@ -100,8 +100,9 @@ class QuotesToRichTextOperation(BaseBlockOperation):
 class QuotesToPlainTextOperation(QuotesToRichTextOperation):
     """
     The reverse of QuotesToRichTextOperation: blockquote's quote goes back to
-    plain text. Former pull quotes can't be told apart, so they stay
-    blockquotes, with their text kept.
+    plain text. Formatting is lost (links, bold, and anything else in former
+    pull quotes or quotes written since); the words are kept. Former pull
+    quotes can't be told apart, so they stay blockquotes.
     """
 
     def apply(self, block_value):
