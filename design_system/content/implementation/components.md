@@ -64,7 +64,7 @@ A section sets one part of a page apart as a band, for a call to action or the p
 - **A photograph beside the text may carry meaning.** Give it alt text, or `alt=""` when it is decorative.
 - **On a phone** the image layout keeps its text over the photograph, and the split layout puts the image above the text, whichever side it takes from `lg`.
 - **Headings.** The section's heading is an `<h2>`: a section is one of the page's main parts. Name the section with `aria-labelledby` pointing at it.
-- **Width.** On a page with no sidebar, add `.section--bleed`: the band spans the viewport, and its content sits in `.container-lg` so it lines up with the page. On a page with a sidebar, leave it off: the section stays a rounded panel at the column's width. Breaking out of a column with a sidebar beside it would cover the sidebar.
+- **Width.** On a page with no sidebar, add `.section--bleed`: the band spans the viewport, and its content sits in the page's single column (`.container-md > .row > .col-lg-10.mx-auto`, as in [Layouts](/design/implementation/layouts/#single-column)), so it lines up with the text above and below. On a page with a sidebar, leave it off: the section stays a rounded panel at the column's width. Breaking out of a column with a sidebar beside it would cover the sidebar.
 - **Buttons** on the dark theme and on a photograph are `.btn-light` for the main action and `.btn-outline-white` for the rest.
 - **Sparingly.** A page with several dark or image bands loses the contrast that makes one stand out ([Dark Surfaces](/design/guidelines/color/#dark-surfaces)).
 
@@ -72,13 +72,17 @@ A section sets one part of a page apart as a band, for a call to action or the p
 <section class="section section--image section--bleed" aria-labelledby="visit-heading">
   <img class="section__image" src="…" srcset="…" sizes="100vw" alt="" style="--section-focus: 30% 40%">
   <div class="section__inner">
-    <div class="container-lg">
-      <div class="section__content">
-        <h2 id="visit-heading">Visit the reading room</h2>
-        <p>Anyone can use the collections. Request what you'd like to see before you come.</p>
-        <div class="d-flex flex-wrap gap-2">
-          <a class="btn btn-light" href="…">Plan your visit</a>
-          <a class="btn btn-outline-white" href="…">See the hours</a>
+    <div class="container-md">
+      <div class="row">
+        <div class="col-lg-10 mx-auto">
+          <div class="section__content">
+            <h2 id="visit-heading">Visit the reading room</h2>
+            <p>Anyone can use the collections. Request what you'd like to see before you come.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-light" href="…">Plan your visit</a>
+              <a class="btn btn-outline-white" href="…">See the hours</a>
+            </div>
+          </div>
         </div>
       </div>
     </div>

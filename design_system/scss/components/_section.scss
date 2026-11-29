@@ -16,7 +16,8 @@
 }
 
 /// The section's padded content area. Inside `.section--bleed`, wrap the
-/// content in `.container-lg` so it lines up with the page.
+/// content in the page's single column (`.container-md > .row >
+/// .col-lg-10.mx-auto`) so it lines up with the text around it.
 .section__inner {
   position: relative;
   z-index: 2;
