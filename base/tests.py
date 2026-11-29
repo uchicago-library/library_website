@@ -9,6 +9,7 @@ from django.contrib.auth.models import AnonymousUser, Group, User
 from django.core import management
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.test import Client, TestCase
@@ -1443,3 +1444,34 @@ class TestMakeTemplateTestPage(TestCase):
         self.run_command().save_revision().publish()
         with self.assertRaises(management.CommandError):
             self.run_command()
+
+
+class TestPaginationPartial(TestCase):
+    """base/includes/bs5/pagination.html"""
+
+    def render(self, number, count=1000, per_page=10):
+        page_obj = Paginator(range(count), per_page).get_page(number)
+        return render_to_string(
+            "base/includes/bs5/pagination.html",
+            {"page_obj": page_obj, "url_prefix": "?page=", "label": "Results pages"},
+        )
+
+    def test_nothing_renders_for_a_single_page(self):
+        self.assertEqual(self.render(1, count=5).strip(), "")
+
+    def test_marks_the_current_page_and_elides_the_rest(self):
+        html = self.render(50)
+        self.assertIn('aria-label="Results pages"', html)
+        self.assertInHTML('<span class="page-link" aria-current="page">50</span>', html)
+        self.assertIn('href="?page=49" data-ga-label="Previous"', html)
+        self.assertIn('href="?page=100" data-ga-position="100"', html)
+        self.assertEqual(html.count("…"), 2)
+        self.assertNotIn('href="?page=10"', html)
+
+    def test_previous_is_disabled_on_the_first_page(self):
+        html = self.render(1)
+        self.assertInHTML(
+            '<li class="page-item disabled"><span class="page-link">Previous</span></li>',
+            html,
+        )
+        self.assertIn('href="?page=2" data-ga-label="Next"', html)
