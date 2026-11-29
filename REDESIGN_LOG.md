@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1113, step 6: merge h2–h5 into one heading block (D4) with a data migration in every app using DefaultBodyFields, with the help text fixes (html, anchor_target) and editor-experience options (label_format, preview, description) for the touched blocks. Shared migration helpers go in base/block_migrations.py. Steps 1–5 are done.
+**Resume here:** #1113, step 7: merge pullquote into blockquote (D7). blockquote.quote becomes rich text; the data migration (StreamDataMigration, base/block_migrations.py) escapes stored text into paragraphs and renames pullquote to blockquote. Design system first: Components › Quotes (figure > blockquote.blockquote + figcaption.blockquote-footer) and the Content Blocks demo. Steps 1–6 are done (heading merge in 76b10531).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -49,6 +49,13 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
     I chose the third. The editor sees what visitors see. It's the second landing-page block the run's requirements allow when the audit shows a need: 60 uses, and it is the closest thing the site has to cards (Grouping Content: "links to pages with a featured image … should use the card component"). The design system rule for cards gains the link-card grid.
 - **D9. Columns keep their name and become streams.** `columns_block` keeps its name, so the 17 stored instances keep their place. `new_column` changes from `RichTextBlock` to a small `StreamBlock` of `paragraph` (rich text) and `button_group`. The data migration wraps each stored rich text column as a stream with one paragraph, using `StreamChildrenToStreamBlockOperation`'s pattern through a custom operation, since the column is a child of a stream inside a stream. I chose a stream rather than a struct (rich text + buttons) because a stream lets the editor put buttons above or below the text. Two to four columns, from the old help text "Recommend 2-3 columns max" and the grid at `lg`.
 - **D10. The banner becomes the section's page-header variant.** Logged in full when #1114 does it. In short, the banner keeps its fields and `get_banner()` inheritance, so no data changes and every page that shows a banner today keeps it on release day. Its markup becomes the page-header variant of the new full-width section component (#1123), so the banner and the section share one pattern in the design system.
+- **D11. StreamField data migrations cover every revision, through our own operation.** Wagtail's `MigrateStreamData` migrates only the latest and live revisions, has no reverse, and crashed on the dev database on a revision saved before the field existed (`KeyError: 'body'`). If old revisions keep the old block types, restoring one later silently drops that content: Wagtail skips block types it doesn't know. So `base/block_migrations.py` has `StreamDataMigration`, a `RunPython` that:
+    - applies an operation to the live data and to every revision of the model, skipping revisions without the field;
+    - matches revisions by page id as well as content type, because the dev fixture's content type ids disagree with its revisions';
+    - runs a backward operation on reverse.
+
+    Every redesign block migration uses it, and each migration depends on `wagtailcore` so the historical `Revision` model is available. Cost: on production, the migration touches every page revision of these models. That could take minutes; see Needs a human.
+- **D12. Block previews in the block picker use the design system.** Wagtail 7.0 shows a preview for any block with `preview_value` (checked in the installed source, `wagtail/blocks/base.py`). Its default preview template loads no styles, so `library_website/templates/wagtailcore/shared/block_preview.html` extends it to load `main.css`, Font Awesome and Bootstrap's bundle. Blocks whose preview needs an image (image, solo, duo) get a description but no `preview_value`, because a preview can't rely on any particular image existing.
 
 ## Design system changes
 
@@ -72,6 +79,8 @@ Tests use an in-memory SQLite database, but they keep the `default` cache (Redis
 - Done when running `./manage.py test base` leaves Redis and `media/` untouched.
 
 ## Needs a human
+
+- **Migration time on production.** Each redesign block migration rewrites every revision of 20 page fields (D11). Run them on a copy of production first, time them, and check `wagtailcore_revision` afterwards. On dev (fixture data) each set ran in seconds.
 
 - **Local dev media (changed by the run).** To check image blocks in the browser, I copied `design_system/static/design_system/img/demo/landscape.jpg` to `media/original_images/Star_Trek_William_Shatner.jpg`, which was missing (image 2 in the dev fixture, used by `make_template_test_page`). I also deleted image 2's stale rendition rows and cleared the dev Redis cache. All local development data, outside git.
 
