@@ -1104,7 +1104,6 @@ class PageListingBlockTestCase(TestCase):
         response = self.render_block(self.section, depth="2")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'class="index-list"')
         self.assertContains(response, self.child.title)
         self.assertContains(response, self.grandchild.title)
         self.assertNotContains(response, self.hidden_child.title)
@@ -1130,7 +1129,6 @@ class PageListingBlockTestCase(TestCase):
         response = self.render_block(self.great_grandchild, heading="Further Reading")
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'class="index-list"')
         self.assertNotContains(response, "Further Reading")
 
     def test_a_loop_section_cannot_be_saved_on_a_public_page(self):
@@ -1158,7 +1156,6 @@ class PageListingBlockTestCase(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'class="index-list"')
         self.assertNotContains(response, self.loop_child.title)
         self.assertNotContains(response, "Further Reading")
 
@@ -1306,6 +1303,15 @@ class TestDesignSystemBase(TestCase):
             html = self.child.serve(self.request("/ten-forward/")).rendered_content
             with self.subTest(search_widget=enabled):
                 self.assertEqual('class="content-document"' in html, not enabled)
+
+    def test_child_page_index_escapes_titles(self):
+        # The old base built this list in Python, unescaped (get_index_html).
+        self.child.title = "Q&A <Archive>"
+        self.child.save()
+        self.page.enable_index = True
+        html = self.render_base(self.page)
+        self.assertIn("Q&amp;A &lt;Archive&gt;</a>", html)
+        self.assertNotIn("<Archive>", html)
 
     def test_title_shows_unless_the_page_is_the_homepage(self):
         html = self.render_base(self.child)

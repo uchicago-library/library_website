@@ -2400,6 +2400,9 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             )
         index_pages_html = get_index_html(index_pages[0]["children"])
         context["index_pages_html"] = index_pages_html
+        # The new base renders the same tree through a template, which
+        # escapes page titles; index_pages_html serves the old base (#1128).
+        context["index_pages"] = index_pages[0]["children"]
         context["cgi_mail"] = CGI_MAIL_SERVICE
         context["item_servlet"] = ITEM_SERVLET
         context["springshare_pp"] = SPRINGSHARE_PRIVACY_POLICY
