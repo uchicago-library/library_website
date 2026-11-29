@@ -26,6 +26,26 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 - A card is the grouping unit for repeated content: thumbnails, and links to pages with a featured image, such as news. See [Grouping Content](/design/guidelines/grouping-content/).
 - Set `data-ga-category` and `data-ga-subcategory` once, on the row holding the cards, and `data-ga-label` on each link. See [Event Tracking](/design/implementation/event-tracking/).
 
+## Images
+
+- **An image with a caption is a figure**, as Bootstrap writes it: `figure.figure > img.figure-img.img-fluid` and a `figcaption.figure-caption`. Add `.d-block` to a figure that should take its own line at the column's width.
+- **Alt text says what the image shows.** A caption doesn't replace it: the caption adds a title, credit or context, and screen readers read both. A decorative image takes `alt=""`.
+- **An image beside the text** is `.figure-start` or `.figure-end`. It floats from the `md` breakpoint, at most 40% of the column, and takes the full width below `md`, so a phone never shows a narrow strip of text beside it. Put `.clear-both` on the element that must start below it.
+- **Wagtail rich text images** (`.richtext-image` with `.left`, `.right` or `.full-width`) follow the same rules, and embedded videos (`.responsive-object`) fill their width at their own aspect ratio. For a video block, use Bootstrap's `.ratio.ratio-16x9` with a `title` on the `<iframe>`.
+- **Serve several sizes.** Give the image a `srcset` and a `sizes` that matches the column it sits in, so a phone doesn't download a desktop image.
+- **To show an image larger, link it to the full-size file** and mark the link `data-ucl-lightbox`, set to a title, or left blank to use the alt text. With `/static/design_system/js/lightbox.js` loaded after Bootstrap's bundle, the image opens in a modal on the page: focus moves into it, Escape closes it, and focus returns to the link. Without JavaScript the link opens the file. Add visually hidden text to the link, such as "View larger", so its purpose is clear when read aloud.
+
+```html
+<figure class="figure figure-end">
+  <a href="/media/reading-room.jpg" data-ucl-lightbox="The reading room">
+    <img src="/media/reading-room-400.jpg" srcset="… 400w, … 800w" sizes="(min-width: 768px) 320px, 100vw"
+         class="figure-img img-fluid" alt="Readers at long tables under arched windows">
+    <span class="visually-hidden">View larger</span>
+  </a>
+  <figcaption class="figure-caption">The reading room, 1931.</figcaption>
+</figure>
+```
+
 ## Accordions
 
 - When an accordion's labels act as section titles, make each `.accordion-header` a heading one level below the section it sits in.

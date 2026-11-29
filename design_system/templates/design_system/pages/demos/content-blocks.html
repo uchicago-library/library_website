@@ -1,0 +1,105 @@
+{% extends "design_system/base.html" %}
+{% load static %}
+{% comment %}
+  The patterns that make up a page's body, in the main column of a page with
+  a sidebar, as the library website's content blocks render them. The rules
+  are in content/implementation/components.md; this page shows them in place,
+  and its annotations point at the ones that are easy to miss.
+
+  The images are generated placeholders (static/design_system/img/demo/).
+{% endcomment %}
+
+{% block main %}
+  <div class="row">
+    <div class="col-lg-10 mx-auto">
+      <h1>{{ page.title }}</h1>
+      <p class="lead">{{ page.description }}</p>
+      <p>The rules for each pattern are in <a href="/design/implementation/components/">Components</a>.</p>
+    </div>
+  </div>
+
+  <hr class="my-5">
+
+  <div class="row g-4">
+    <main class="col-lg-8" aria-label="Example page content">
+      <h2>Images</h2>
+
+      <div class="element-with-label mt-4" id="demo-figure-end">
+        <figure class="figure figure-end">
+          <a href="{% static 'design_system/img/demo/portrait.jpg' %}" data-ucl-lightbox="A reader by the window">
+            <img src="{% static 'design_system/img/demo/portrait.jpg' %}" class="figure-img img-fluid" width="800" height="1000" alt="A reader seated by a tall window, in warm afternoon light">
+            <span class="visually-hidden">View larger</span>
+          </a>
+          <figcaption class="figure-caption">
+            <span class="d-block fw-semibold text-body">A reader by the window</span>
+            Photograph by the Library's Digital Services, 2024.
+          </figcaption>
+        </figure>
+        <span class="element-label badge">.figure.figure-end</span>
+      </div>
+
+      <p>An image beside the text floats from the <code>md</code> breakpoint, at most 40% of the column, and the text wraps round it. On a phone it takes the full width, above the text it accompanies, so no column of text is left a few words wide.</p>
+      <p>The caption adds what the image alone cannot say: a title, a credit, a date. It does not replace the alt text, which says what the image shows. Select the image to see it larger: the lightbox opens on the page, keeps focus inside it, closes with Escape and returns focus to the image.</p>
+      <p>Paragraphs keep the running text measure of about 75 characters a line, so on a wide column the figure can sit beside the text without it wrapping at all.</p>
+
+      <div class="clear-both element-with-label mt-4" id="demo-figure-full">
+        <figure class="figure d-block">
+          <img src="{% static 'design_system/img/demo/landscape.jpg' %}" class="figure-img img-fluid" width="1600" height="1000" alt="A long reading room with rows of tables and tall windows">
+          <figcaption class="figure-caption">The reading room seen from the gallery.</figcaption>
+        </figure>
+        <span class="element-label badge">.figure.d-block · .clear-both</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-figure-pair">
+        <div class="row row-cols-1 row-cols-sm-2 g-4">
+          <figure class="figure col mb-0">
+            <img src="{% static 'design_system/img/demo/portrait.jpg' %}" class="figure-img img-fluid" width="800" height="1000" alt="A reader seated by a tall window">
+            <figcaption class="figure-caption">Two images side by side, each with its own caption.</figcaption>
+          </figure>
+          <figure class="figure col mb-0">
+            <img src="{% static 'design_system/img/demo/landscape.jpg' %}" class="figure-img img-fluid" width="1600" height="1000" alt="Rows of tables under tall windows">
+            <figcaption class="figure-caption">They stack below the <code>sm</code> breakpoint.</figcaption>
+          </figure>
+        </div>
+        <span class="element-label badge">.row.row-cols-sm-2 &gt; figure.figure.col</span>
+      </div>
+
+      <h2 class="mt-5">Video</h2>
+      <div class="element-with-label mt-4" id="demo-video">
+        <div class="ratio ratio-16x9 bg-body-tertiary">
+          <div class="d-flex align-items-center justify-content-center text-muted">An &lt;iframe&gt; with a title goes here</div>
+        </div>
+        <span class="element-label badge">.ratio.ratio-16x9</span>
+      </div>
+    </main>
+
+    <aside class="col-lg-4" aria-label="Example sidebar">
+      <div class="sidebar p-4 rounded">
+        <h2 class="h5">Sidebar</h2>
+        <p class="mb-0">The patterns on this page sit in the main column beside a sidebar, the narrowest column they meet on the site.</p>
+      </div>
+    </aside>
+  </div>
+
+  <template class="ds-annotations-template">
+    <div data-target="#demo-figure-end" data-category="a11y" data-title="Alt text and caption">
+      The alt text says what the image shows; the caption adds the title and credit. Screen readers read both, so they should not repeat each other.
+    </div>
+    <div data-target="#demo-figure-end" data-category="behavior" data-title="Lightbox">
+      The link goes to the full-size image, so it works without JavaScript. <code>lightbox.js</code> opens it in a Bootstrap modal instead, and returns focus to the link on close. The hidden "View larger" text names the link's purpose.
+    </div>
+    <div data-target="#demo-figure-end" data-category="responsive" data-title="Floats from md">
+      Below <code>md</code> the figure takes the full width. A float beside the text on a phone would leave a strip a few words wide.
+    </div>
+    <div data-target="#demo-figure-full" data-category="behavior" data-title="Clearing a float">
+      <code>.clear-both</code> starts this figure below the floated one, instead of beside it.
+    </div>
+    <div data-target="#demo-video" data-category="a11y" data-title="Frame title">
+      An embedded video's <code>&lt;iframe&gt;</code> needs a <code>title</code> naming the video, so a screen reader can tell what the frame holds.
+    </div>
+  </template>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'design_system/js/lightbox.js' %}"></script>
+{% endblock %}
