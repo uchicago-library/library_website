@@ -11,6 +11,8 @@ from django.db import connection
 from django.test import TestCase
 
 from base.block_migrations import (
+    ButtonGroupToButtonOperation,
+    ButtonToButtonGroupOperation,
     HeadingBlocksToHeadingOperation,
     HeadingToHeadingBlocksOperation,
     QuotesToPlainTextOperation,
@@ -162,3 +164,56 @@ class StreamDataMigrationTestCase(TestCase):
         self.migration().run_forward(apps, None)
         self.revision.refresh_from_db()
         self.assertNotIn("body", self.revision.content)
+
+
+class ButtonOperationTestCase(TestCase):
+    BUTTONS = [
+        {
+            "type": "button",
+            "value": {
+                "button_type": "btn-primary",
+                "button_text": "Book a room",
+                "link_external": "https://rooms.lib.uchicago.edu/",
+                "link_page": None,
+                "link_document": None,
+            },
+            "id": "a",
+        },
+        {
+            "type": "button",
+            "value": {
+                "button_type": "btn-reserve",
+                "button_text": "Reserve",
+                "link_external": "",
+                "link_page": 12,
+                "link_document": None,
+            },
+            "id": "b",
+        },
+    ]
+
+    def test_each_button_becomes_a_group_of_one(self):
+        migrated = ButtonToButtonGroupOperation().apply(self.BUTTONS)
+        self.assertEqual([c["type"] for c in migrated], ["button_group"] * 2)
+        self.assertEqual([c["id"] for c in migrated], ["a", "b"])
+        first, second = (c["value"] for c in migrated)
+        self.assertTrue(first["highlight_first"])
+        self.assertFalse(second["highlight_first"])  # Reservation: plain
+        self.assertEqual(
+            first["buttons"][0]["value"],
+            {
+                "text": "Book a room",
+                "link_page": None,
+                "link_external": "https://rooms.lib.uchicago.edu/",
+                "link_document": None,
+            },
+        )
+        self.assertEqual(second["buttons"][0]["value"]["link_page"], 12)
+
+    def test_reverse_restores_buttons(self):
+        migrated = ButtonToButtonGroupOperation().apply(self.BUTTONS)
+        reverted = ButtonGroupToButtonOperation().apply(migrated)
+        self.assertEqual(reverted[0], self.BUTTONS[0])
+        # Reservation has no equivalent, so it comes back as Secondary.
+        self.assertEqual(reverted[1]["value"]["button_type"], "btn-default")
+        self.assertEqual(reverted[1]["value"]["link_page"], 12)

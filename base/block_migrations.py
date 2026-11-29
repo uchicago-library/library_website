@@ -8,6 +8,7 @@ from its own migration, with body_field_migrations().
 
 import json
 import re
+import uuid
 from html import unescape
 
 from django.db.migrations import RunPython
@@ -137,6 +138,79 @@ def paragraphs_to_text(html):
     html = re.sub(r"<br\s*/?>", "\n", html)
     html = re.sub(r"</p>\s*<p[^>]*>", "\n\n", html)
     return unescape(strip_tags(html)).strip()
+
+
+class ButtonToButtonGroupOperation(BaseBlockOperation):
+    """
+    Each button becomes a button group of one (D6). A Primary button turns
+    the group's "Highlight the first button" on. Secondary and Reservation
+    become plain buttons: the design system has no reservation style.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] == "button":
+                value = child["value"] or {}
+                item = {
+                    "text": value.get("button_text", ""),
+                    "link_page": value.get("link_page"),
+                    "link_external": value.get("link_external") or "",
+                    "link_document": value.get("link_document"),
+                }
+                child = {
+                    **child,
+                    "type": "button_group",
+                    "value": {
+                        "highlight_first": value.get("button_type") == "btn-primary",
+                        "buttons": [
+                            {"type": "item", "value": item, "id": str(uuid.uuid4())}
+                        ],
+                    },
+                }
+            mapped.append(child)
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "button_to_button_group"
+
+
+class ButtonGroupToButtonOperation(ButtonToButtonGroupOperation):
+    """
+    The reverse of ButtonToButtonGroupOperation: each button of a group
+    becomes a button block, the first Primary if the group highlighted it.
+    Former Reservation buttons come back as Secondary.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] != "button_group":
+                mapped.append(child)
+                continue
+            value = child["value"] or {}
+            for index, item in enumerate(value.get("buttons") or []):
+                button = item.get("value", item) if isinstance(item, dict) else {}
+                primary = index == 0 and value.get("highlight_first")
+                mapped.append(
+                    {
+                        "type": "button",
+                        "value": {
+                            "button_type": "btn-primary" if primary else "btn-default",
+                            "button_text": button.get("text", ""),
+                            "link_external": button.get("link_external") or "",
+                            "link_page": button.get("link_page"),
+                            "link_document": button.get("link_document"),
+                        },
+                        "id": child["id"] if index == 0 else str(uuid.uuid4()),
+                    }
+                )
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "button_group_to_button"
 
 
 class StreamDataMigration(RunPython):

@@ -127,16 +127,16 @@ def body(image, staff, snippet):
         },
         {"type": "heading", "value": {"text": "Links", "level": "h2"}},
     ]
-    for button_type in ["btn-primary", "btn-default", "btn-reserve"]:
+    for highlight, count in [(True, 3), (False, 1)]:
         blocks.append(
             {
-                "type": "button",
+                "type": "button_group",
                 "value": {
-                    "button_type": button_type,
-                    "button_text": f"Button ({button_type})",
-                    "link_external": LIBRARY,
-                    "link_page": None,
-                    "link_document": None,
+                    "highlight_first": highlight,
+                    "buttons": [
+                        {"text": f"Button {n + 1}", "link_external": LIBRARY}
+                        for n in range(count)
+                    ],
                 },
             }
         )

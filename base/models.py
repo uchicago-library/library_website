@@ -45,6 +45,7 @@ from wagtail.blocks import (
     TimeBlock,
     URLBlock,
 )
+from wagtail.blocks.struct_block import StructBlockValidationError
 from wagtail.contrib.table_block.blocks import TableBlock
 from wagtail.documents.blocks import DocumentChooserBlock
 from wagtail.embeds import embeds
@@ -1010,9 +1011,80 @@ class PullQuoteBlock(StructBlock):
         template = "base/blocks/blockquote.html"
 
 
+class ButtonLinkBlock(StructBlock):
+    """
+    One button of a button group: its label and where it goes, which is a
+    page, an external URL or a document, exactly one of them.
+    """
+
+    text = CharBlock(
+        max_length=40,
+        help_text="What the button does or where it goes, in a few words, such "
+        'as "Book a room". Avoid "Click here" and "Learn more".',
+    )
+    link_page = PageChooserBlock(required=False, label="Page")
+    link_external = URLBlock(required=False, label="Or an external link")
+    link_document = DocumentChooserBlock(required=False, label="Or a document")
+
+    def clean(self, value):
+        value = super().clean(value)
+        links = [value.get(n) for n in ("link_page", "link_external", "link_document")]
+        if sum(1 for link in links if link) != 1:
+            raise StructBlockValidationError(
+                block_errors={
+                    "link_page": ValidationError(
+                        "Choose one place for the button to go: a page, an "
+                        "external link or a document."
+                    )
+                }
+            )
+        return value
+
+    class Meta:
+        icon = "link"
+        label = "Button"
+        label_format = "{text}"
+
+
+class ButtonGroupBlock(StructBlock):
+    """
+    One to three buttons side by side, wrapping on a narrow screen
+    (Components › Buttons). Replaces the single button block (#1123): only
+    the first button can be the page's main action.
+    """
+
+    highlight_first = BooleanBlock(
+        required=False,
+        default=False,
+        label="Highlight the first button",
+        help_text="Makes the first button the page's main action. A page should "
+        "have one main action at most, so use this on one group only.",
+    )
+    buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=3, label="Buttons")
+
+    class Meta:
+        icon = "link"
+        label = "Buttons"
+        label_format = "Buttons: {buttons}"
+        template = "base/blocks/button_group.html"
+        description = (
+            "One to three buttons side by side, for the actions a visitor is "
+            "most likely to take next. Use a link in a paragraph for anything "
+            "else."
+        )
+        preview_value = {
+            "highlight_first": True,
+            "buttons": [
+                {"text": "Book a room", "link_external": "https://example.com/"},
+                {"text": "See study spaces", "link_external": "https://example.com/"},
+            ],
+        }
+
+
 class ButtonBlock(StructBlock):
     """
-    Button streamfield block.
+    No longer offered: replaced by ButtonGroupBlock in #1123. Kept because
+    old migrations refer to it.
     """
 
     button_type = ChoiceBlock(choices=BUTTON_CHOICES, default=BUTTON_CHOICES[0][0])
@@ -1023,7 +1095,6 @@ class ButtonBlock(StructBlock):
 
     class Meta:
         icon = "plus-inverse"
-        template = "base/blocks/button.html"
 
 
 class AnchorTargetBlock(StructBlock):
@@ -1554,7 +1625,7 @@ class DefaultBodyFields(StreamBlock):
         label="External Video with Title",
         group="Images and Media",
     )
-    button = ButtonBlock(group="Links")
+    button_group = ButtonGroupBlock(group="Links")
     image_link = ImageLink(
         label="Linked Image",
         help_text="A fancy link made out of a thumbnail and simple text",

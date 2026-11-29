@@ -6,12 +6,15 @@ that depends on a block's value, and the hooks scripts rely on.
 from unittest.mock import patch
 
 from django.test import TestCase
+from wagtail.blocks.struct_block import StructBlockValidationError
 from wagtail.embeds.exceptions import EmbedException
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
 
 from base.models import (
     BlockQuoteBlock,
+    ButtonGroupBlock,
+    ButtonLinkBlock,
     DefaultBodyFields,
     DuoImage,
     HeadingBlock,
@@ -197,3 +200,39 @@ class LocalMediaBlockTestCase(TestCase):
                 html = block.render(media)
                 self.assertEqual('id="media-alt-7"' in html, shown)
                 self.assertIn("<video", html)
+
+
+class ButtonGroupBlockTestCase(TestCase):
+    def render(self, highlight, **context):
+        block = ButtonGroupBlock()
+        value = block.to_python(
+            {
+                "highlight_first": highlight,
+                "buttons": [
+                    {"text": "Book a room", "link_external": "https://a.example/"},
+                    {"text": "See spaces", "link_external": "https://b.example/"},
+                ],
+            }
+        )
+        return block.render(value, context)
+
+    def test_only_the_first_button_can_be_the_main_action(self):
+        html = self.render(True)
+        self.assertIn('class="btn btn-primary" href="https://a.example/"', html)
+        self.assertIn('class="btn btn-default" href="https://b.example/"', html)
+        self.assertNotIn("btn-primary", self.render(False))
+
+    def test_dark_surfaces_get_the_light_variants(self):
+        html = self.render(True, on_dark=True)
+        self.assertIn('class="btn btn-light"', html)
+        self.assertIn('class="btn btn-outline-white"', html)
+
+    def test_a_button_needs_exactly_one_link(self):
+        block = ButtonLinkBlock()
+        for links in [{}, {"link_external": "https://a.example/", "link_page": 2}]:
+            with self.subTest(links=links):
+                with self.assertRaises(StructBlockValidationError):
+                    block.clean(block.to_python({"text": "Go", **links}))
+        block.clean(
+            block.to_python({"text": "Go", "link_external": "https://a.example/"})
+        )
