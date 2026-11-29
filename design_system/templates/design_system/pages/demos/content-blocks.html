@@ -64,6 +64,16 @@
         <span class="element-label badge">.row.row-cols-sm-2 &gt; figure.figure.col</span>
       </div>
 
+      <h2 class="mt-5">Buttons</h2>
+      <div class="element-with-label mt-4" id="demo-button-group">
+        <div class="d-flex flex-wrap gap-2" data-ga-subcategory="Button group">
+          <a class="btn btn-primary" href="#" data-ga-label="Book a room">Book a room</a>
+          <a class="btn btn-default" href="#" data-ga-label="See all study spaces">See all study spaces</a>
+          <a class="btn btn-default" href="#" data-ga-label="Ask a librarian">Ask a librarian</a>
+        </div>
+        <span class="element-label badge">.d-flex.flex-wrap.gap-2 &gt; .btn</span>
+      </div>
+
       <h2 class="mt-5">Quotes</h2>
       <div class="element-with-label mt-4" id="demo-quote">
         <figure>
@@ -104,6 +114,12 @@
     </div>
     <div data-target="#demo-figure-full" data-category="behavior" data-title="Clearing a float">
       <code>.clear-both</code> starts this figure below the floated one, instead of beside it.
+    </div>
+    <div data-target="#demo-button-group" data-category="behavior" data-title="One main action">
+      At most three buttons, and only the first may be <code>.btn-primary</code>. They wrap onto a new line on a narrow screen.
+    </div>
+    <div data-target="#demo-button-group" data-category="tracking" data-title="Tracking">
+      The group names its <code>data-ga-subcategory</code>, and each button its <code>data-ga-label</code>.
     </div>
     <div data-target="#demo-quote" data-category="a11y" data-title="Attribution">
       The <code>figcaption</code> ties the attribution to the quote, and <code>&lt;cite&gt;</code> marks the title of the work.

@@ -8,7 +8,9 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 ## Buttons
 
 - **One `.btn-primary` per view**, for its single main action. Every other action is `.btn-default`, which is complete on its own: do not add `.btn-outline-secondary` beside it.
-- **On a dark or image background**, use `.btn-outline-white`.
+- **On a dark or image background**, use `.btn-outline-white`, and `.btn-light` for the view's one main action.
+- **Buttons side by side** (a button group, at most three) sit in `.d-flex.flex-wrap.gap-2`, so they wrap onto a new line on a narrow screen instead of shrinking. Only the first may be the main action. Bootstrap's `.btn-group` is something else: it joins buttons into one control, such as a toolbar.
+- **A button's label says where it goes or what it does** ("Book a room", not "Click here"), in a few words, so it makes sense read on its own.
 - **An action that loses data** is `.btn-danger-x`, with `<i class="fa-solid fa-exclamation me-2" aria-hidden="true"></i>` before its label. Do not use a filled `.btn-danger`.
 - **Size.** The default size suits every standard context: forms, modals, cards, toolbars. `.btn-sm` is for dense UI where space is short, such as tables and inline actions, and never for emphasis. `.btn-lg` is only for the main call to action in a hero or an empty state.
 - **Not used:** `.btn-secondary`. `.btn-info` is the active state built into tabs and navigation, so do not put it on a standalone button. Avoid `.btn-link`: if the action navigates, use an `<a>`.
