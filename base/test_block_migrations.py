@@ -296,3 +296,34 @@ class ImageLinkOperationTestCase(TestCase):
         self.assertEqual(reverted[0]["id"], "i1")
         self.assertEqual(reverted[1]["value"]["link_text"], "Link 2")
         self.assertEqual(reverted[1]["value"]["icon"], "fa-book")
+
+
+class OddStoredDataTestCase(TestCase):
+    def test_operations_cope_with_none_values_and_missing_keys(self):
+        stream = [
+            {"type": "button", "value": None, "id": "a"},
+            {"type": "image_link", "value": {}},
+            {"type": "columns_block", "value": None, "id": "c"},
+            {"type": "blockquote", "value": None, "id": "d"},
+        ]
+        for forward, backward in [
+            (ButtonToButtonGroupOperation(), ButtonGroupToButtonOperation()),
+            (ImageLinksToLinkCardsOperation(), LinkCardsToImageLinksOperation()),
+            (ColumnsToStreamsOperation(), StreamsToColumnsOperation()),
+            (QuotesToRichTextOperation(), QuotesToPlainTextOperation()),
+        ]:
+            with self.subTest(operation=type(forward).__name__):
+                backward.apply(forward.apply(stream))
+
+    def test_a_column_of_only_buttons_reverses_to_empty_text(self):
+        stream = [
+            {
+                "type": "columns_block",
+                "value": [
+                    {"type": "new_column", "value": [{"type": "buttons", "value": {}}]}
+                ],
+                "id": "a",
+            }
+        ]
+        reverted = StreamsToColumnsOperation().apply(stream)
+        self.assertEqual(reverted[0]["value"][0]["value"], "")

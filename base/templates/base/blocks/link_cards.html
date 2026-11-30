@@ -1,4 +1,4 @@
-{% load wagtailimages_tags %}
+{% load icon_tags wagtailimages_tags %}
 {% comment %}
   Link cards (Components › Cards): a list of cards, each one link whose
   title stretches over the card. Images are decorative and cropped to 3:2
@@ -18,7 +18,7 @@
         {% endif %}
         <div class="card-body">
           {% if card.icon and not card.image %}
-            <i class="fa-solid {% if card.icon|slice:":3" == "fa-" %}{{ card.icon }}{% else %}fa-{{ card.icon }}{% endif %} fa-2x text-info mb-3" aria-hidden="true"></i>
+            <i class="{{ card.icon|fa_icon }} fa-2x text-info mb-3" aria-hidden="true"></i>
           {% endif %}
           <p class="h5 card-title mb-1"><a class="stretched-link" href="{% firstof card.link_page.url card.link_external card.link_document.url %}" data-ga-label="{{ card.title }}">{{ card.title }}</a></p>
           {% if card.description %}

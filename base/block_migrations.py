@@ -203,7 +203,8 @@ class ButtonGroupToButtonOperation(ButtonToButtonGroupOperation):
                             "link_page": button.get("link_page"),
                             "link_document": button.get("link_document"),
                         },
-                        "id": child["id"] if index == 0 else str(uuid.uuid4()),
+                        "id": (child.get("id") if index == 0 else None)
+                        or str(uuid.uuid4()),
                     }
                 )
         return mapped
@@ -300,7 +301,7 @@ class ImageLinksToLinkCardsOperation(BaseBlockOperation):
                     {
                         "type": "link_cards",
                         "value": {"cards": [self.card(c) for c in chunk]},
-                        "id": chunk[0]["id"],
+                        "id": chunk[0].get("id") or str(uuid.uuid4()),
                     }
                 )
             run.clear()
@@ -362,7 +363,8 @@ class LinkCardsToImageLinksOperation(ImageLinksToLinkCardsOperation):
                             "link_page": card.get("link_page"),
                             "link_document": card.get("link_document"),
                         },
-                        "id": child["id"] if index == 0 else str(uuid.uuid4()),
+                        "id": (child.get("id") if index == 0 else None)
+                        or str(uuid.uuid4()),
                     }
                 )
         return mapped

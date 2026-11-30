@@ -21,11 +21,13 @@ from base.models import (
     DuoImage,
     HeadingBlock,
     ImageBlock,
+    LinkCardBlock,
     LinkCardsBlock,
     ReusableContentBlock,
     SectionBlock,
     SoloImage,
     VideoEmbedBlock,
+    page_has_sidebar,
 )
 from reusable_content.models import ReusableContent
 
@@ -231,12 +233,10 @@ class ButtonGroupBlockTestCase(TestCase):
         self.assertIn('class="btn btn-light"', html)
         self.assertIn('class="btn btn-outline-white"', html)
 
-    def test_a_button_needs_exactly_one_link(self):
+    def test_a_button_needs_somewhere_to_go(self):
         block = ButtonLinkBlock()
-        for links in [{}, {"link_external": "https://a.example/", "link_page": 2}]:
-            with self.subTest(links=links):
-                with self.assertRaises(StructBlockValidationError):
-                    block.clean(block.to_python({"text": "Go", **links}))
+        with self.assertRaises(StructBlockValidationError):
+            block.clean(block.to_python({"text": "Go"}))
         block.clean(
             block.to_python({"text": "Go", "link_external": "https://a.example/"})
         )
@@ -376,3 +376,51 @@ class LinkCardsBlockTestCase(TestCase):
     def test_the_title_link_covers_the_card(self):
         html = self.render(True)
         self.assertIn('class="stretched-link" href="https://a.example/"', html)
+
+
+class LandingBlockEdgeCasesTestCase(TestCase):
+    def test_a_section_without_an_image_or_buttons_renders_a_plain_band(self):
+        block = SectionBlock()
+        value = block.to_python(
+            {"layout": "image", "theme": "light", "heading": "Visit", "buttons": {}}
+        )
+        html = block.render(value, {"page": SimpleNamespace(has_right_sidebar=True)})
+        self.assertIn('class="section section--light"', html)
+        self.assertNotIn("<img", html)
+        self.assertNotIn("btn", html)
+
+    def test_has_right_sidebar_as_a_method_counts(self):
+        # Some page types (exhibits, collections) define it as a method.
+        page = SimpleNamespace(has_right_sidebar=lambda: False)
+        self.assertFalse(page_has_sidebar({"page": page}))
+        page = SimpleNamespace(has_right_sidebar=lambda: True)
+        self.assertTrue(page_has_sidebar({"page": page}))
+
+    def test_a_link_needs_somewhere_to_go_but_several_are_allowed(self):
+        block = LinkCardBlock()
+        with self.assertRaises(StructBlockValidationError):
+            block.clean(block.to_python({"title": "Go"}))
+        block.clean(
+            block.to_python(
+                {
+                    "title": "Go",
+                    "link_external": "https://a.example/",
+                    "link_page": None,
+                }
+            )
+        )
+
+
+class FontAwesomeIconTestCase(TestCase):
+    def test_font_awesome_4_names_map_to_6(self):
+        from base.templatetags.icon_tags import fa_icon
+
+        for stored, expected in [
+            ("book", "fa-solid fa-book"),
+            ("fa-book", "fa-solid fa-book"),
+            ("fa-file-text-o", "fa-regular fa-file-lines"),
+            ("fa fa-exclamation-triangle", "fa-solid fa-triangle-exclamation"),
+            ("", ""),
+        ]:
+            with self.subTest(stored=stored):
+                self.assertEqual(fa_icon(stored), expected)

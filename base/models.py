@@ -1016,12 +1016,14 @@ class ButtonLinkBlock(StructBlock):
     def clean(self, value):
         value = super().clean(value)
         links = [value.get(n) for n in ("link_page", "link_external", "link_document")]
-        if sum(1 for link in links if link) != 1:
+        # At least one. Content migrated from the old blocks can hold
+        # several, and the template uses the first of page, URL, document.
+        if not any(links):
             raise StructBlockValidationError(
                 block_errors={
                     "link_page": ValidationError(
-                        "Choose one place for the button to go: a page, an "
-                        "external link or a document."
+                        "Choose where the button goes: a page, an external "
+                        "link or a document."
                     )
                 }
             )
@@ -1068,19 +1070,31 @@ class ButtonGroupBlock(StructBlock):
         }
 
 
+def page_has_sidebar(parent_context):
+    """
+    Whether the page a block renders on has a sidebar beside its body: the
+    section navigation or the right sidebar. has_right_sidebar is a property
+    on most page types and a method on some, so both are handled.
+    """
+    parent_context = parent_context or {}
+    if parent_context.get("has_left_sidebar"):
+        return True
+    right = getattr(parent_context.get("page"), "has_right_sidebar", False)
+    return bool(right() if callable(right) else right)
+
+
 class ColumnBlock(StreamBlock):
     """
     One column of the columns block: rich text and at most one button group,
     in the order the editor wants.
     """
 
-    text = RichTextBlock(icon="pilcrow")
+    text = RichTextBlock(icon="pilcrow", required=False)
     buttons = ButtonGroupBlock()
 
     class Meta:
         icon = "arrow-right"
         label = "Column"
-        min_num = 1
         block_counts = {"buttons": {"max_num": 1}}
 
 
@@ -1095,11 +1109,7 @@ class ColumnsBlock(StreamBlock):
 
     def get_context(self, value, parent_context=None):
         context = super().get_context(value, parent_context=parent_context)
-        parent_context = parent_context or {}
-        page = parent_context.get("page")
-        sidebar = parent_context.get("has_left_sidebar") or getattr(
-            page, "has_right_sidebar", False
-        )
+        sidebar = page_has_sidebar(parent_context)
         count = len(value)
         if sidebar or count <= 2:
             grid = "row-cols-md-2"
@@ -1114,7 +1124,8 @@ class ColumnsBlock(StreamBlock):
         template = "base/blocks/columns_block.html"
         icon = "form"
         label = "Columns"
-        min_num = 2
+        # One column is allowed: some stored blocks have one.
+        min_num = 1
         max_num = 4
         description = (
             "Two to four short pieces side by side, such as services each with "
@@ -1222,11 +1233,9 @@ class SectionBlock(StructBlock):
             layout = "plain"
         theme = value.get("theme") or "light"
         split = layout in ("split-start", "split-end")
-        page = parent_context.get("page")
         # Full bleed only where nothing sits beside the body column.
-        bleed = bool(page) and not (
-            parent_context.get("has_left_sidebar")
-            or getattr(page, "has_right_sidebar", False)
+        bleed = bool(parent_context.get("page")) and not page_has_sidebar(
+            parent_context
         )
         classes = ["section"]
         if layout == "image":
@@ -1343,7 +1352,7 @@ class ClearBlock(StructBlock):
     """
 
     class Meta:
-        icon = "horizontalrule"
+        icon = "minus"
         template = "base/blocks/clear.html"
         label = "Clear formatting"
         description = (
@@ -1420,8 +1429,12 @@ class CodeBlock(StructBlock):
     code = TextBlock()
 
     class Meta:
-        icon = "cog"
-        label = "_SRC"
+        icon = "code"
+        label = "Code"
+        description = (
+            "Code shown as text, with its syntax highlighted, for tutorials "
+            "and documentation."
+        )
 
     def render(self, value, context=None):
         src = value["code"].strip("\n")
@@ -1690,12 +1703,14 @@ class LinkCardBlock(StructBlock):
     def clean(self, value):
         value = super().clean(value)
         links = [value.get(n) for n in ("link_page", "link_external", "link_document")]
-        if sum(1 for link in links if link) != 1:
+        # At least one. Content migrated from the old blocks can hold
+        # several, and the template uses the first of page, URL, document.
+        if not any(links):
             raise StructBlockValidationError(
                 block_errors={
                     "link_page": ValidationError(
-                        "Choose one place for the card to go: a page, an "
-                        "external link or a document."
+                        "Choose where the card goes: a page, an external "
+                        "link or a document."
                     )
                 }
             )
@@ -1718,11 +1733,7 @@ class LinkCardsBlock(StructBlock):
 
     def get_context(self, value, parent_context=None):
         context = super().get_context(value, parent_context=parent_context)
-        parent_context = parent_context or {}
-        page = parent_context.get("page")
-        sidebar = parent_context.get("has_left_sidebar") or getattr(
-            page, "has_right_sidebar", False
-        )
+        sidebar = page_has_sidebar(parent_context)
         context["grid_classes"] = (
             "row-cols-sm-2" if sidebar else "row-cols-sm-2 row-cols-lg-3"
         )
@@ -1930,7 +1941,7 @@ class DefaultBodyFields(StreamBlock):
 
     paragraph = ParagraphBlock(group="Format and Text")
     heading = HeadingBlock(group="Format and Text")
-    columns_block = ColumnsBlock(group="Format and Text")
+    columns_block = ColumnsBlock(group="Landing page")
     blockquote = BlockQuoteBlock(group="Format and Text")
     reusable_content = ReusableContentBlock(group="Format and Text")
     image = ImageBlock(label="Image", group="Images and Media")
@@ -1952,7 +1963,7 @@ class DefaultBodyFields(StreamBlock):
         group="Images and Media",
     )
     button_group = ButtonGroupBlock(group="Links")
-    link_cards = LinkCardsBlock(group="Links")
+    link_cards = LinkCardsBlock(group="Landing page")
     staff_listing = StaffListingFields(
         icon="group",
         template="base/blocks/staff_listing.html",
@@ -2025,7 +2036,7 @@ class StandardBodyFields(DefaultBodyFields):
     landing pages (#1123).
     """
 
-    section = SectionBlock(group="Layout and Data")
+    section = SectionBlock(group="Landing page")
 
     class Meta:
         required = False
