@@ -3,7 +3,7 @@
 {% comment %}
   An exhibit: its description, the web exhibit link, its publications and
   documents, and in the right sidebar its details, contacts and related
-  content. A web exhibit carries its theme (Components › Exhibit Themes) and
+  content. A web exhibit carries its theme (Components › Page Themes) and
   a band below the content with the gallery and related collections.
   exhibit_child_page.html extends this for the web exhibit's pages.
 {% endcomment %}
@@ -14,7 +14,7 @@
   {% endif %}
 {% endblock %}
 
-{% block body_class %}{% if exhibit_theme_style %} exhibit-theme{% endif %}{% endblock %}
+{% block body_class %}{% if exhibit_theme_style %} page-theme{% endif %}{% endblock %}
 {% block body_style %}{% if exhibit_theme_style %} style="{{ exhibit_theme_style }}"{% endif %}{% endblock %}
 
 {% block content %}

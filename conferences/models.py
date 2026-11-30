@@ -14,6 +14,7 @@ from base.models import (
     PublicBasePage,
     SocialMediaFields,
 )
+from base.page_theme import page_theme_style
 
 
 # Through tables
@@ -269,6 +270,9 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
         context["has_banner"] = self.has_conf_banner(current_site)
         context["primary_branding_color"] = self.primary_branding_color
         context["secondary_branding_color"] = self.secondary_branding_color
+        context["page_theme_style"] = page_theme_style(
+            accent=self.primary_branding_color
+        )
         context["conference_logo"] = self.conference_logo
         context["conference_title"] = self.title
         context["has_social_media"] = self.has_social_media
@@ -352,6 +356,9 @@ class ConferenceSubPage(PublicBasePage):
 
         context["primary_branding_color"] = parent.primary_branding_color
         context["secondary_branding_color"] = parent.secondary_branding_color
+        context["page_theme_style"] = page_theme_style(
+            accent=parent.primary_branding_color
+        )
         context["conference_logo"] = parent.conference_logo
         context["conference_title"] = parent.title
         context["has_social_media"] = parent.has_social_media

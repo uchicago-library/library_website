@@ -1356,7 +1356,7 @@ class TestCollectingAreaTemplate(TestCase):
 
 
 class TestExhibitTheme(SimpleTestCase):
-    """Web exhibit themes (Components › Exhibit Themes)."""
+    """Web exhibit themes (Components › Page Themes)."""
 
     def theme(self, **fields):
         exhibit = SimpleNamespace(**{"font_family": "", "branding_color": "", **fields})
@@ -1364,14 +1364,14 @@ class TestExhibitTheme(SimpleTestCase):
 
     def test_dark_enough_colours_also_colour_headings(self):
         style = self.theme(branding_color="#651b1b", font_family="'Squada One'")
-        self.assertIn("--exhibit-display-font: 'Squada One'", style)
-        self.assertIn("--exhibit-accent: #651b1b", style)
-        self.assertIn("--exhibit-heading-color: #651b1b", style)
+        self.assertIn("--theme-display-font: 'Squada One'", style)
+        self.assertIn("--theme-accent: #651b1b", style)
+        self.assertIn("--theme-heading-color: #651b1b", style)
 
     def test_light_colours_stay_decorative(self):
         style = self.theme(branding_color="#f2c84b")
-        self.assertIn("--exhibit-accent: #f2c84b", style)
-        self.assertNotIn("--exhibit-heading-color", style)
+        self.assertIn("--theme-accent: #f2c84b", style)
+        self.assertNotIn("--theme-heading-color", style)
 
     def test_no_theme_without_settings(self):
         self.assertEqual(self.theme(), "")
@@ -1381,11 +1381,11 @@ class TestExhibitTheme(SimpleTestCase):
             "lib_collections/exhibit_page.html",
             {
                 "self": {"title": "Soviet Imaginary"},
-                "exhibit_theme_style": "--exhibit-accent: #651b1b",
+                "exhibit_theme_style": "--theme-accent: #651b1b",
             },
         )
-        self.assertRegex(html, r'<body [^>]*class="[^"]*exhibit-theme"')
-        self.assertIn('style="--exhibit-accent: #651b1b"', html)
+        self.assertRegex(html, r'<body [^>]*class="[^"]*page-theme"')
+        self.assertIn('style="--theme-accent: #651b1b"', html)
 
 
 class TestCollectionPageTemplates(TestCase):
@@ -1394,12 +1394,12 @@ class TestCollectionPageTemplates(TestCase):
     def test_font_family_cannot_add_declarations(self):
         style = exhibit_theme_style(
             SimpleNamespace(
-                font_family="'Roboto'; --exhibit-heading-color: #ffee00; "
+                font_family="'Roboto'; --theme-heading-color: #ffee00; "
                 "background:url(https://x.example/)",
                 branding_color="",
             )
         )
-        self.assertNotIn(";", style.replace("; --exhibit", ""))
+        self.assertNotIn(";", style.replace("; --theme", ""))
         self.assertNotIn("url(", style)
 
     def test_listing_pages_objects_with_the_pagination_partial(self):
@@ -1426,9 +1426,9 @@ class TestCollectionPageTemplates(TestCase):
             "lib_collections/exhibit_child_page.html",
             {
                 "self": {"title": "Media and Style", "body": ""},
-                "exhibit_theme_style": "--exhibit-accent: #651b1b",
+                "exhibit_theme_style": "--theme-accent: #651b1b",
                 "is_web_exhibit": True,
             },
         )
-        self.assertIn("exhibit-theme", html)
+        self.assertIn("page-theme", html)
         self.assertIn("design_system/css/main.css", html)

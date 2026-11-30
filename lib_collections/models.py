@@ -1,5 +1,4 @@
 import datetime
-import re
 from collections import OrderedDict
 
 import requests
@@ -29,6 +28,7 @@ from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
 from base.models import DefaultBodyFields, PublicBasePage
+from base.page_theme import page_theme_style
 from library_website.settings import (
     COLLECTION_OBJECT_TRUNCATE,
     CRERAR_BUILDING_ID,
@@ -43,38 +43,12 @@ from .marklogic import get_record_for_display, get_record_no_parsing
 from .utils import CBrowseURL, CitationInfo, DisplayBrowse, IIIFDisplay, LBrowseURL
 
 
-def contrast_on_white(hex_color):
-    """
-    The WCAG contrast ratio of a #rrggbb colour against white, or 0 when it
-    isn't one.
-    """
-    try:
-        rgb = [int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
-    except (AttributeError, ValueError):
-        return 0
-    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
-    luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
-    return 1.05 / (luminance + 0.05)
-
-
 def exhibit_theme_style(exhibit):
     """
-    The custom properties of a web exhibit's theme (Components › Exhibit
-    Themes), for the style attribute of <body>: its display font, its accent
-    colour, and the accent as the heading colour only when it reaches 4.5:1
-    on white. Empty when the exhibit sets neither.
+    A web exhibit's page theme (Components › Page Themes): its font and its
+    branding colour.
     """
-    properties = []
-    # Only the characters a font-family list needs: no ";" or "(" that
-    # would let an editor add other declarations, or url() requests.
-    font = re.sub(r"[^\w\s,'\"-]", "", exhibit.font_family or "").strip()
-    if font:
-        properties.append(f"--exhibit-display-font: {font}")
-    if exhibit.branding_color:
-        properties.append(f"--exhibit-accent: {exhibit.branding_color}")
-        if contrast_on_white(exhibit.branding_color) >= 4.5:
-            properties.append(f"--exhibit-heading-color: {exhibit.branding_color}")
-    return "; ".join(properties)
+    return page_theme_style(exhibit.font_family, exhibit.branding_color)
 
 
 DEFAULT_WEB_EXHIBIT_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif'
