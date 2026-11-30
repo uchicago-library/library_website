@@ -137,6 +137,9 @@ class NewsFeed extends React.Component {
       visible: DEFAULT_VISIBLE,
       isLoading: true,
       hasError: false,
+      // The status region renders empty first, so screen readers announce
+      // the loading text when it's added.
+      announce: false,
     }
 
     this.list = React.createRef()
@@ -144,6 +147,8 @@ class NewsFeed extends React.Component {
   }
 
   componentDidMount() {
+    // After the first paint, so the empty region is in the page first.
+    setTimeout(() => this.setState({ announce: true }), 100)
     fetch(`${API_URL}`)
       .then(res => {
         if (!res.ok) {
@@ -178,7 +183,7 @@ class NewsFeed extends React.Component {
   }
 
   render() {
-    const { items, visible, isLoading, hasError } = this.state
+    const { items, visible, isLoading, hasError, announce } = this.state
     if (hasError) {
       return (
         <div className="alert alert-warning" role="alert">
@@ -213,7 +218,7 @@ class NewsFeed extends React.Component {
                 ))}
         </ul>
         <p className="visually-hidden" role="status">
-          {isLoading ? 'Loading stories' : ''}
+          {isLoading && announce ? 'Loading stories' : ''}
         </p>
         {visible < items.length && (
           <div className="mt-4 text-center">

@@ -241,7 +241,7 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
   }
   if (getType(elm) === 'checkbox') {
     return (
-      <div className="form-check checkbox mb-2">
+      <div className="form-check mb-2">
         <input
           className="form-check-input"
           id={id}
@@ -257,7 +257,7 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
   }
   if (getType(elm) === 'radio') {
     return (
-      <div className="form-check radio mb-2">
+      <div className="form-check mb-2">
         <input
           className="form-check-input"
           id={id}
@@ -351,22 +351,27 @@ const FormElements = props => {
     // Render as definition list with hidden inputs
     return (
       <>
-        <div className="panel mb-4">
-          <dl className="row mb-0">
-            {elements.map(elm => buildDefinitionListItem(elm, state))}
-          </dl>
+        {/* .panel-default and .panel-body give Loop's Bootstrap 3 a box. */}
+        <div className="panel panel-default mb-4">
+          <div className="panel-body">
+            <dl className="row mb-0">
+              {elements.map(elm => buildDefinitionListItem(elm, state))}
+            </dl>
+          </div>
         </div>
         {elements.map(elm => buildHiddenInput(elm, state))}
       </>
     )
   }
 
-  return elements.map(elm => {
+  // Keyed by position: the form JSON doesn't change while it's shown.
+  /* eslint-disable react/no-array-index-key */
+  return elements.map((elm, index) => {
     if (Object.keys(elm).includes('fieldset')) {
       const isDisabled = evaluateDisabled(elm.fieldset, state)
       const fieldsetClassName = isDisabled ? 'disabled' : ''
       return (
-        <fieldset className={fieldsetClassName} key={elm.fieldset.legend}>
+        <fieldset className={fieldsetClassName} key={index}>
           {getLegend(elm.fieldset, isDisabled)}
           {elm.fieldset.elements.map(e =>
             Object.keys(e).includes('group')
@@ -378,11 +383,20 @@ const FormElements = props => {
     }
     if (Object.keys(elm).includes('group')) {
       const isDisabled = evaluateDisabled(elm.group, state)
-      return buildGroup(elm, state, handleChange, isDisabled)
+      return (
+        <React.Fragment key={index}>
+          {buildGroup(elm, state, handleChange, isDisabled)}
+        </React.Fragment>
+      )
     }
     const isDisabled = evaluateDisabled(elm, state)
-    return buildField(elm, state, handleChange, isDisabled)
+    return (
+      <React.Fragment key={index}>
+        {buildField(elm, state, handleChange, isDisabled)}
+      </React.Fragment>
+    )
   })
+  /* eslint-enable react/no-array-index-key */
 }
 
 FormElements.propTypes = {
@@ -580,16 +594,17 @@ class FormContainer extends React.Component {
 
   handleRedirect = res => {
     if (res.status === 200) {
-      res.text().then(body => {
+      // Returned so a failed read reaches handleSubmit's catch.
+      return res.text().then(body => {
         this.setState({
           submitted: true,
           response: body,
           sending: false,
         })
       })
-    } else {
-      this.setState({ sending: false, sendError: true })
     }
+    this.setState({ sending: false, sendError: true })
+    return null
   }
 
   handleSubmit = e => {
@@ -628,12 +643,12 @@ class FormContainer extends React.Component {
     const hasRequiredFields = form.hasRequiredFields || null
     const hasSpringsharePP = form.hasSpringsharePP || null
 
-    if (submitted && response) {
+    if (submitted) {
       return (
         <div className="form-container" ref={this.thankYou} tabIndex="-1">
           <div className="ty-message">{htmr(THANK_YOU_TXT)}</div>
 
-          <div className="cgi-message">{htmr(response)}</div>
+          {response && <div className="cgi-message">{htmr(response)}</div>}
         </div>
       )
     }

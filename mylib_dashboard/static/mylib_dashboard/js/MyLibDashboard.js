@@ -142,26 +142,22 @@ function Dashboard() {
 
   return (
     <div>
-      {/* Account Block Warning */}
-      {blocksQuery.data?.hasBlocks && (
-        <AccountBlockWarning blocks={blocksQuery.data.blocks} />
-      )}
-
-      {/* Auto-renewal Notice */}
-      <AutoRenewalNotice content={CONFIG.autoRenewalNotice} />
-
-      {/* Alert Banner */}
-      {alerts.hasAlerts && (
-        <AlertBanner
-          recalledCount={alerts.recalledCount}
-          overdueCount={alerts.overdueCount}
-          dueSoonCount={alerts.dueSoonCount}
-        />
-      )}
-
       <div className="row g-4">
         {/* Main Content */}
         <main className="col-lg-8" data-ga-category="Main">
+          {/* Notices, inside <main> so they sit in a landmark */}
+          {blocksQuery.data?.hasBlocks && (
+            <AccountBlockWarning blocks={blocksQuery.data.blocks} />
+          )}
+          <AutoRenewalNotice content={CONFIG.autoRenewalNotice} />
+          {alerts.hasAlerts && (
+            <AlertBanner
+              recalledCount={alerts.recalledCount}
+              overdueCount={alerts.overdueCount}
+              dueSoonCount={alerts.dueSoonCount}
+            />
+          )}
+
           {/* Tab Navigation */}
           <TabNav
             activeTab={activeTab}
