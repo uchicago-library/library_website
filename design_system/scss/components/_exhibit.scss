@@ -1,0 +1,24 @@
+// Exhibit theme — the one place a page may step outside the brand palette
+// and typeface: a web exhibit's display font and accent colour, set per
+// exhibit as custom properties on <body>. Documented under Components ›
+// Exhibit Themes.
+
+/// A web exhibit's own look, on its `<body>`. The page sets
+/// `--exhibit-display-font` (a `font-family`) for its headings and
+/// `--exhibit-accent` (a colour) for the band under its page header, and
+/// `--exhibit-heading-color` only when that colour reaches 4.5:1 on white.
+/// Headings inside a section keep the section's colours.
+.exhibit-theme {
+  :is(h1, h2, h3):not(.section *),
+  .section--header .h2 {
+    font-family: var(--exhibit-display-font, inherit);
+  }
+
+  :is(h1, h2, h3):not(.section *) {
+    color: var(--exhibit-heading-color, var(--bs-heading-color));
+  }
+
+  .section--header {
+    border-bottom: 0.5rem solid var(--exhibit-accent, transparent);
+  }
+}

@@ -108,6 +108,19 @@ A section sets one part of a page apart as a band, for a call to action or the p
 </section>
 ```
 
+## Exhibit Themes
+
+A web exhibit can have its own display font and accent colour, the one place a page steps outside the brand typeface and palette. Everything else on the page stays the system's.
+
+- **Set it on `<body>`** with `.exhibit-theme` and custom properties from the exhibit's settings: `--exhibit-display-font` (a `font-family`, loaded from Google Fonts by the page) and `--exhibit-accent`, a colour.
+- **The display font** goes on the page's headings and its page header's title, never on running text.
+- **The accent colour** is decorative: a band under the page header. It colours headings too (`--exhibit-heading-color`) only when it reaches 4.5:1 on white; otherwise headings stay in the body text colour, whatever the editor picks. The page works out the contrast and leaves the property unset.
+- Headings inside a [section](#sections) keep the section's colours.
+
+```html
+<body class="exhibit-theme" style="--exhibit-display-font: 'Playfair Display', serif; --exhibit-accent: #5b2a86; --exhibit-heading-color: #5b2a86">
+```
+
 ## Quotes
 
 - **A quotation is a figure**, so its attribution stays tied to it: `figure > blockquote.blockquote` for the words, and `figcaption.blockquote-footer` for who said them. Put the title of a work in `<cite>`.
