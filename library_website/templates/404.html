@@ -1,119 +1,62 @@
 {% extends 404_page_template_switcher %}
 {% load wagtailimages_tags %}
+{% comment %}
+  Page not found, for the public site (on public_base_bs5.html) and Loop
+  (on the Loop home template): where to go instead, a search, and how to
+  report the broken link. Loop offers both searches as tabs.
 
-{% block body_class %}template-404{% endblock %}
+  Context: 404_page_template_switcher, links (text, url), helptext1,
+  helptext2, helptext_email, koala (Loop's image), tabs (Loop).
+{% endcomment %}
+
+{% block page_heading %}
+  <h1>Page not found</h1>
+{% endblock %}
 
 {% block content %}
-  <div class="col-xs-12 centermain" style="padding-top:2em;">
-    <div class="container-fluid main-container"> <!-- Main Container Wrapper -->
+  {% if koala %}
+    <figure class="figure figure-end">
+      {% picture koala format-{avif,png} width-{200,400} sizes="200px" class="figure-img img-fluid" alt="" %}
+    </figure>
+  {% endif %}
+  <p class="lead">You may have an outdated bookmark, or we have a broken link.</p>
 
+  <h2>We think we can help you</h2>
+  <p>Try {% if links|length > 1 %}one of these:{% else %}this:{% endif %}</p>
+  <ul>
+    {% for link in links %}
+      <li><a href="{{ link.url }}">{{ link.text }}</a></li>
+    {% endfor %}
+  </ul>
 
-      <h1>Page not found</h1>
-
-
-      {% if koala %}
-        <div class="block-image">
-          <figure class="imgcaption pull-right">
-            {% image koala width-200 %}
-          </figure>
-        </div>
-      {% endif %}
-      <div class="block-pagraph">
-        <p>You may have an outdated bookmark or we have a broken link.</p>
-      </div>
-
-      <div class="block-h2">
-        <h2>We think we can help you</h2>
-      </div>
-
-      {% if links|length > 1 %}
-        <p>Try one of the links below:</p>
-
-        <ul>
-          {% for link in links %}
-            <li><a href={{ link.url }} > {{ link.text }}</a></li>
-          {% endfor %}
-        </ul>
-
-      {% else %}
-        <div class="block-pagraph">
-          <p>Try the link  below:</p>
-
-          {% for link in links %}
-            <a href={{ link.url }} > {{ link.text }}</a>
-          {% endfor %}
-        </div>
-      {% endif %}
-
-
-      <h2>Try a Sitewide Search</h2>
-
-
-      {% if tabs %}
-        <ul class="nav nav-pills">
-          <li class="active"><a data-toggle="pill" href="#loop_website">Loop</a></li>
-          <li><a data-toggle="pill" href="#library_website">Library Website</a></li>
-        </ul>
-
-
-        <div class="tab-content">
-          <div id="loop_website" class="tab-pane fade in active">
-            <br>
-            <form action="{% url 'search' %}" method="">
-              <div class="col-xs-9 col-sm-10 nopadding">
-                <input name="query" type="text" placeholder="search loop" class="form-control" id="search_form5">
-                <input type="hidden" name="which-form" value="website">
-                {% csrf_token %}
-              </div>
-
-              <div class="col-xs-3 col-sm-2 search-btn-wrapper">
-                <button class="btn btn-search btn-default" type="submit"><span class="hidden-md hidden-lg glyphicon glyphicon-search"></span><span class="hidden-xs hidden-sm">Search</span></button>
-              </div>
-            </form>
-          </div>
-
-
-          <div id="library_website" class="tab-pane fade">
-            <br>
-            <form action="/switchboard/" method="post">
-              <div class="col-xs-9 col-sm-10 nopadding">
-                <input name="query" type="text" placeholder="search library website" class="form-control" id="search_form5">
-                <input type="hidden" name="which-form" value="website">
-                {% csrf_token %}
-              </div>
-
-              <div class="col-xs-3 col-sm-2 search-btn-wrapper">
-                <button class="btn btn-search btn-default" type="submit"><span class="hidden-md hidden-lg glyphicon glyphicon-search"></span><span class="hidden-xs hidden-sm">Search</span></button>
-              </div>
-            </form>
-          </div>
-
-      {% else %}
-
-        <form action="/switchboard/" method="post">
-          <div class="col-xs-9 col-sm-10 nopadding">
-            <input name="query" type="text" placeholder="search library website" class="form-control" id="search_form5">
-            <input type="hidden" name="which-form" value="website">
-            {% csrf_token %}
-          </div>
-
-          <div class="col-xs-3 col-sm-2 search-btn-wrapper">
-            <button class="btn btn-search btn-default" type="submit"><span class="hidden-md hidden-lg glyphicon glyphicon-search"></span><span class="hidden-xs hidden-sm">Search</span></button>
+  <h2 class="clear-both">Search the site</h2>
+  {% if tabs %}
+    <ul class="nav nav-underline mb-3" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" id="search-loop-tab" data-bs-toggle="tab" data-bs-target="#search-loop" type="button" role="tab" aria-controls="search-loop" aria-selected="true">Loop</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" id="search-library-tab" data-bs-toggle="tab" data-bs-target="#search-library" type="button" role="tab" aria-controls="search-library" aria-selected="false">Library website</button></li>
+    </ul>
+    <div class="tab-content mb-4">
+      <div class="tab-pane fade show active" id="search-loop" role="tabpanel" aria-labelledby="search-loop-tab" tabindex="0">
+        <form action="{% url 'search' %}" method="get" role="search">
+          <label class="visually-hidden" for="search-404-loop">Search Loop</label>
+          <div class="input-group">
+            <input name="query" type="search" placeholder="Search Loop" class="form-control" id="search-404-loop" required>
+            <button class="btn btn-primary" type="submit">Search</button>
           </div>
         </form>
-
-      {% endif %}
-
-      <br>
-
-      <h2>Help us help you</h2>
-      {% if helptext_email %}
-        <p>{{ helptext1 }}<a href="mailto:"{{ helptext_email }}> {{ helptext_email }}</a>{{ helptext2 }}</p>
-      {% else %}
-        <p>{{ helptext1 }}{{ helptext2 }}</p>
-      {% endif %}
-
+      </div>
+      <div class="tab-pane fade" id="search-library" role="tabpanel" aria-labelledby="search-library-tab" tabindex="0">
+        {% include "404_website_search.html" %}
+      </div>
     </div>
-  </div>
+  {% else %}
+    <div class="mb-4">{% include "404_website_search.html" %}</div>
+  {% endif %}
 
+  <h2>Help us help you</h2>
+  {% if helptext_email %}
+    <p>{{ helptext1 }}<a href="mailto:{{ helptext_email }}">{{ helptext_email }}</a>{{ helptext2 }}</p>
+  {% else %}
+    <p>{{ helptext1 }}{{ helptext2 }}</p>
+  {% endif %}
 {% endblock %}

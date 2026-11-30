@@ -1514,3 +1514,16 @@ class TestPaginationPartial(TestCase):
             html,
         )
         self.assertIn('href="?page=2" data-ga-label="Next"', html)
+
+
+class TestNotFoundPage(TestCase):
+    """library_website/templates/404.html on the public site."""
+
+    def test_the_public_404_is_on_the_new_base(self):
+        response = self.client.get("/no-such-page-anywhere/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "design_system/css/main.css", status_code=404)
+        self.assertContains(
+            response, "<h1>Page not found</h1>", count=1, status_code=404
+        )
+        self.assertContains(response, 'action="/switchboard/"', status_code=404)

@@ -18,7 +18,7 @@ def library_404_view(request, exception=Http404):
 
         if is_default:
             return {
-                "404_page_template_switcher": "base/public_base.html",
+                "404_page_template_switcher": "base/public_base_bs5.html",
                 "links": [
                     Link("Ask a Librarian", "/research/help/ask-librarian/"),
                     Link("Library Digital Collections", "/collex/"),
