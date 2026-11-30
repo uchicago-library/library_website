@@ -1,0 +1,21 @@
+{% load wagtailimages_tags news_tags %}
+{% comment %}
+  One story in Loop's home news: its thumbnail (decorative: the title names
+  the story), date, title, author and excerpt.
+
+  Context: story (a NewsPage), pinned (a sticky story).
+{% endcomment %}
+<article class="d-flex gap-3">
+  {% if story.thumbnail %}
+    {# The classes go on a wrapper: {% picture %} puts them on the <img>, leaving <picture> as a flex item on phones. #}
+    <div class="flex-shrink-0 d-none d-sm-block">
+      {% picture story.thumbnail format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded" alt="" loading="lazy" %}
+    </div>
+  {% endif %}
+  <div class="flex-grow-1">
+    <p class="small text-muted mb-1">{% if pinned %}<span class="badge text-bg-light me-2"><i class="fa-solid fa-thumbtack me-1" aria-hidden="true"></i>Pinned</span>{% endif %}{{ story.story_date|date:"F jS" }}</p>
+    <h2 class="h4 mb-1"><a href="{{ story.url }}" data-ga-label="{{ story.title }}">{{ story.title }}</a></h2>
+    {% news_author story %}
+    {% news_excerpt story %}
+  </div>
+</article>

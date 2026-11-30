@@ -1,8 +1,10 @@
 {% extends 404_page_template_switcher %}
+{% load wagtailimages_tags %}
 {% comment %}
-  Page not found. The public site (on public_base_bs5.html) gets where to
-  go instead, the website search, and how to report the broken link. Loop
-  (on the Loop home template, still Bootstrap 3) gets 404_loop.html.
+  Page not found, on the public base (public_base_bs5.html) and on Loop's
+  (intranet_base_bs5.html): where to go instead, a search, and how to
+  report the broken link. Loop offers both searches as tabs, and puts the
+  h1 in its content block (its base has no page_heading block).
 
   Context: 404_page_template_switcher, links (text, url), helptext1,
   helptext2, helptext_email; for Loop also koala and tabs.
@@ -14,26 +16,51 @@
 
 {% block content %}
   {% if tabs %}
-    {% include "404_loop.html" %}
-  {% else %}
-    <p class="lead">You may have an outdated bookmark, or we have a broken link.</p>
+    <h1>Page not found</h1>
+  {% endif %}
+  {% if koala %}
+    <figure class="figure figure-end">
+      {% picture koala format-{avif,png} width-{200,400} sizes="200px" class="figure-img img-fluid" alt="" %}
+    </figure>
+  {% endif %}
+  <p class="lead">You may have an outdated bookmark, or we have a broken link.</p>
 
-    <h2>We think we can help you</h2>
-    <p>Try {% if links|length > 1 %}one of these:{% else %}this:{% endif %}</p>
-    <ul>
-      {% for link in links %}
-        <li><a href="{{ link.url }}">{{ link.text }}</a></li>
-      {% endfor %}
+  <h2>We think we can help you</h2>
+  <p>Try {% if links|length > 1 %}one of these:{% else %}this:{% endif %}</p>
+  <ul>
+    {% for link in links %}
+      <li><a href="{{ link.url }}">{{ link.text }}</a></li>
+    {% endfor %}
+  </ul>
+
+  <h2 class="clear-both">Search the site</h2>
+  {% if tabs %}
+    <ul class="nav nav-underline mb-3" role="tablist">
+      <li class="nav-item" role="presentation"><button class="nav-link active" id="search-loop-tab" data-bs-toggle="tab" data-bs-target="#search-loop" type="button" role="tab" aria-controls="search-loop" aria-selected="true">Loop</button></li>
+      <li class="nav-item" role="presentation"><button class="nav-link" id="search-library-tab" data-bs-toggle="tab" data-bs-target="#search-library" type="button" role="tab" aria-controls="search-library" aria-selected="false" tabindex="-1">Library website</button></li>
     </ul>
-
-    <h2>Search the site</h2>
+    <div class="tab-content mb-4">
+      <div class="tab-pane fade show active" id="search-loop" role="tabpanel" aria-labelledby="search-loop-tab" tabindex="0">
+        <form action="{% url 'search' %}" method="get" role="search">
+          <label class="visually-hidden" for="search-404-loop">Search Loop</label>
+          <div class="input-group">
+            <input name="query" type="search" placeholder="Search Loop" class="form-control" id="search-404-loop" required>
+            <button class="btn btn-primary" type="submit">Search</button>
+          </div>
+        </form>
+      </div>
+      <div class="tab-pane fade" id="search-library" role="tabpanel" aria-labelledby="search-library-tab" tabindex="0">
+        {% include "404_website_search.html" %}
+      </div>
+    </div>
+  {% else %}
     <div class="mb-4">{% include "404_website_search.html" %}</div>
+  {% endif %}
 
-    <h2>Help us help you</h2>
-    {% if helptext_email %}
-      <p>{{ helptext1 }}<a href="mailto:{{ helptext_email }}">{{ helptext_email }}</a>{{ helptext2 }}</p>
-    {% else %}
-      <p>{{ helptext1 }}{{ helptext2 }}</p>
-    {% endif %}
+  <h2>Help us help you</h2>
+  {% if helptext_email %}
+    <p>{{ helptext1 }}<a href="mailto:{{ helptext_email }}">{{ helptext_email }}</a>{{ helptext2 }}</p>
+  {% else %}
+    <p>{{ helptext1 }}{{ helptext2 }}</p>
   {% endif %}
 {% endblock %}

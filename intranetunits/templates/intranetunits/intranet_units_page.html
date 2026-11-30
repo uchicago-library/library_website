@@ -1,98 +1,95 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A Loop department: its intro, contact details, sub-units (each with its
+  contact details and supervisors), staff, recent reports and body.
+
+  Context: location, phone, email, show_departments,
+  department_unit_rows (rows of sub-units), show_staff,
+  department_members, reports.
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-  <div class="row-fluid">
-    <div class="col-xs-12 col-sm-12 col-md-12 swnews">
-      <article>
-        <h1>{{ self.title }}</h1>
-        {% include_block self.intro %}
+  <h1>{{ self.title }}</h1>
+  {% include_block self.intro %}
 
-        {% if location or phone or email %}
-          <h2>Department Contact</h2>
-          {% if location %}
-            <p>{{ location }}</p>
-          {% endif %}
-          {% if phone or email %}
-            <p>
-              {% if phone %}
-                {{ phone }}
-              {% endif %}
-              {% if phone and email %}
-                |
-              {% endif %}
-              {% if email %}
-                <a href="mailto:{{ email }}">{{ email }}</a>
-              {% endif %}
+  {% if location or phone or email %}
+    <h2>Department contact</h2>
+    <ul class="list-unstyled">
+      {% if location %}<li><i class="fa-solid fa-location-dot fa-fw me-2 text-muted" aria-hidden="true"></i>{{ location }}</li>{% endif %}
+      {% if phone %}<li><i class="fa-solid fa-phone fa-fw me-2 text-muted" aria-hidden="true"></i>{{ phone }}</li>{% endif %}
+      {% if email %}<li><i class="fa-solid fa-envelope fa-fw me-2 text-muted" aria-hidden="true"></i><a href="mailto:{{ email }}">{{ email }}</a></li>{% endif %}
+    </ul>
+  {% endif %}
+
+  {% if show_departments %}
+    <h2>Sub-units</h2>
+    {# The view groups the sub-units in rows of four; one grid holds them all. #}
+    <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 list-unstyled" data-ga-subcategory="Sub-units">
+      {% for department_unit_row in department_unit_rows %}
+        {% for department_unit in department_unit_row %}
+          <li class="col">
+            <h3 class="h5 mb-1"><a href="{{ department_unit.url }}">{{ department_unit.title }}</a></h3>
+            <p class="small mb-2">
+              {% if department_unit.location %}{{ department_unit.location }}<br>{% endif %}
+              {% if department_unit.phone_number %}{{ department_unit.phone_number }}<br>{% endif %}
+              {% if department_unit.email %}<a href="mailto:{{ department_unit.email }}">{{ department_unit.email }}</a>{% endif %}
             </p>
-          {% endif %}
-        {% endif %}
+            {% if department_unit.supervisors %}
+              <p class="small fw-semibold mb-1">Supervisor{{ department_unit.supervisors|length|pluralize }}</p>
+              <ul class="list-unstyled small">
+                {% for supervisor in department_unit.supervisors %}
+                  <li class="mb-1">
+                    <a href="{{ supervisor.url }}">{{ supervisor.title }}</a><br>
+                    {% if supervisor.phone_number %}{{ supervisor.phone_number }}<br>{% endif %}
+                    <a href="mailto:{{ supervisor.email }}">{{ supervisor.email }}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% endif %}
+          </li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  {% endif %}
 
-        {% if show_departments %}
-          <h2>Sub-units</h2>
-          {% for department_unit_row in department_unit_rows %}
-            <div class="row">
-              {% for department_unit in department_unit_row %}
-                <div class="col-md-3">
-                  <h3 style="margin-top: 0px;"><a href="{{ department_unit.url }}">{{ department_unit.title }}</a></h3>
-                  {% if department_unit.location or department_unit.phone_number or department_unit.email %}
-                    <p>
-                      {% if department_unit.location %}
-                        {{ department_unit.location }}
-                        {% if department_unit.phone_number or department_unit.email %}<br/>{% endif %}
-                      {% endif %}
-                      {% if department_unit.phone_number %}
-                        {{ department_unit.phone_number }}
-                        {% if department_unit.email %}|{% endif %}
-                      {% endif %}
-                      {% if department_unit.email %}
-                        <a href="mailto:{{ department_unit.email }}">{{ department_unit.email }}</a>
-                      {% endif %}
-                    </p>
-                  {% endif %}
-                  {% if department_unit.supervisors %}
-                    <p><strong>Supervisor:</strong>
-                      {% for supervisor in department_unit.supervisors %}
-                        <br/><a href="{{ supervisor.url }}">{{ supervisor.title }}</a><br/>{{ supervisor.phone_number }} | <a href="mailto:{{ supervisor.email }}">{{ supervisor.email }}</a>
-                      {% endfor %}
-                    </p>
-                  {% endif %}
-                </div>
-              {% endfor %}
-            </div>
+  {% if show_staff %}
+    <h2>Staff</h2>
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            <th scope="col">Name</th>
+            <th scope="col">Title</th>
+            <th scope="col">Email</th>
+            <th scope="col">Phone</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in department_members %}
+            <tr>
+              <td><a href="{{ s.url }}" class="fw-semibold">{{ s.title }}</a></td>
+              <td>{{ s.jobtitle|richtext }}</td>
+              <td><a href="mailto:{{ s.email }}">{{ s.email }}</a></td>
+              <td>{{ s.phone|richtext }}</td>
+            </tr>
           {% endfor %}
-        {% endif %}
-
-        {% if show_staff %}
-          <h2>Staff</h2>
-          <table class="table table-striped stafflist">
-            <tbody>
-              {% for s in department_members %}
-                <tr>
-                  <td><strong><a href="{{ s.url }}">{{ s.title }}</a></strong></td>
-                  <td>{{ s.jobtitle|richtext }}</td>
-                  <td><a href="mailto:{{ s.email }}">{{ s.email }}</a></td>
-                  <td>{{ s.phone|richtext }}</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        {% endif %}
-
-        {% if reports %}
-          <h2>Recent Reports</h2>
-          <ul>
-            {% for report in reports %}
-              <li><a href="{{ report.url }}">{{ report.date }}- {{ report.summary }}</a></li>
-            {% endfor %}
-            <li><a href="reports/">more...</a></li>
-          </ul>
-        {% endif %}
-
-        {% include_block self.body %}
-      </article>
+        </tbody>
+      </table>
     </div>
-  </div>
+  {% endif %}
+
+  {% if reports %}
+    <h2>Recent reports</h2>
+    <ul>
+      {% for report in reports %}
+        <li><a href="{{ report.url }}">{{ report.date }}: {{ report.summary }}</a></li>
+      {% endfor %}
+    </ul>
+    <p><a href="reports/">All reports<span class="visually-hidden"> of {{ self.title }}</span></a></p>
+  {% endif %}
+
+  {% include_block self.body %}
 {% endblock %}

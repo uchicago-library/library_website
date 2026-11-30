@@ -1528,14 +1528,14 @@ class TestNotFoundPage(TestCase):
         )
         self.assertContains(response, 'action="/switchboard/"', status_code=404)
 
-    def test_the_loop_404_uses_bootstrap_3_tabs_and_keeps_its_h1(self):
+    def test_the_loop_404_is_on_the_loop_base_with_search_tabs(self):
         request = HttpRequest()
         request.META["HTTP_HOST"] = "loopdev"
         request.user = AnonymousUser()
         html = render_to_string(
             "404.html",
             {
-                "404_page_template_switcher": "intranethome/intranet_home_page.html",
+                "404_page_template_switcher": "base/intranet_base_bs5.html",
                 "links": [{"text": "Return to Loop Homepage", "url": "/"}],
                 "helptext1": "Contact ",
                 "helptext_email": "intranet@lib.uchicago.edu",
@@ -1544,11 +1544,23 @@ class TestNotFoundPage(TestCase):
             },
             request=request,
         )
+        self.assertNotIn("base/css/bootstrap.min.css", html)
         self.assertEqual(html.count("<h1>Page not found</h1>"), 1)
-        self.assertIn('data-toggle="tab"', html)
-        self.assertNotIn("data-bs-toggle", html)
-        self.assertIn('class="tab-pane active" id="search-loop"', html)
+        self.assertIn('data-bs-toggle="tab"', html)
+        self.assertIn('href="/human-resources/"', html)
         self.assertIn('action="/switchboard/"', html)
+
+    def test_the_loop_404_view_survives_a_missing_koala(self):
+        from django.test import RequestFactory
+
+        from library_website.views import library_404_view
+
+        request = RequestFactory().get("/nope/", HTTP_HOST="loopdev")
+        request.user = AnonymousUser()
+        with patch("library_website.views.Site.find_for_request") as find_site:
+            find_site.return_value.is_default_site = False
+            response = library_404_view(request)
+        self.assertEqual(response.status_code, 404)
 
 
 class TestLoopBase(TestCase):

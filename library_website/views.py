@@ -29,8 +29,9 @@ def library_404_view(request, exception=Http404):
             }
         else:
             return {
-                "404_page_template_switcher": "intranethome/intranet_home_page.html",
-                "koala": Image.objects.get(title="Adventure Koala"),
+                "404_page_template_switcher": "base/intranet_base_bs5.html",
+                # A missing image shouldn't turn the 404 into a 500.
+                "koala": Image.objects.filter(title="Adventure Koala").first(),
                 "links": [Link("Return to Loop Homepage", "/")],
                 "helptext1": "Let us know that we have a missing page. Contact ",
                 "helptext_email": "intranet@lib.uchicago.edu",

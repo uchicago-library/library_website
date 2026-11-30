@@ -1,19 +1,20 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
-{% load core_intranet_tags %}
+{% comment %}
+  Loop's departments: the intro and every unit as a nested list (escaped,
+  through base/blocks/page_listing_nodes.html).
+
+  Context: units (title, url, children).
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-  <div class="row-fluid">
-    <div class="col-xs-12">
-      <h1>{{ self.title }}</h1>
-
-      {{ self.intro|richtext }}
-
-      <div class="col-xs-12 deptlist">
-        {{ units_html|richtext }}
-      </div>
-    </div>
-  </div>
+  <h1>{{ self.title }}</h1>
+  {{ self.intro|richtext }}
+  {% if units %}
+    <nav aria-label="Departments" data-ga-subcategory="Departments">
+      {% include "base/blocks/page_listing_nodes.html" with nodes=units only %}
+    </nav>
+  {% endif %}
 {% endblock %}

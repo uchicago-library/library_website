@@ -482,4 +482,7 @@ class IntranetUnitsIndexPage(BasePage):
 
         units_html = get_html(units[0]["children"])
         context["units_html"] = units_html
+        # The tree itself, for the Bootstrap 5 template's escaped list
+        # (base/blocks/page_listing_nodes.html); units_html is unescaped.
+        context["units"] = units[0]["children"]
         return context

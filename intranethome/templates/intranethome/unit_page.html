@@ -1,31 +1,27 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A Loop unit: its name, contact details and sub-units. The base's
+  breadcrumbs replace the trail this page used to draw itself.
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-    {% if self.get_ancestors|length > 1 %}
-        <p>
-            {% for page in self.get_ancestors %}
-                {% if page.is_root == False %}
-                    <a href="{% pageurl page %}">{{ page.title }}</a> &gt;
-                {% endif %}
-            {% endfor %}
-            {{ self.title }}
-        </p>
+  <h1>{{ self.title }}</h1>
+  <ul class="list-unstyled">
+    {% if self.email %}<li><i class="fa-solid fa-envelope fa-fw me-2 text-muted" aria-hidden="true"></i><a href="mailto:{{ self.email }}">{{ self.email }}</a></li>{% endif %}
+    {% if self.phone %}<li><i class="fa-solid fa-phone fa-fw me-2 text-muted" aria-hidden="true"></i>{{ self.phone }}</li>{% endif %}
+    {% if self.building or self.room_number %}<li><i class="fa-solid fa-location-dot fa-fw me-2 text-muted" aria-hidden="true"></i>{{ self.building }} {{ self.room_number }}</li>{% endif %}
+  </ul>
+  {% with children=self.get_children %}
+    {% if children %}
+      <h2>Sub-units</h2>
+      <ul>
+        {% for page in children %}
+          <li><a href="{% pageurl page %}">{{ page.title }}</a></li>
+        {% endfor %}
+      </ul>
     {% endif %}
-    <article>
-        <h1>{{ self.title }}</h1>
-        <p><a href="mailto:{{ self.email }}">{{ self.email }}</a></p>
-        <p>{{ self.phone }}</p>
-        <p>{{ self.building }} {{ self.room_number }}</p>
-    </article>
-    {% if self.get_children|length > 0 %}
-        <h2>Sub Units</h2>
-        <ul>
-            {% for page in self.get_children %}
-                <li><a href="{% pageurl page %}">{{ page.title }}</a></li>
-            {% endfor %}
-        </ul>
-    {% endif %}
+  {% endwith %}
 {% endblock %}
