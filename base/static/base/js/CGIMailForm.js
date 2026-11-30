@@ -351,7 +351,7 @@ const FormElements = props => {
     // Render as definition list with hidden inputs
     return (
       <>
-        {/* .panel-default and .panel-body give Loop's Bootstrap 3 a box. */}
+        {/* .panel-default and .panel-body draw the box on Bootstrap 3. */}
         <div className="panel panel-default mb-4">
           <div className="panel-body">
             <dl className="row mb-0">

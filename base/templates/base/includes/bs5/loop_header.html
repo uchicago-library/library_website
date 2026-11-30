@@ -14,7 +14,7 @@
     <div class="container-lg">
       <div class="d-flex justify-content-between align-items-center py-2">
         <a class="navbar-brand m-0" href="/" data-ga-subcategory="Logo and Menu Toggle" data-ga-label="Logo">
-          <img src="{% static "base/images/loop-logo.png" %}" alt="Loop, the Library's staff intranet" height="50">
+          <img src="{% static "base/images/loop-logo.png" %}" alt="Loop home" height="50">
         </a>
         <button class="navbar-toggler d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#loop-navbar-collapse" aria-controls="loop-navbar-collapse" aria-expanded="false" aria-label="Toggle navigation" data-ga-subcategory="Logo and Menu Toggle">
           <span class="navbar-toggler-icon"></span>
@@ -33,11 +33,14 @@
           <li class="nav-item"><a class="nav-link text-white" href="/documentation/" data-ga-label="Documents &amp; Policies">Documents &amp; Policies</a></li>
           <li class="nav-item"><a class="nav-link text-white" href="/technical-support/" data-ga-label="Technical Support">Technical Support</a></li>
         </ul>
-        <form action="{% url 'search' %}" method="get" role="search" class="py-2 py-md-0" data-ga-subcategory="Search">
+        {# The Site Chrome's navbar search (.global-navbar-search). #}
+        <form action="{% url 'search' %}" method="get" role="search" class="global-navbar-search ms-md-auto py-2 py-md-0" data-ga-subcategory="Search">
           <label class="visually-hidden" for="loop-search">Search Loop</label>
-          <div class="input-group input-group-sm">
-            <input type="search" name="query" id="loop-search" class="form-control" placeholder="Search Loop"{% if search_query %} value="{{ search_query }}"{% endif %}>
-            <button class="btn btn-light" type="submit" data-ga-label="Search">Search</button>
+          <div class="global-navbar-search-field">
+            <input type="search" name="query" id="loop-search" class="form-control form-control-sm" placeholder="Search"{% if search_query %} value="{{ search_query }}"{% endif %}>
+            <button class="global-navbar-search-button" type="submit" aria-label="Search" data-ga-label="Search">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </button>
           </div>
         </form>
       </div>

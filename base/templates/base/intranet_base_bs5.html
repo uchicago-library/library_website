@@ -6,7 +6,7 @@
   The head assets are the public base's (bs5/head_assets.html); the header
   and footer are the Site Chrome with Loop's links (bs5/loop_header.html,
   bs5/loop_footer.html). The blocks keep the old base's names (title,
-  body_class, extra_css, content, extra_js), so a template moves by
+  body_class, extra_css, content, extra_js), plus layout, so a template moves by
   changing what it extends and its markup; its content block starts with
   the page's h1.
 
@@ -24,11 +24,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>
       {% block title %}
-        {% if self.seo_title %}
-          {{ self.seo_title }}
-        {% else %}
-          {{ self.title }}
-        {% endif %}
+        {% firstof self.seo_title self.title "Page not found" %}
       {% endblock %}
       - Loop
     </title>
@@ -37,6 +33,8 @@
       <base target="_blank">
     {% endif %}
 
+    {# Loop's own favicon, as on the old base, so its tabs stand apart. #}
+    <link rel="icon" type="image/png" href="{% static "base/images/favicon.png" %}">
     {% include "base/includes/bs5/head_assets.html" %}
     {% block extra_css %}{% endblock %}
 
@@ -56,25 +54,31 @@
 
     {% include "base/includes/bs5/loop_header.html" with search_query=search_query only %}
 
-    {% with has_section_nav=page.show_sidebar %}
-      <div class="{% if has_section_nav and sidebar %}container-lg{% else %}container-md{% endif %} py-4">
-        <div class="row g-4">
-          {% if has_section_nav and sidebar %}
-            <div class="col-lg-3">
-              {% include "base/includes/bs5/section_nav.html" with breakpoint="lg" title=sidebartitle items=sidebar current_url=request.path only %}
-            </div>
-          {% endif %}
-          <div class="{% if has_section_nav and sidebar %}col-lg-9{% else %}col-lg-10 mx-auto{% endif %}">
-            {% if self %}
-              {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+    {% comment %}
+      A page with its own columns, such as the Loop home's news and
+      sidebar, overrides the layout block, keeping <main id="content">.
+    {% endcomment %}
+    {% block layout %}
+      {% with has_section_nav=page.show_sidebar %}
+        <div class="{% if has_section_nav and sidebar %}container-lg{% else %}container-md{% endif %} py-4">
+          <div class="row g-4">
+            {% if has_section_nav and sidebar %}
+              <div class="col-lg-3">
+                {% include "base/includes/bs5/section_nav.html" with breakpoint="lg" title=sidebartitle items=sidebar current_url=request.path only %}
+              </div>
             {% endif %}
-            <main id="content" tabindex="-1" data-ga-category="Main">
-              {% block content %}{% endblock %}
-            </main>
+            <div class="{% if has_section_nav and sidebar %}col-lg-9{% else %}col-lg-10 mx-auto{% endif %}">
+              {% if self %}
+                {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+              {% endif %}
+              <main id="content" tabindex="-1" data-ga-category="Main">
+                {% block content %}{% endblock %}
+              </main>
+            </div>
           </div>
         </div>
-      </div>
-    {% endwith %}
+      {% endwith %}
+    {% endblock %}
 
     {% include "base/includes/bs5/loop_footer.html" %}
 
