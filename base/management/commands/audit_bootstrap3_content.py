@@ -7,7 +7,9 @@ Scans every RichTextField, StreamField and raw-HTML TextField of every model:
 live pages (each counted once, by its own type) and snippets. Reports each
 page or snippet with the patterns found, and for each pattern whether a data
 migration could fix it (a class-for-class swap) or it needs editing by hand.
-It never changes content.
+It never changes content. Drafts and old revisions aren't scanned: check
+pages with unpublished changes by hand before publishing them. A pattern
+inside a code sample counts too.
 
     ./manage.py audit_bootstrap3_content
     ./manage.py audit_bootstrap3_content --csv audit.csv
@@ -85,6 +87,21 @@ CLASS_PATTERNS = [
     ),
     ("text-hide", r"text-hide", HAND, "visually-hidden text"),
     (
+        "page-header/jumbotron",
+        r"page-header|jumbotron",
+        HAND,
+        "a section, or spacing utilities",
+    ),
+    ("dl-horizontal", r"dl-horizontal", HAND, "a row with col-* on dt and dd"),
+    ("btn-block", r"btn-block", MIGRATION, "w-100, or d-grid on the parent"),
+    (
+        "img-circle/img-rounded",
+        r"img-(circle|rounded)",
+        MIGRATION,
+        "rounded-circle, rounded",
+    ),
+    ("text-left/right", r"text-(left|right)", MIGRATION, "text-start, text-end"),
+    (
         "Font Awesome 4",
         r"fa",
         MIGRATION,
@@ -94,7 +111,7 @@ CLASS_PATTERNS = [
 CLASS_RES = [
     (n, re.compile(rf"^(?:{rx})$"), a, note) for n, rx, a, note in CLASS_PATTERNS
 ]
-CLASS_ATTR = re.compile(r"""class\s*=\s*(["'])(.*?)\1""", re.I | re.S)
+CLASS_ATTR = re.compile(r"""(?<![\w-])class\s*=\s*(["'])(.*?)\1""", re.I | re.S)
 # Attributes, matched on the markup itself.
 ATTR_PATTERNS = [
     (
@@ -106,7 +123,10 @@ ATTR_PATTERNS = [
 ]
 ACTIONS = {n: (a, note) for n, _, a, note in CLASS_PATTERNS}
 ACTIONS.update({n: (a, note) for n, _, a, note in ATTR_PATTERNS})
-RAW_HTML_FIELD_NAMES = {"html", "raw_html", "body_html"}
+# TextFields that hold HTML rendered unescaped (|safe).
+RAW_HTML_FIELD_NAMES = {"html", "raw_html", "body_html", "short_description"}
+# Models whose markup nobody edits, such as oEmbed providers' embed code.
+SKIP_MODELS = {"wagtailembeds.Embed"}
 
 
 def strings(value):
@@ -170,7 +190,7 @@ class Command(BaseCommand):
             # Every field the model has, inherited ones too: a page is
             # scanned once, through its own type (exact_type).
             fields = [f for f in model._meta.get_fields() if is_content_field(f)]
-            if not fields or model is Page:
+            if not fields or model is Page or model._meta.label in SKIP_MODELS:
                 continue
             if issubclass(model, Page):
                 yield model, fields, model.objects.live().exact_type(model)
