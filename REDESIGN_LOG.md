@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1117 next: ask_a_librarian/ask_page.html, units/unit_index_page.html, results/results.html, findingaids/finding_aids_page.html (uses the pagination partial). Small ones done (d16a8c9d).
+**Resume here:** #1117 next: units/unit_index_page.html, results/results.html, findingaids/finding_aids_page.html. Ask page done (07126be5).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
