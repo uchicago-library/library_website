@@ -1,0 +1,24 @@
+{% comment %}
+  Loop's footer on the design system: the Site Chrome footer
+  (/design/implementation/site-chrome/) with Loop's links and the Library
+  logo. No context.
+{% endcomment %}
+<footer id="footer" role="contentinfo" class="footer" data-ga-category="Footer">
+  <div class="container-lg">
+    <div class="row justify-content-xl-between">
+      <div class="col-12 col-md-6 col-xl-auto mb-4" data-ga-subcategory="Loop">
+        <h2 class="footer-heading" id="loop_footer_label">Loop</h2>
+        <ul aria-labelledby="loop_footer_label">
+          <li><a href="/mailaliases/" data-ga-label="Library Email Aliases">Library Email Aliases</a></li>
+          <li><a href="/staff/" data-ga-label="Library Staff Directory">Library Staff Directory</a></li>
+          <li><a href="mailto:intranet@lib.uchicago.edu" data-ga-label="Contact Site Maintainer">Contact the Site Maintainer</a></li>
+        </ul>
+      </div>
+      <div class="col-12 col-md-6 col-xl-auto mb-4 text-md-end" data-ga-subcategory="Logo">
+        <a href="https://www.lib.uchicago.edu/" data-ga-label="Library Website">
+          <img src="https://www.lib.uchicago.edu/web-resources/img/white-logo.png" alt="The University of Chicago Library website" height="40">
+        </a>
+      </div>
+    </div>
+  </div>
+</footer>

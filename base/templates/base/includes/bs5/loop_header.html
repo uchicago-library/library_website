@@ -1,0 +1,46 @@
+{% load static %}
+{% comment %}
+  Loop's header on the design system: the Site Chrome header
+  (/design/implementation/site-chrome/) with the Loop logo, Loop's sections
+  in the global navbar, and the Loop search at its end. Below md the
+  sections and the search are behind the menu toggle. The navbar has no
+  id="global-navbar": that id attributes the public site's navigation in
+  analytics, and Loop's sections are tracked by data-ga-* instead.
+
+  Context: search_query (on the search results page).
+{% endcomment %}
+<header role="banner" data-ga-category="Global Navbar">
+  <div class="logo-bar bg-white">
+    <div class="container-lg">
+      <div class="d-flex justify-content-between align-items-center py-2">
+        <a class="navbar-brand m-0" href="/" data-ga-subcategory="Logo and Menu Toggle" data-ga-label="Logo">
+          <img src="{% static "base/images/loop-logo.png" %}" alt="Loop, the Library's staff intranet" height="50">
+        </a>
+        <button class="navbar-toggler d-md-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#loop-navbar-collapse" aria-controls="loop-navbar-collapse" aria-expanded="false" aria-label="Toggle navigation" data-ga-subcategory="Logo and Menu Toggle">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar navbar-expand-md navbar-dark global-navbar p-0" aria-label="Main navigation">
+    <div class="container-lg">
+      <div class="collapse navbar-collapse" id="loop-navbar-collapse">
+        <ul class="navbar-nav flex-grow-1" role="list" data-ga-subcategory="Sections">
+          <li class="nav-item"><a class="nav-link text-white" href="/human-resources/" data-ga-label="Human Resources">Human Resources</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="/departments/" data-ga-label="Departments">Departments</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="/groups/" data-ga-label="Committees &amp; Groups">Committees &amp; Groups</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="/documentation/" data-ga-label="Documents &amp; Policies">Documents &amp; Policies</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="/technical-support/" data-ga-label="Technical Support">Technical Support</a></li>
+        </ul>
+        <form action="{% url 'search' %}" method="get" role="search" class="py-2 py-md-0" data-ga-subcategory="Search">
+          <label class="visually-hidden" for="loop-search">Search Loop</label>
+          <div class="input-group input-group-sm">
+            <input type="search" name="query" id="loop-search" class="form-control" placeholder="Search Loop"{% if search_query %} value="{{ search_query }}"{% endif %}>
+            <button class="btn btn-light" type="submit" data-ga-label="Search">Search</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </nav>
+</header>

@@ -3,7 +3,7 @@ title: "Site Chrome"
 description: "The header and footer that frame every Library page, and the markup to reuse them."
 ---
 
-On the Library website itself, the header and footer are `base/templates/base/includes/bs5/header.html` and `footer.html`, included by the public base template `base/templates/base/public_base_bs5.html`.
+On the Library website itself, the header and footer are `base/templates/base/includes/bs5/header.html` and `footer.html`, included by the public base template `base/templates/base/public_base_bs5.html`. Loop, the staff intranet, has its own: `loop_header.html`, with Loop's sections in the global navbar and the Loop search, and `loop_footer.html`, included by `base/templates/base/intranet_base_bs5.html`. Both bases load the same stylesheets from `bs5/head_assets.html`.
 
 ## Header
 

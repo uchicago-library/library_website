@@ -1,0 +1,100 @@
+{% load static wagtailuserbar %}
+{% comment %}
+  Base template for Loop, the staff intranet, on the design system
+  (Bootstrap 5). Loop templates move here from base/intranet_base.html one
+  page type at a time (#1109); that base stays until the last one has moved.
+  The head assets are the public base's (bs5/head_assets.html); the header
+  and footer are the Site Chrome with Loop's links (bs5/loop_header.html,
+  bs5/loop_footer.html). The blocks keep the old base's names (title,
+  body_class, extra_css, content, extra_js), so a template moves by
+  changing what it extends and its markup; its content block starts with
+  the page's h1.
+
+  Layout: breadcrumbs, then the content at reading width; a page with
+  show_sidebar and sidebar pages gets Loop's section navigation on the left
+  (an offcanvas panel below lg), as on the public site.
+
+  Context: self, page, sidebar (title, url, children), sidebartitle,
+  search_query.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      {% block title %}
+        {% if self.seo_title %}
+          {{ self.seo_title }}
+        {% else %}
+          {{ self.title }}
+        {% endif %}
+      {% endblock %}
+      - Loop
+    </title>
+
+    {% if request.in_preview_panel %}
+      <base target="_blank">
+    {% endif %}
+
+    {% include "base/includes/bs5/head_assets.html" %}
+    {% block extra_css %}{% endblock %}
+
+    <!-- Google tag (gtag.js), Loop's property as on the old base -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7CS8BD4F7F"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7CS8BD4F7F ');
+    </script>
+  </head>
+
+  <body id="p-{{ self.id }}" class="loop {% block body_class %}{% endblock %}">
+    <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
+    {% wagtailuserbar %}
+
+    {% include "base/includes/bs5/loop_header.html" with search_query=search_query only %}
+
+    {% with has_section_nav=page.show_sidebar %}
+      <div class="{% if has_section_nav and sidebar %}container-lg{% else %}container-md{% endif %} py-4">
+        <div class="row g-4">
+          {% if has_section_nav and sidebar %}
+            <div class="col-lg-3">
+              {% include "base/includes/bs5/section_nav.html" with breakpoint="lg" title=sidebartitle items=sidebar current_url=request.path only %}
+            </div>
+          {% endif %}
+          <div class="{% if has_section_nav and sidebar %}col-lg-9{% else %}col-lg-10 mx-auto{% endif %}">
+            {% if self %}
+              {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+            {% endif %}
+            <main id="content" tabindex="-1" data-ga-category="Main">
+              {% block content %}{% endblock %}
+            </main>
+          </div>
+        </div>
+      </div>
+    {% endwith %}
+
+    {% include "base/includes/bs5/loop_footer.html" %}
+
+    <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
+    <script src="{% static "design_system/js/lightbox.js" %}"></script>
+    {# The tracking script uses jQuery. #}
+    <script src="{% static "base/js/jquery.min.js" %}"></script>
+    <script>
+      if (document.querySelector('pre.mermaid')) {
+        var mermaidLib = document.createElement('script');
+        mermaidLib.src = "{% static 'base/js/vendor/mermaid.min.js' %}";
+        mermaidLib.onload = function () {
+          var mermaidInit = document.createElement('script');
+          mermaidInit.src = "{% static 'base/js/Mermaid.js' %}";
+          document.body.appendChild(mermaidInit);
+        };
+        document.body.appendChild(mermaidLib);
+      }
+    </script>
+    <script src="{% static "base/js/jquery.track-everything.js" %}" defer></script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

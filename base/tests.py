@@ -1549,3 +1549,35 @@ class TestNotFoundPage(TestCase):
         self.assertNotIn("data-bs-toggle", html)
         self.assertIn('class="tab-pane active" id="search-loop"', html)
         self.assertIn('action="/switchboard/"', html)
+
+
+class TestLoopBase(TestCase):
+    """base/intranet_base_bs5.html, Loop's design system base."""
+
+    def test_a_plain_loop_page_renders_on_the_new_base(self):
+        from base.models import IntranetPlainPage
+
+        page = IntranetPlainPage(title="Poker night", show_sidebar=True)
+        request = HttpRequest()
+        request.META["HTTP_HOST"] = "loopdev"
+        request.user = AnonymousUser()
+        html = render_to_string(
+            "base/intranet_plain_page.html",
+            {
+                "self": page,
+                "page": page,
+                "sidebartitle": "Browse this Section",
+                "sidebar": [{"title": "Poker night", "url": "/p/", "children": []}],
+            },
+            request=request,
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertNotIn("base/css/bootstrap.min.css", html)
+        self.assertIn("<h1>Poker night</h1>", html)
+        self.assertEqual(html.count("<main"), 1)
+        self.assertIn('aria-label="Main navigation"', html)
+        self.assertIn('href="/human-resources/"', html)
+        self.assertIn('id="section-nav"', html)
+        # Loop's section title has no URL, so it isn't a link.
+        self.assertIn('<h2 class="h5">Browse this Section</h2>', html)
+        self.assertIn("Library Email Aliases", html)

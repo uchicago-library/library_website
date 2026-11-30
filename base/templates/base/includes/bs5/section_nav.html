@@ -4,8 +4,8 @@
   by an "In this section" button. The base picks the breakpoint: lg, or xl
   when the page also has a right sidebar.
 
-  Context: breakpoint (lg or xl), title, title_url, items (title, url,
-  children), current_url.
+  Context: breakpoint (lg or xl), title, title_url (optional: Loop's
+  section titles have none), items (title, url, children), current_url.
 {% endcomment %}
 <button class="btn btn-default d-{{ breakpoint }}-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#section-nav" aria-controls="section-nav">
   <i class="fa-solid fa-bars me-2" aria-hidden="true"></i>In this section
@@ -18,7 +18,7 @@
   <div class="offcanvas-body flex-column">
     <nav aria-label="Section" data-ga-category="Navigation" data-ga-subcategory="Left Sidebar">
       {% if title %}
-        <h2 class="h5"><a href="{{ title_url }}" class="link-body-emphasis text-decoration-none" data-ga-label="{{ title }}">{{ title }}</a></h2>
+        <h2 class="h5">{% if title_url %}<a href="{{ title_url }}" class="link-body-emphasis text-decoration-none" data-ga-label="{{ title }}">{{ title }}</a>{% else %}{{ title }}{% endif %}</h2>
       {% endif %}
       <ul class="nav flex-column">
         {% for item in items %}
