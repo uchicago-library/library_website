@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1116 next: conferences (conference_page.html, conference_sub_page.html; conference_index_page extends standard_page already). Library News done (1f0dfae7, e5a72441).
+**Resume here:** #1117: migrate the public templates of units, staff, results, dirbrowse, findingaids, ask_a_librarian, alerts (done), mylib_dashboard to the new base, one per step; then grep every app for templates still extending public_base.html. #1116's review is running: apply its findings (commit under 1116).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -12,7 +12,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | #1123 New blocks (section, button group, columns) | done | Section (standard pages), button group, columns with text and buttons, and link cards (the audit's second block), each on a design system component, with data migrations for button, columns and image_link. Checked in the admin (previews, collapsed labels, the three-button limit, validation messages). Reviewed by a subagent and the UX review; fixes in `40fca111`, `d3d9a807` and `3ad1b4b2`. Open: none in code. Production data checks are under Needs a human. | `8dd63c85`..`3ad1b4b2` |
 | #1114 Home and standard pages (+ carousel, banner) | done | Every template in `home` and `public` is on the new base. The carousel is retired (pages listed above) and the banner is a section page header. Reviewed by a subagent; fixes in `4e9b67aa` and `f7151b1f`. The JS (#1118) and icons (#1119) for these templates are done. Open: location and staff photos are now `alt=""` (the h1 names the subject), a call the content team may want to revisit. | `e601c993`..`4e9b67aa` |
 | #1115 Collections and exhibits | done | Every lib_collections template is on the new base. Bugs fixed: the exhibit close date and location, the cluster-browse 500, the faculty exchange, supplementary access links that never showed, and a crash on a deleted related area. Reviewed by a subagent; fixes in `f96acd7c` and `eb16835d`. The browse and object routes need IIIF and MarkLogic, so they're checked by tests only. | `0a4d1550`..`f96acd7c` |
-| #1116 News, events and conferences | not started | | |
+| #1116 News, events and conferences | done (review running) | Library News (the index, stories, the news nav and search, the exhibit sidebars) and conferences are on the new base. Conferences use the page theme, generalised from the exhibit theme (D19). The events app was removed by master's #1137. The NewsFeed React feed's markup is #1120. | `1f0dfae7`..`cf398b22` |
 | #1117 Directories, results and the remaining public pages | not started | | |
 | #1118 JavaScript | not started | Handled per template, then a final sweep. | |
 | #1119 Icons | not started | Handled per template, then a final sweep. | |
@@ -84,6 +84,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
     - a small design system pattern.
 
     Exhibits are the Library's most editorial pages, so dropping the identity would be a loss. Porting would keep a second styling system with arbitrary colours on text. So Components › Exhibit Themes lets the display font apply to the content's headings and the page header title. The colour becomes a decorative band under the header, and heading text uses it only when it reaches 4.5:1 on white, computed server-side. That way an editor can't pick an unreadable heading colour. The banner font size and kerning fields are no longer used: the page header has one size. Their data stays, and the fields could be hidden from the editor in a later cleanup.
+- **D19. One page-theme pattern for exhibits and conferences.** Conferences had a primary and a secondary branding colour, compiled per request like the exhibits'. Instead of a second pattern, the unreleased exhibit theme became Components › Page Themes (`.page-theme`, `--theme-*`), with the helper in `base/page_theme.py`. Conferences use the primary colour only. The secondary colour is no longer used, because the Color guideline keeps one emphasis family per screen. Its data stays.
 
 ## Design system changes
 
@@ -101,7 +102,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | Rule: columns inside the content (`.row-cols-*`, two across beside a sidebar, three only from `lg`). | Layouts › Columns inside the content | `9f828748`, `d3d9a807` |
 | Rule: link cards (`.stretched-link` titles, decorative images, a list, titles not headings). | Components › Cards | `8d642531` |
 | `.section--dark` joins the on-dark focus outline list; bleeding sections keep a section break between them. | `base/_global.scss`, `_section.scss` | `d3d9a807`, `40fca111` |
-| New component Exhibit Themes (`.exhibit-theme`, `--exhibit-display-font`, `--exhibit-accent`, `--exhibit-heading-color`), scoped to `#content`. | `scss/components/_exhibit.scss`, Components › Exhibit Themes | `3b611811`, `39f1ef74` |
+| New component Page Themes (`.page-theme`, `--theme-display-font`, `--theme-accent`, `--theme-heading-color`), scoped to `#content` and kept off the sidebars; added as Exhibit Themes, then renamed before release. | `scss/components/_page-theme.scss`, Components › Page Themes | `3b611811`, `39f1ef74`, `eb16835d`, `aa4bffc8` |
 | Underline tabs allowed as links between views of a page; the page header on its own page. | Components › Navigation, Sections | `f7151b1f` |
 | Page header variant of Sections (`.section--header`, `.section__feature`). | Components › Sections | `ee5e46a2`, `f97ee846` |
 | New component Sections (`.section`, `--light`, `--dark`, `--image`, `--split`, `--split-end`, `--bleed`, `__inner`, `__content`, `__media`, `__image`) and token `$ucl-scrim` (also published as `--ucl-scrim`, in `main.css` and `main-libapps.css`). Layouts links to it. Conventions allow a content-driven custom property inline. | `scss/components/_section.scss`, `_variables.scss`, Components › Sections, Layouts, Conventions | `74e454d2`, `cbfa4aa1`, `4d5cf80c` |
