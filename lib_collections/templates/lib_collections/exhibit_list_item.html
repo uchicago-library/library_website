@@ -1,0 +1,37 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  One exhibit in the collex exhibits list: thumbnail, title, abstract,
+  location and dates, the web exhibit link, and its subjects.
+
+  Context: exhibit (ExhibitPage), default_image, current (true for the
+  current exhibits, where an online exhibit shows only its opening date).
+{% endcomment %}
+<li class="d-flex gap-3 py-3 border-bottom">
+  {% if exhibit.thumbnail %}
+    {% picture exhibit.thumbnail format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
+  {% elif default_image %}
+    {% picture default_image format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
+  {% endif %}
+  <div class="flex-grow-1">
+    <h3 class="h5 mb-1"><a href="{{ exhibit.url }}">{{ exhibit.title }}</a></h3>
+    {% if exhibit.short_abstract %}<p class="mb-2">{{ exhibit.short_abstract }}</p>{% endif %}
+    <p class="small mb-1">
+      {% if exhibit.exhibit_location %}<a href="{{ exhibit.exhibit_location.url }}">{{ exhibit.exhibit_location.title }}</a>{% endif %}
+      {% if exhibit.exhibit_open_date and exhibit.exhibit_close_date %}
+        {% if exhibit.exhibit_location %} · {% endif %}
+        {% if current and exhibit.is_online_exhibit %}From {{ exhibit.exhibit_open_date|date:"N j, Y" }}{% else %}{{ exhibit.exhibit_open_date|date:"N j, Y" }}–{{ exhibit.exhibit_close_date|date:"N j, Y" }}{% endif %}
+      {% endif %}
+      {% if exhibit.web_exhibit or exhibit.web_exhibit_url %}
+        {% if exhibit.exhibit_location or exhibit.exhibit_open_date %} · {% endif %}
+        <a href="{% if exhibit.web_exhibit %}{{ exhibit.url }}{% else %}{{ exhibit.web_exhibit_url }}{% endif %}">View the web exhibit<span class="visually-hidden">: {{ exhibit.title }}</span></a>
+      {% endif %}
+    </p>
+    {% if exhibit.exhibit_subject_placements.all %}
+      <ul class="list-inline small text-muted mb-0" aria-label="Subjects">
+        {% for subject_placement in exhibit.exhibit_subject_placements.all %}
+          <li class="list-inline-item"><a href=".?view=exhibits&amp;subject={{ subject_placement.subject.name|urlencode }}">{{ subject_placement.subject.name }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </div>
+</li>

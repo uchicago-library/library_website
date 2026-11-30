@@ -57,7 +57,7 @@ class test_lib_collections_view(TestCase):
 
         self.assertContains(
             response,
-            '<input name="digital" type="checkbox" aria-label="limit to digital collections" id="checkboxdigital" checked="checked">',
+            '<input class="form-check-input" type="checkbox" name="digital" id="collex-digital" checked>',
             html=True,
         )
 

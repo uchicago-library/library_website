@@ -1,247 +1,111 @@
-{% extends "base/public_base.html" %}
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
-{% load lib_collections_tags %}
-
+{% extends "base/public_base_bs5.html" %}
+{% load wagtailimages_tags lib_collections_tags %}
+{% comment %}
+  The collections and exhibits browse (/collex/): collections, exhibits or
+  subjects, each with its tools (header_*.html) and its results as a list.
+{% endcomment %}
 
 {% block content %}
-    <article>
-        <div class="row">
-            {% if view == 'collections' %}
-                {% include 'lib_collections/header_collections.html' %}
-                <div class="col-xs-12">
-                    <table class="table table-striped coll-list">
-                        <thead>
-                            <tr class="etable-header">
-                                {% if search %}
-                                    <th colspan="4">Search Results for "{{ search }}"</th>
-                                {% else %}
-                                    <th colspan="4">Collections</th>
-                                {% endif %}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="visually-hidden">
-                                <th scope="col">Collection Thumbnail</th>
-                                <th scope="col">Title</th>
-                                <th scope="col">Formats</th>
-                                <th scope="col">Subjects</th>
-                            </tr>
-                            {% for collection_page in collections %}
-                                <tr>
-                                    <td scope="row">
-                                        {% if collection_page.thumbnail %}
-                                            {% image collection_page.thumbnail fill-100x100 %}
-                                        {% else %}
-                                            {% if default_image %}
-                                                {% image default_image fill-100x100 alt="" %}
-                                            {% endif %}
-                                        {% endif %}
-                                    </td>
-                                    <td><strong><a href="{{ collection_page.url }}">{{ collection_page.title }}</a></strong><br/>{{ collection_page.short_abstract }}</td>
-                                    <td><strong>Formats</strong><br/>{% collections_formats collection_page %}</td>
-                                    <td>
-                                        <strong>Subjects</strong><br/>
-                                        {% for collection_subject_placement in collection_page.collection_subject_placements.all %}
-                                            <a href=".?view=collections&amp;subject={{ collection_subject_placement.subject|urlencode }}">{{ collection_subject_placement.subject }}</a><br/>
-                                        {% endfor %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            {% if search and not collections %}
-                                <tr>
-                                    <td colspan="4">There were no results for your search.</td>
-                                </tr>
-                            {% endif %}
-                        </tbody>
-                    </table>
-                </div>
+  {% if view == 'collections' %}
+    {% include 'lib_collections/header_collections.html' %}
+    <h2>{% if search %}Results for “{{ search }}”{% else %}Collections{% endif %}</h2>
+    {% if collections %}
+      <ul class="list-unstyled" data-ga-subcategory="Collections">
+        {% for collection_page in collections %}
+          <li class="d-flex gap-3 py-3 border-bottom">
+            {% if collection_page.thumbnail %}
+              {% picture collection_page.thumbnail format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
+            {% elif default_image %}
+              {% picture default_image format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
             {% endif %}
-            {% if view == 'exhibits' %}
-                {% include 'lib_collections/header_exhibits.html' %}
-                <div class="col-xs-12">
-                    <table class="table table-striped coll-list">
-                        {% if exhibits_current %}
-                            <thead>
-                                <tr class="etable-header">
-                                    <th colspan="4">Current Exhibits</th>
-                                </tr>
-                            </thead>
-                        {% endif %}
-                        <tbody>
-                            <tr class="visually-hidden">
-                                <th scope="col">Exhibit Thumbnail</th>
-                                <th scope="col">Title</th>
-                                <th scope="col">Locations</th>
-                                <th scope="col">Subjects</th>
-                            </tr>
-                            {% for exhibit in exhibits_current %}
-                                <tr>
-                                    <td scope="row">
-                                        {% if exhibit.thumbnail %}
-                                            {% image exhibit.thumbnail fill-100x100 %}
-                                        {% else %}
-                                            {% if default_image %}
-                                                {% image default_image fill-100x100 alt="" %}
-                                            {% endif %}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <a href="{{ exhibit.url }}"><strong>{{ exhibit.title }}</strong></a>
-                                        <br/>
-                                        {{ exhibit.short_abstract }}
-                                    </td>
-                                    <td>
-                                        {% if exhibit.exhibit_location %}
-                                            <strong>Locations</strong><br/>
-                                            <a href="{{ exhibit.exhibit_location.url }}">{{ exhibit.exhibit_location.title }}</a><br/>
-                                        {% endif %}
-                                        {% if exhibit.exhibit_open_date and exhibit.exhibit_close_date %}
-                                            {% if exhibit.is_online_exhibit %}
-                                                <em>From {{ exhibit.exhibit_open_date|date:"N j" }}</em><br/>
-                                            {% else %}
-                                                <em>{{ exhibit.exhibit_open_date|date:"N j" }} &#8212; {{ exhibit.exhibit_close_date }}</em><br/>
-                                            {% endif %}
-                                        {% endif %}
-                                        {% if exhibit.web_exhibit or exhibit.web_exhibit_url %}
-                                            {% if exhibit.web_exhibit %}
-                                                <a class="viewall" href="{{ exhibit.url }}">View web exhibit</a><br/>
-                                            {% else %}
-                                                <a class="viewall" href="{{ exhibit.web_exhibit_url }}">View web exhibit</a><br/>
-                                            {% endif %}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if exhibit.exhibit_subject_placements.all %}
-                                            <strong>Subjects</strong>
-                                            <br/>
-                                            {% for subject_placement in exhibit.exhibit_subject_placements.all %}
-                                                <a href=".?view=exhibits&amp;subject={{ subject_placement.subject.name|urlencode }}">{{ subject_placement.subject.name }}</a><br/>
-                                            {% endfor %}
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
-                            {% if exhibits %}
-                                <tr class="etable-header">
-                                    <th colspan="4">Exhibits</th>
-                                </tr>
-                            {% endif %}
-                            {% for exhibit in exhibits %}
-                                <tr>
-                                    <td scope="row">
-                                        {% if exhibit.thumbnail %}
-                                            {% image exhibit.thumbnail fill-100x100 %}
-                                        {% else %}
-                                            {% if default_image %}
-                                                {% image default_image fill-100x100 alt="" %}
-                                            {% endif %}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        <a href="{{ exhibit.url }}"><strong>{{ exhibit.title }}</strong></a>
-                                        <br/>
-                                        {{ exhibit.short_abstract }}
-                                    </td>
-                                    <td>
-                                        {% if exhibit.exhibit_location %}
-                                            <strong>Locations</strong>
-                                            <br/>
-                                            <a href="{{ exhibit.exhibit_location.url }}">{{ exhibit.exhibit_location.title }}</a><br/>
-                                        {% endif %}
-                                        {% if exhibit.exhibit_open_date and exhibit.exhibit_close_date %}
-                                            <em>{{ exhibit.exhibit_open_date|date:"N j" }} &#8212; {{ exhibit.exhibit_close_date }}</em><br/>
-                                        {% endif %}
-                                        {% if exhibit.web_exhibit or exhibit.web_exhibit_url %}
-                                            {% if exhibit.web_exhibit %}
-                                                <a href="{{ exhibit.url }}">View web exhibit &gt;&gt;</a>
-                                            {% else %}
-                                                <a href="{{ exhibit.web_exhibit_url }}">View web exhibit &gt;&gt;</a>
-                                            {% endif %}
-                                        {% endif %}
-                                    </td>
-                                    <td>
-                                        {% if exhibit.exhibit_subject_placements.all %}
-                                            <strong>Subjects</strong>
-                                            <br/>
-                                            {% for subject_placement in exhibit.exhibit_subject_placements.all %}
-                                                <a href=".?view=exhibits&amp;subject={{ subject_placement.subject.name|urlencode }}">{{ subject_placement.subject.name }}</a><br/>
-                                            {% endfor %}
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                            {% endfor %}
+            <div class="flex-grow-1">
+              <h3 class="h5 mb-1"><a href="{{ collection_page.url }}" data-ga-position="{{ forloop.counter }}">{{ collection_page.title }}</a></h3>
+              {% if collection_page.short_abstract %}<p class="mb-2">{{ collection_page.short_abstract }}</p>{% endif %}
+              <ul class="list-inline small mb-1" aria-label="Formats">
+                <li class="list-inline-item text-muted">Formats:</li>
+                {% collections_formats collection_page %}
+              </ul>
+              {% if collection_page.collection_subject_placements.all %}
+                <ul class="list-inline small mb-0" aria-label="Subjects">
+                  <li class="list-inline-item text-muted">Subjects:</li>
+                  {% for placement in collection_page.collection_subject_placements.all %}
+                    <li class="list-inline-item"><a href=".?view=collections&amp;subject={{ placement.subject|urlencode }}">{{ placement.subject }}</a></li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% elif search %}
+      <p>No collections match your search. Try fewer words, or <a href="?view=collections">browse all collections</a>.</p>
+    {% endif %}
+  {% endif %}
 
-                        </tbody>
-                    </table>
-                </div>
+  {% if view == 'exhibits' %}
+    {% include 'lib_collections/header_exhibits.html' %}
+    {% if exhibits_current %}
+      <h2>Current exhibits</h2>
+      <ul class="list-unstyled mb-5" data-ga-subcategory="Current Exhibits">
+        {% for exhibit in exhibits_current %}
+          {% include "lib_collections/exhibit_list_item.html" with exhibit=exhibit default_image=default_image current=True only %}
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if exhibits %}
+      <h2>{% if exhibits_current %}All exhibits{% else %}Exhibits{% endif %}</h2>
+      <ul class="list-unstyled" data-ga-subcategory="Exhibits">
+        {% for exhibit in exhibits %}
+          {% include "lib_collections/exhibit_list_item.html" with exhibit=exhibit default_image=default_image only %}
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if not exhibits and not exhibits_current %}
+      <p>No exhibits match these choices. <a href="?view=exhibits">See all exhibits</a>.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if view == 'subjects' %}
+    {% include 'lib_collections/header_subject.html' %}
+    <h2>Subjects</h2>
+    <ul class="list-unstyled" data-ga-subcategory="Subjects">
+      {% for s in subjects %}
+        {% if s.see_also %}
+          <li class="py-2 border-bottom">
+            <strong>{{ s.name }}</strong>: see <a href=".?view=subjects#subject-{{ s.see_also|slugify }}"><span class="visually-hidden">{{ s.name }} is classified under </span>{{ s.see_also }}</a>
+          </li>
+        {% else %}
+          <li class="py-3 border-bottom" id="subject-{{ s.name|slugify }}">
+            <h3 class="h5 mb-2">{{ s.name }}</h3>
+            <ul class="list-inline mb-1">
+              {% if s.has_collecting_area %}
+                <li class="list-inline-item"><a href="{{ s.collecting_area_url }}"><i class="fa-solid fa-layer-group fa-fw me-1" aria-hidden="true"></i>Collecting area<span class="visually-hidden">: {{ s.name }}</span></a></li>
+              {% endif %}
+              {% if s.has_subject_specialists %}
+                <li class="list-inline-item"><a href="/about/directory/?view=staff&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-user-group fa-fw me-1" aria-hidden="true"></i>Subject specialists<span class="visually-hidden">: {{ s.name }}</span></a></li>
+              {% endif %}
+              {% if s.has_exhibits %}
+                <li class="list-inline-item"><a href=".?view=exhibits&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-image fa-fw me-1" aria-hidden="true"></i>Exhibits<span class="visually-hidden">: {{ s.name }}</span></a></li>
+              {% endif %}
+              {% if s.has_collections %}
+                <li class="list-inline-item"><a href=".?view=collections&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-box-archive fa-fw me-1" aria-hidden="true"></i>Collections<span class="visually-hidden">: {{ s.name }}</span></a></li>
+              {% endif %}
+              {% if s.libguide_url %}
+                <li class="list-inline-item"><a href="{{ s.libguide_url }}"><i class="fa-solid fa-compass fa-fw me-1" aria-hidden="true"></i>Subject guide<span class="visually-hidden">: {{ s.name }}</span></a></li>
+              {% endif %}
+            </ul>
+            {% if s.parents %}
+              <p class="small text-muted mb-0">Part of
+                {% for p in s.parents %}<a href="#subject-{{ p|slugify }}"><span class="visually-hidden">{{ s.name }} is part of </span>{{ p }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+              </p>
             {% endif %}
-            {% if view == 'subjects' %}
-                {% include 'lib_collections/header_subject.html' %}
-                <div class="col-xs-12">
-                    <table class="table table-striped coll-list">
-                        <thead>
-                            <tr class="etable-header">
-                                <th colspan="4">Subjects</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="visually-hidden">
-                                <th scope="col">Subject</th>
-                                <th scope="col">Available Resources</th>
-                                <th scope="col">Parent Subject</th>
-                            </tr>
-                            {% for s in subjects %}
-                                {% if s.see_also %}
-                                    <tr class="seealso">
-                                        <td><strong>{{ s.name }}</strong></td>
-                                        <td>See: <a href=".?view=subjects#{{ s.see_also|urlencode }}"><span class="visually-hidden">{{ s.name }} is classified under</span> {{ s.see_also }}</a></td>
-                                        <td></td>
-                                    </tr>
-                                {% else %}
-                                    <tr id="{{ s.name }}">
-                                        <td scope="row"><strong>{{ s.name }}</strong>
-                                            {% if s.has_collecting_area %}<br/>
-                                                <a href="{{ s.collecting_area_url }}"><i class="material-icons" aria-hidden="true">style</i>View Collecting Area Page<span class="visually-hidden"> for {{ s.name }} </span></a><br/>
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            {% if s.has_subject_specialists %}
-                                                <a href="/about/directory/?view=staff&amp;subject={{ s.name|urlencode }}"><i class="material-icons" aria-hidden="true">supervisor_account</i>
-                                                    <span class="visually-hidden">{{ s.name }} </span>Subject Specialists</a><br/>
-                                            {% endif %}
-                                            {% if s.has_exhibits %}
-                                                <a href=".?view=exhibits&amp;subject={{ s.name|urlencode }}"><i class="material-icons" aria-hidden="true">insert_photo</i>
-                                                    <span class="visually-hidden">{{ s.name }} </span>Exhibits</a><br/>
-                                            {% endif %}
-                                            {% if s.has_collections %}
-                                                <a href=".?view=collections&amp;subject={{ s.name|urlencode }}"><i class="material-icons" aria-hidden="true">filter</i>
-                                                    <span class="visually-hidden">{{ s.name }} </span>Collections</a><br/>
-                                            {% endif %}
-                                            {% if s.libguide_url %}
-                                                <a href="{{ s.libguide_url }}"><i class="material-icons" aria-hidden="true">recent_actors</i>
-                                                    <span class="visually-hidden">{{ s.name }} </span>Subject Guide</a><br/>
-                                            {% endif %}
-                                        </td>
-                                        <td>
-                                            {% if s.parents %}
-                                                <em>Part of:</em><br/>
-                                                {% for p in s.parents %}
-                                                    <a href="#{{ p|urlencode }}"><span class="visually-hidden">{{ s.name }} is part of </span>{{ p }}</a><br/>
-                                                {% endfor %}
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                {% endif %}
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            {% endif %}
-            {% if view == 'subjecttree' %}
-                {{ subjecttree|safe }}
-            {% endif %}
-        </div>
-    </article>
+          </li>
+        {% endif %}
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if view == 'subjecttree' %}
+    {{ subjecttree|safe }}
+  {% endif %}
 {% endblock %}
-
