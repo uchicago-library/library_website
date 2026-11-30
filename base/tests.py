@@ -1595,3 +1595,49 @@ class TestLoopBase(TestCase):
         # Loop's section title has no URL, so it isn't a link.
         self.assertIn('<h2 class="h5">Browse this Section</h2>', html)
         self.assertIn("Library Email Aliases", html)
+
+
+class TestSiteChromeEndpoints(TestCase):
+    """/external-include/ and /navigation-elements/ (#1130)."""
+
+    def test_only_plain_function_names_are_accepted_as_callbacks(self):
+        from base.views import valid_callback
+
+        for name in ("cb", "jQuery123_456", "$.ucl.render", "_x"):
+            self.assertTrue(valid_callback(name), name)
+        for name in ("", "alert(1)//", "a;b", "1abc", "x</script>", "a b"):
+            self.assertFalse(valid_callback(name), name)
+
+    def test_bad_requests_are_400s_not_server_errors(self):
+        client = Client()
+        for url in (
+            "/external-include/",
+            "/external-include/?include=nope",
+            "/external-include/?include=css&v=9",
+            "/external-include/?include=css&callback=alert(1)//",
+            "/navigation-elements/?v=9",
+            "/navigation-elements/?callback=alert(1)//",
+        ):
+            self.assertEqual(client.get(url).status_code, 400, url)
+
+    def test_html_responses_allow_library_origins_only(self):
+        from django.test import RequestFactory
+
+        from base.views import chrome_response
+
+        factory = RequestFactory()
+        ok = chrome_response(
+            factory.get("/", HTTP_ORIGIN="https://guides.lib.uchicago.edu"), "<p>", None
+        )
+        self.assertEqual(
+            ok["Access-Control-Allow-Origin"], "https://guides.lib.uchicago.edu"
+        )
+        self.assertEqual(ok["Vary"], "Origin")
+        other = chrome_response(
+            factory.get("/", HTTP_ORIGIN="https://lib.uchicago.edu.evil.example"),
+            "<p>",
+            None,
+        )
+        self.assertNotIn("Access-Control-Allow-Origin", other)
+        jsonp = chrome_response(factory.get("/"), "<p>", "cb")
+        self.assertEqual(jsonp.content, b'cb("<p>");')

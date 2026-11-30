@@ -63,3 +63,22 @@ A header without navigation: a maroon band with the white logo. It reuses `.glob
 
 `.footer` supplies the dark surface, white links and unstyled lists — Bootstrap has no footer component, so this one is ours. `.footer-heading` styles a column heading. The grid has four link columns and a logo and address column. The four link columns share a row from `lg`. From `xl`, the logo and address column joins them, centred with `text-xl-center`; every column is sized to its content (`col-xl-auto`) and the row spreads them evenly (`justify-content-xl-between`), so no heading or link wraps. Fixed widths such as `col-xl-2` are too narrow for the longer labels. Below `xl` the logo and address sit under the links, left-aligned. Give icons in the lists `fa-fw`, so the labels line up.
 
+
+## The chrome for other sites
+
+Two endpoints serve this chrome to the Library's other websites. Other sites style what they return, so it is a contract: change it with the same care as the stylesheet URLs, and add a version rather than change one.
+
+| Endpoint | Returns |
+| --- | --- |
+| `/external-include/?include=header` | The header. |
+| `/external-include/?include=footer` | The footer. |
+| `/external-include/?include=css` | The `<link>` tags the header and footer need. |
+| `/external-include/?include=js` | The `<script>` tags the header needs. |
+| `/navigation-elements/` | A whole page of chrome around empty content. |
+
+- **Versions.** Without `v`, or with `v=1`, both endpoints return the Bootstrap 3 chrome that sites already load. That version is frozen. `v=2` returns the design system's: the header and footer on this page, the stylesheets from `bs5/head_assets.html`, and Bootstrap's bundle.
+- **Links** in the returned markup are absolute (`https://www.lib.uchicago.edu/…`). In version 2, anchors such as a dropdown's `href="#"` and `mailto:` links stay as they are.
+- **JSONP.** `callback=name` wraps the markup in a call to that function. The name must be a plain function name (letters, digits, `_`, `$` and dots, not starting with a digit); anything else gets a 400.
+- **HTML with CORS.** Without a callback, the endpoints return HTML. A request from a Library origin (`https://…lib.uchicago.edu`) gets `Access-Control-Allow-Origin` for that origin, so a script can `fetch` it. Prefer this to JSONP for new sites.
+- **Errors.** A missing or unknown `include`, an unknown `v`, or a bad `callback` gets a 400 with a plain-text reason.
+- **Caching.** Responses are cached for up to six hours. The chat status and today's hours in the header can be that old: a site that needs them live should read `/chat-status/` and `/json-hours/`.

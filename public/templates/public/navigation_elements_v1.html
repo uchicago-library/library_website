@@ -1,0 +1,16 @@
+{% extends "base/public_base.html" %}
+{% load wagtailcore_tags %}
+{% comment %}
+  /navigation-elements/ version 1, frozen (#1130): the old standard page on
+  the Bootstrap 3 base, as the endpoint served it before the redesign, for
+  the sites that load it. Don't change it; version 2 (?v=2) renders
+  public/standard_page.html on the design system.
+{% endcomment %}
+
+{% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
+{% block content %}
+  {% if has_search_widget %}
+    {% include "public/blocks/search_widget.html" %}
+  {% endif %}
+  {% include_block self.body %}
+{% endblock %}
