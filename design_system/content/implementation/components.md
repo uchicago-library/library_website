@@ -108,17 +108,18 @@ A section sets one part of a page apart as a band, for a call to action or the p
 </section>
 ```
 
-## Exhibit Themes
+## Page Themes
 
-A web exhibit can have its own display font and accent colour, the one place a page steps outside the brand typeface and palette. Everything else on the page stays the system's.
+A web exhibit or a conference can have its own display font and accent colour, the one place a page steps outside the brand typeface and palette. Everything else on the page stays the system's.
 
-- **Set it on `<body>`** with `.exhibit-theme` and custom properties from the exhibit's settings: `--exhibit-display-font` (a `font-family`, loaded from Google Fonts by the page) and `--exhibit-accent`, a colour.
+- **Set it on `<body>`** with `.page-theme` and custom properties from the page's settings: `--theme-display-font` (a `font-family`, loaded from Google Fonts by the page) and `--theme-accent`, a colour. Strip anything but the characters a font list needs from an editor's font setting before it reaches the attribute.
 - **The display font** goes on the headings of the page's content (`#content`) and its page header's title, never on running text, and never on the site's header, footer or sidebars.
-- **The accent colour** is decorative: a band under the page header. It colours headings too (`--exhibit-heading-color`) only when it reaches 4.5:1 on white; otherwise headings stay in the body text colour, whatever the editor picks. The page works out the contrast and leaves the property unset.
+- **The accent colour** is decorative: a band under the page header. It colours headings too (`--theme-heading-color`) only when it reaches 4.5:1 on white; otherwise headings stay in the body text colour, whatever the editor picks. The page works out the contrast and leaves the property unset.
+- **One accent per page.** A second branding colour is not used: [Color](/design/guidelines/color/) keeps one emphasis family per screen.
 - Headings inside a [section](#sections) keep the section's colours.
 
 ```html
-<body class="exhibit-theme" style="--exhibit-display-font: 'Playfair Display', serif; --exhibit-accent: #5b2a86; --exhibit-heading-color: #5b2a86">
+<body class="page-theme" style="--theme-display-font: 'Playfair Display', serif; --theme-accent: #5b2a86; --theme-heading-color: #5b2a86">
 ```
 
 ## Quotes
