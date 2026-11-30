@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1128 (conditional): no page template extends either old base now. public_base.html and base/includes/{header,footer,css,js}.html must stay, because the frozen v1 endpoints render them; keep jquery.track-everything.js and voc-button.js. Then the full suite, lint, and the final report.
+**Resume here:** The run is done. See the Final report.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -24,7 +24,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | #1130 Site chrome endpoint (code parts) | done | Callback check (a plain function name or a 400) on both endpoints, logged for master below. `v=1`, the default, is frozen; `v=2` serves the design system's chrome. `/external-include/` v1 is byte-identical to HEAD for every include, with and without a callback, checked by calling both versions of the view. `/navigation-elements/` had started serving the redesigned page (`0dc0be17`, merged before this run); its default goes back to the old page through a frozen template. Also: CORS for Library origins on HTML responses, 400s instead of 500s for a bad `include`, HTML instead of `None(...)` without a callback, and the contract on the Site Chrome page. Not done, because they need production: the LibGuides loading comparison, the access-log survey of consumers, and live chat status and hours in the browser. Reviewed by a subagent, which found that the default still differed from master: upstream `ce34f87a` had dropped two scripts from the v1 templates and deleted the files. Fixes in `ee5c9abe`: v1's templates now match master byte for byte and the two files are restored; CORS is left to the existing django-cors-headers allowlist (one policy); the callback check is stricter; an empty callback counts as none. | `bf996e76`, `ee5c9abe` |
 | #1121 Content audit command | done | `./manage.py audit_bootstrap3_content` (`--csv`, `--dry-run`; read-only). It scans 41 models: live pages, each by its own type, and snippets. On dev data, one page has stored Bootstrap 3 markup: **4084 Libraries & Hours** (raw HTML): `col-xs-*` ×21 and glyphicons ×14, to edit by hand, plus `img-responsive` ×7, which a data migration could fix. The other matches a plain SQL search finds (14 standard pages, 5 exhibits) are image alignment choice values (`pull-right`, `pull-left`), which the templates translate, not markup. Run it on a copy of production before release and add the list to the release checklist. Drafts and old revisions aren't scanned. Reviewed by a subagent; fixes in `a0a8c3db` (more patterns, `short_description` scanned, embeds skipped, a word boundary on `class=`). | `e0f231f3`, `a0a8c3db` |
 | #1124 Accessibility and visual QA | done on dev (staging is out of scope) | One live page of every page type (42) plus results, mail aliases, Loop search and the 404, checked with axe (WCAG 2.2 AA), heading order, h1 and `<main>` counts, skip link target, `<img>` alt, overflow at 375/576/768/992/1200/1400, and console errors. Fixed in `63251570`: Loop's header overflowed at `md`, the CGIMail editor's contrast, and dirbrowse's empty h2. Earlier per-template checks fixed the rest as they went (staff listing link names and target size, form error links). Left, under Needs a human: form control borders (1.3:1), the design system's `.text-warning` (2.04:1), Loop's `/units/` on the public base, and stored content (raw-HTML page 4084's Bootstrap 3 grid overflows on phones; dirbrowse content jumps from h1 to h3). axe's best-practice `region` rule flags the h1 and the banner sitting outside `<main>`: that's Layouts' choice (title above the row), so it stays. Not done: the side-by-side check against the current site, which needs staging and production. | `63251570` |
-| #1128 Remove Bootstrap 3 assets | not started | Only if no template extends the old bases. | |
+| #1128 Remove Bootstrap 3 assets | not done (D23) | No page template extends either old base now, but the frozen v1 site chrome endpoints (#1130) still render `public_base.html` and `base/includes/{header,footer,css,js}.html`. Those load the Bootstrap 3 CSS and JS and the SCSS that django-compressor compiles. Removing them would change what other sites receive, and deleting static files needs the search of the other Library sites the issue asks for. | |
 
 ## Decisions
 
@@ -90,6 +90,8 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 - **D21. MyLib draws its own layout.** The dashboard's app renders the main column and its account sidebar (Layouts › Main column with right sidebar), so its page replaces the base's layout block rather than nesting `<main>` in `<main>`. Nothing is lost: `MyLibDashboardPage` has no `has_right_sidebar`, so the base's sidebar widgets (reusable content, quick links, hours) never rendered on it, on either base. The editor still offers those panels for this page type; hiding them is a small follow-up.
 
 - **D22. The main navigation setting: what it holds and what it doesn't.** It's a site setting (`BaseSiteSetting`), so the public site and Loop each have their own menu in one place rather than a second setting. It holds the dropdowns and plain links. The four shortcut links (Ask a Librarian, hours, Support, MyLib) stay in the template, because two depend on the page (its library's chat link and hours, and the Emergency Hours text). Limits come from what the bar holds: at most eight items, up to four groups per dropdown (the widest today has four), twelve links per group, labels of 30 characters and short labels of 15. Settings have no drafts or history; that's acceptable while editing stays with a few administrators, who get it through Wagtail's per-setting permission. Each link can carry a tracking label, so the eight links whose `data-ga-label` differed from their text keep their analytics labels. Ids are derived (`nav-<short label>-<position>`), because nothing depended on the old ones.
+
+- **D23. #1128 waits for the v1 endpoint to retire.** The issue's condition, no template using the old bases, is met for pages but not for the site chrome endpoints. Their frozen v1 output renders the old public base and includes, which need Bootstrap 3, Font Awesome 4, the old SCSS and django-libsass. So nothing was deleted, not even the now-unused `intranet_base.html` (harmless to keep, and simplest to remove with the rest). #1128 can go ahead once the endpoint's consumers have moved to `v=2` and v1 is retired, after searching the other Library sites for `www.lib.uchicago.edu/static/` as the issue says. `jquery.track-everything.js` and `voc-button.js` stay regardless.
 
 ## Design system changes
 
@@ -224,4 +226,25 @@ On Special Collections pages at 1280px, the footer's address column holds "The H
 
 ## Final report
 
-Not written yet.
+**State.** The redesign batch is on `1109-redesign-batch`, 117 commits after the setup merge (`eee4f2ab`), unpushed. Each commit is prefixed with its issue number. Every public and Loop page template is on the design system: public pages on `base/public_base_bs5.html` (Bootstrap 5), Loop on `base/intranet_base_bs5.html`. No page template extends either old base.
+
+**Checks at the end.**
+- `./manage.py test` (serial): 542 tests, 3 errors, all from the university directory service, which isn't reachable here (`staff.test_integration` ×2 and `staff.test_unit.ListStaffWagtail.test_empty_library_unit_does_not_crash`). They fail the same way without the redesign.
+- `./manage.py test --parallel` crashes in the runner, not in a test: one of those directory failures carries an lxml error log that can't be pickled between processes. CI, with the directory credentials, shouldn't hit it.
+- Lint, across the repo: black, isort, flake8, eslint, prettier (JS, CSS, SCSS), stylelint and `djhtml --check` are clean for tracked files. The only errors are in the local `src/diablo-python` package and the untracked `settings/local.py`.
+- The design system build output is committed and its tests pass.
+- Every sub-issue was checked in the browser at 390/1024/1280 (with other breakpoints where layout depends on them), with keyboard walks and no console errors. Each was reviewed by a subagent, and the fixes are committed under its number.
+
+**By sub-issue.** See Progress above: #1113, #1123, #1114–#1117, #1118, #1119, #1120, #1125–#1127, #1131, #1130, #1121 and #1124 (on dev) are done. #1128 isn't (D23). #1122 and #1129 were out of scope.
+
+**Before release (the human list).**
+1. Fix the site chrome callback hole on master now (Issues to file).
+2. Decide what the release does to `/external-include/?include=js` consumers, and check that the v1 output matches production (Needs a human). v1 is now byte-identical to master's templates.
+3. Run `audit_bootstrap3_content` on a copy of production, and put the list in the release checklist. Edit page 4084 by hand.
+4. Run the stored-content counts listed under Needs a human (blocks without links and so on) on production data.
+5. Decide the design system items: form control borders at 1.3:1, `.text-warning` at 2.04:1.
+6. Decide which base Loop's `/units/` uses, and who may edit Settings › Main navigation.
+7. Do the #1124 checks this run couldn't: staging, a side-by-side comparison with the current site, and real media.
+8. After release and once consumers move to `v=2`: #1128.
+
+**Known oddity in the history.** `dd966e38` (a #1114 fix) also deleted `404_loop.html`, so on that one commit the Loop 404 can't render. The next #1126 commit, `ab495acc`, fixes it. It's left as is, because rewriting it would need a rebase.
