@@ -17,7 +17,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | #1118 JavaScript | public sweep done | Handled per template, then a final sweep. The new base loads Bootstrap 5's bundle, the design system lightbox, jQuery (still needed by `library_website.js`, the tracking script and the LibCal buttons), `voc-button.js`, the events feed and the tracking script. It loads no Bootstrap 3 JS, bootstrap-select or ekko-lightbox. The only `data-toggle` attributes left in public templates are the deliberate dual ones in `local_media.html`. Bug fixed: the tracking script delayed lightbox clicks and then navigated to the bare image; it now skips `data-ucl-lightbox` (checked against HEAD's script in the browser). ekko's handler does nothing when ekko isn't loaded, so old `data-toggle="lightbox"` links in stored HTML open the image directly. The tracking script's `.spaces-toggle` tab selector stays, because other sites load the script. Loop's JS is done with #1125–#1127. | `9d16f0e7` |
 | #1119 Icons | public sweep done | Handled per template, then a final sweep. Public templates and Python-built markup use Font Awesome 6 only; stored icon names go through `fa_icon`, which maps Font Awesome 4 names. The last Material Icons markup (the Ask page's `contact_link`) is gone. Left on purpose: `voc-button.js` keeps `fa fa-comment`, which renders in both FA4 and FA6 and is loaded by other sites; the Database Finder demo is a snapshot of an external page. React components are #1120, Loop #1125–#1127. | `4de310ad` |
 | #1120 React components | done (public) | NewsFeed, CGIMailForm and MyLibDashboard are on Bootstrap 5 and design system classes, each checked in the browser at 390/1024/1280 (MyLib with mocked account services, including the loading and failure states). NewsFeed: story cards like "More news", badge colours matching `badge_color`, loading, error and empty states, focus to the first new story after "Load more". CGIMailForm: classes that work on Bootstrap 5 and Loop's Bootstrap 3 (checked on both), plus sending, failed-send and thank-you-focus states. MyLib: the design system's right-sidebar layout drawn by the app (the page overrides the base's layout block so `<main>` isn't nested), underline tabs, cards, alerts, `.sidebar`. Bundles are built in the container (a Windows build writes local paths into `webpack-stats.json`). Left for Loop (#1125–#1127): the CGIMail editor, which is a Loop page. `mylib_dashboard.scss` and `cgimail-editor.scss` stay; the first is no longer loaded anywhere. | `19231e37`, `35ceb775`, `b861d084` |
-| #1125 Loop base | not started | | |
+| #1125 Loop base | done (review pending) | `base/intranet_base_bs5.html` beside the untouched old base: the shared head (`bs5/head_assets.html`), a Site Chrome header and footer with Loop's links and search (`bs5/loop_header.html`, `bs5/loop_footer.html`), breadcrumbs, and Loop's section navigation through the public partial. The old block names are kept. IntranetPlainPage renders on it, checked at 390/1024/1280 with a keyboard walk and no console errors. The old base's analytics config has a trailing space in the measurement ID (`'G-7CS8BD4F7F '`); it's kept as it was, and logged. | `3f75046e` |
 | #1126 Loop home, units, TOCs | not started | | |
 | #1127 Loop groups, news, staff, forms, search | not started | | |
 | #1131 Main navigation setting | not started | | |
@@ -87,6 +87,8 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 - **D19. One page-theme pattern for exhibits and conferences.** Conferences had a primary and a secondary branding colour, compiled per request like the exhibits'. Instead of a second pattern, the unreleased exhibit theme became Components › Page Themes (`.page-theme`, `--theme-*`), with the helper in `base/page_theme.py`. Conferences use the primary colour only. The secondary colour is no longer used, because the Color guideline keeps one emphasis family per screen. Its data stays.
 - **D20. Loop's 404 stays on Bootstrap 3 until Loop moves.** The 404 template serves both sites. Rather than markup that works on both bases, Loop gets `404_loop.html` in Bootstrap 3 markup and the public site keeps the design system version. #1125–#1127 can fold them back together.
 
+- **D21. MyLib draws its own layout.** The dashboard's app renders the main column and its account sidebar (Layouts › Main column with right sidebar), so its page replaces the base's layout block rather than nesting `<main>` in `<main>`. Nothing is lost: `MyLibDashboardPage` has no `has_right_sidebar`, so the base's sidebar widgets (reusable content, quick links, hours) never rendered on it, on either base. The editor still offers those panels for this page type; hiding them is a small follow-up.
+
 ## Design system changes
 
 | Change | Page or file | Commit |
@@ -127,6 +129,9 @@ In general:
 - an exhibition with dates becomes a split section linking to the exhibit page, removed when it closes.
 
 ## Issues to file
+
+### Loop's analytics measurement ID has a trailing space
+Both Loop bases call `gtag('config', 'G-7CS8BD4F7F ')`, with a space inside the quotes. If gtag doesn't trim it, Loop's page views may not reach the property. Check the GA4 property's reports, then remove the space in `intranet_base.html` and `intranet_base_bs5.html` together.
 
 ### Tests write to the development Redis and media folders
 - **Labels:** bug, testing
