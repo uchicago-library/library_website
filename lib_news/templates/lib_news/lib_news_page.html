@@ -11,55 +11,55 @@
 {% block js %}{% endblock %}
 
 {% block meta %}
-    {% if self.thumbnail and self.excerpt %}
+  {% if self.thumbnail and self.excerpt %}
         {# Twitter Card and Facebook OpenGraph #}
-        {% image self.thumbnail fill-900x471 as t_thumb %}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:site" content="@UChicagoLibrary" />
-        <meta name="twitter:creator" content="@UChicagoLibrary" />
-        <meta property="og:url" content="{{self.url}}" />
-        <meta property="og:title" content="{{self.title}}" />
-        <meta property="og:type" content="article" />
-        <meta property="og:description" content="{{self.excerpt|richtext|striptags}}" />
-        <meta property="og:image" content="{{self.get_site.root_url}}{{t_thumb.url}}" />
-    {% endif %}
+    {% image self.thumbnail fill-900x471 as t_thumb %}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@UChicagoLibrary" />
+    <meta name="twitter:creator" content="@UChicagoLibrary" />
+    <meta property="og:url" content="{{self.url}}" />
+    <meta property="og:title" content="{{self.title}}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="{{self.excerpt|richtext|striptags}}" />
+    <meta property="og:image" content="{{self.get_site.root_url}}{{t_thumb.url}}" />
+  {% endif %}
 
-    <script type="application/ld+json">
-        {
-            "@context": "https://schema.org",
-            "@type": "NewsArticle",
-            "mainEntityOfPage": {
-                "@type": "WebPage",
-                "@id": "{{self.url}}"
-            },
-            "headline": "{{self.title|escapejs}}",
-            {% if self.thumbnail %}
-                {% image self.thumbnail fill-800x800-c75 as img_1 %}
-                {% image self.thumbnail fill-1000x750-c75 as img_2 %}
-                {% image self.thumbnail fill-1920x1080-c75 as img_3 %}
-                "image": [
-                    "{{self.get_site.root_url}}{{img_1.url}}",
-                    "{{self.get_site.root_url}}{{img_2.url}}",
-                    "{{self.get_site.root_url}}{{img_3.url}}"
-                ],
-            {% endif %}
-            "datePublished": "{{self.first_published_at}}",
-            "dateModified": "{{self.last_published_at}}",
-            "author": {
-                "@type": "Person",
-                "name": "{% spaceless %}{% get_author self.by_staff_or_unit self.custom_author_byline self.page_maintainer %}{% endspaceless %}"
-            },
-            "publisher": {
-                "@type": "Organization",
-                "name": "The University of Chicago Library",
-                "logo": {
-                    "@type": "ImageObject",
-                    "url": "https://www.lib.uchicago.edu/static/base/images/color-logo.png"
-                }
-            },
-            "description": "{{self.excerpt|richtext|striptags|escapejs}}"
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "{{self.url}}"
+      },
+      "headline": "{{self.title|escapejs}}",
+      {% if self.thumbnail %}
+        {% image self.thumbnail fill-800x800-c75 as img_1 %}
+        {% image self.thumbnail fill-1000x750-c75 as img_2 %}
+        {% image self.thumbnail fill-1920x1080-c75 as img_3 %}
+        "image": [
+          "{{self.get_site.root_url}}{{img_1.url}}",
+          "{{self.get_site.root_url}}{{img_2.url}}",
+          "{{self.get_site.root_url}}{{img_3.url}}"
+        ],
+      {% endif %}
+      "datePublished": "{{self.first_published_at}}",
+      "dateModified": "{{self.last_published_at}}",
+      "author": {
+        "@type": "Person",
+        "name": "{% spaceless %}{% get_author self.by_staff_or_unit self.custom_author_byline self.page_maintainer %}{% endspaceless %}"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "The University of Chicago Library",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://www.lib.uchicago.edu/static/base/images/color-logo.png"
         }
-    </script>
+      },
+      "description": "{{self.excerpt|richtext|striptags|escapejs}}"
+    }
+  </script>
 {% endblock %}
 
 {% block page_heading %}
