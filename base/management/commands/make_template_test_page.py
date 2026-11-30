@@ -93,15 +93,22 @@ def image_blocks(image):
         {"type": "solo_image", "value": solo},
         {"type": "duo_image", "value": {"image_one": solo, "image_two": solo}},
         {
-            "type": "image_link",
+            "type": "link_cards",
             "value": {
-                "image": image.id,
-                "alt_text": "Image link",
-                "icon": "",
-                "link_text": "Image link with an image",
-                "link_external": LIBRARY,
-                "link_page": None,
-                "link_document": None,
+                "cards": [
+                    {
+                        "title": "Card with an image",
+                        "description": "A sentence about what's there.",
+                        "image": image.id,
+                        "link_external": LIBRARY,
+                    },
+                    {
+                        "title": "Card with an icon",
+                        "icon": "book-open",
+                        "link_external": LIBRARY,
+                    },
+                    {"title": "Card with neither", "link_external": LIBRARY},
+                ]
             },
         },
     ]
@@ -157,15 +164,15 @@ def body(image, staff, snippet):
         )
     blocks += [
         {
-            "type": "image_link",
+            "type": "link_cards",
             "value": {
-                "image": None,
-                "alt_text": "",
-                "icon": "fa-book",
-                "link_text": "Image link with an icon",
-                "link_external": LIBRARY,
-                "link_page": None,
-                "link_document": None,
+                "cards": [
+                    {
+                        "title": "Card with a stored fa- icon name",
+                        "icon": "fa-book",
+                        "link_external": LIBRARY,
+                    }
+                ]
             },
         },
         {
@@ -271,6 +278,37 @@ def landing_blocks(image):
                 },
             }
         )
+    cards = [
+        {
+            "title": f"Card {n}",
+            "description": "A sentence about what's there.",
+            "image": image.id if image and n == 1 else None,
+            "icon": "" if image and n == 1 else "book-open",
+            "link_external": LIBRARY,
+        }
+        for n in range(1, 4)
+    ]
+    blocks.append({"type": "link_cards", "value": {"cards": cards}})
+    blocks.append(
+        {
+            "type": "columns_block",
+            "value": [
+                {
+                    "type": "new_column",
+                    "value": [
+                        {"type": "text", "value": f"<h3>Column {n}</h3>{TEXT}"},
+                        {
+                            "type": "buttons",
+                            "value": {
+                                "buttons": [{"text": "Act", "link_external": LIBRARY}]
+                            },
+                        },
+                    ],
+                }
+                for n in range(1, 4)
+            ],
+        }
+    )
     return blocks
 
 

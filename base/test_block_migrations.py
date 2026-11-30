@@ -16,6 +16,8 @@ from base.block_migrations import (
     ColumnsToStreamsOperation,
     HeadingBlocksToHeadingOperation,
     HeadingToHeadingBlocksOperation,
+    ImageLinksToLinkCardsOperation,
+    LinkCardsToImageLinksOperation,
     QuotesToPlainTextOperation,
     QuotesToRichTextOperation,
     StreamDataMigration,
@@ -245,3 +247,52 @@ class ColumnsOperationTestCase(TestCase):
     def test_reverse_restores_the_rich_text(self):
         migrated = ColumnsToStreamsOperation().apply(self.COLUMNS)
         self.assertEqual(StreamsToColumnsOperation().apply(migrated), self.COLUMNS)
+
+
+class ImageLinkOperationTestCase(TestCase):
+    @staticmethod
+    def image_link(n, **value):
+        return {
+            "type": "image_link",
+            "value": {
+                "image": None,
+                "alt_text": f"Alt {n}",
+                "icon": "fa-book",
+                "link_text": f"Link {n}",
+                "link_external": "https://a.example/",
+                "link_page": None,
+                "link_document": None,
+                **value,
+            },
+            "id": f"i{n}",
+        }
+
+    def test_runs_of_image_links_become_one_set_of_cards(self):
+        stream = [
+            self.image_link(1),
+            self.image_link(2, link_text=""),
+            {"type": "clear", "value": {}, "id": "c"},
+            *[self.image_link(n) for n in range(3, 10)],
+        ]
+        migrated = ImageLinksToLinkCardsOperation().apply(stream)
+        self.assertEqual(
+            [b["type"] for b in migrated],
+            ["link_cards", "clear", "link_cards", "link_cards"],
+        )
+        first = migrated[0]
+        self.assertEqual(first["id"], "i1")
+        titles = [c["value"]["title"] for c in first["value"]["cards"]]
+        # Without link text, the alt text names the card.
+        self.assertEqual(titles, ["Link 1", "Alt 2"])
+        # Seven in a row split into six and one.
+        self.assertEqual(len(migrated[2]["value"]["cards"]), 6)
+        self.assertEqual(len(migrated[3]["value"]["cards"]), 1)
+
+    def test_reverse_restores_one_image_link_per_card(self):
+        stream = [self.image_link(1), self.image_link(2)]
+        migrated = ImageLinksToLinkCardsOperation().apply(stream)
+        reverted = LinkCardsToImageLinksOperation().apply(migrated)
+        self.assertEqual([b["type"] for b in reverted], ["image_link"] * 2)
+        self.assertEqual(reverted[0]["id"], "i1")
+        self.assertEqual(reverted[1]["value"]["link_text"], "Link 2")
+        self.assertEqual(reverted[1]["value"]["icon"], "fa-book")

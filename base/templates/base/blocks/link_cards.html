@@ -1,0 +1,31 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  Link cards (Components › Cards): a list of cards, each one link whose
+  title stretches over the card. Images are decorative and cropped to 3:2
+  round their focal point; an icon stands in for an image. Two across from
+  sm, three from lg on a page with no sidebar.
+
+  Context: value (cards: title, description, image, icon, link_page,
+  link_external, link_document), grid_classes, image_sizes (from
+  LinkCardsBlock.get_context).
+{% endcomment %}
+<ul class="row row-cols-1 {{ grid_classes }} g-4 list-unstyled mb-3 clear-both" data-ga-subcategory="Link cards">
+  {% for card in value.cards %}
+    <li class="col">
+      <div class="card h-100">
+        {% if card.image %}
+          {% picture card.image format-{avif,jpeg} fill-{400x267,800x533} sizes=image_sizes class="card-img-top h-auto" alt="" %}
+        {% endif %}
+        <div class="card-body">
+          {% if card.icon and not card.image %}
+            <i class="fa-solid {% if card.icon|slice:":3" == "fa-" %}{{ card.icon }}{% else %}fa-{{ card.icon }}{% endif %} fa-2x text-info mb-3" aria-hidden="true"></i>
+          {% endif %}
+          <p class="h5 card-title mb-1"><a class="stretched-link" href="{% firstof card.link_page.url card.link_external card.link_document.url %}" data-ga-label="{{ card.title }}">{{ card.title }}</a></p>
+          {% if card.description %}
+            <p class="card-text small mb-0">{{ card.description }}</p>
+          {% endif %}
+        </div>
+      </div>
+    </li>
+  {% endfor %}
+</ul>

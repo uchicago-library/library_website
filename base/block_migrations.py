@@ -280,6 +280,98 @@ class StreamsToColumnsOperation(ColumnsToStreamsOperation):
         return "streams_to_columns"
 
 
+class ImageLinksToLinkCardsOperation(BaseBlockOperation):
+    """
+    Each run of consecutive image_link blocks becomes one link_cards block,
+    six cards at most (D8): Bootstrap 3 laid image links out three to a row,
+    which separate blocks can't do on Bootstrap 5. A card's title is the old
+    link text, or its alt text when there was none. The first block of a run
+    keeps its id.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        run = []
+
+        def flush():
+            for start in range(0, len(run), 6):
+                chunk = run[start : start + 6]
+                mapped.append(
+                    {
+                        "type": "link_cards",
+                        "value": {"cards": [self.card(c) for c in chunk]},
+                        "id": chunk[0]["id"],
+                    }
+                )
+            run.clear()
+
+        for child in block_value:
+            if child["type"] == "image_link":
+                run.append(child)
+                continue
+            flush()
+            mapped.append(child)
+        flush()
+        return mapped
+
+    @staticmethod
+    def card(child):
+        value = child["value"] or {}
+        return {
+            "type": "item",
+            "value": {
+                "title": value.get("link_text") or value.get("alt_text") or "",
+                "description": "",
+                "image": value.get("image"),
+                "icon": value.get("icon") or "",
+                "link_page": value.get("link_page"),
+                "link_external": value.get("link_external") or "",
+                "link_document": value.get("link_document"),
+            },
+            "id": str(uuid.uuid4()),
+        }
+
+    @property
+    def operation_name_fragment(self):
+        return "image_links_to_link_cards"
+
+
+class LinkCardsToImageLinksOperation(ImageLinksToLinkCardsOperation):
+    """
+    The reverse of ImageLinksToLinkCardsOperation: each card becomes an
+    image_link block, its title the link text. Descriptions are dropped.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] != "link_cards":
+                mapped.append(child)
+                continue
+            for index, item in enumerate((child["value"] or {}).get("cards") or []):
+                card = item.get("value", item)
+                mapped.append(
+                    {
+                        "type": "image_link",
+                        "value": {
+                            "image": card.get("image"),
+                            "alt_text": "",
+                            "icon": card.get("icon") or "",
+                            "link_text": card.get("title", ""),
+                            "link_external": card.get("link_external") or "",
+                            "link_page": card.get("link_page"),
+                            "link_document": card.get("link_document"),
+                        },
+                        "id": child["id"] if index == 0 else str(uuid.uuid4()),
+                    }
+                )
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "link_cards_to_image_links"
+
+
 class StreamDataMigration(RunPython):
     """
     Applies `forward` to the top-level stream of one StreamField, in the live

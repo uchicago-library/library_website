@@ -1657,9 +1657,114 @@ class StaffListingFields(StructBlock):
         )
 
 
+class LinkCardBlock(StructBlock):
+    """
+    One link card: a title that links to a page, an external URL or a
+    document, with an image or an icon and an optional sentence.
+    """
+
+    title = CharBlock(
+        max_length=60,
+        help_text="Where the card goes, in a few words. The whole card links " "there.",
+    )
+    description = TextBlock(
+        required=False,
+        max_length=160,
+        help_text="Optional: a sentence about what the visitor will find.",
+    )
+    image = ImageChooserBlock(
+        required=False,
+        help_text="Optional. Cropped to a 3:2 landscape round its focal point. "
+        "It's treated as decorative: the title names the link.",
+    )
+    icon = CharBlock(
+        required=False,
+        max_length=40,
+        help_text="Instead of an image, a Font Awesome icon name, such as "
+        '"book-open" (see fontawesome.com/icons).',
+    )
+    link_page = PageChooserBlock(required=False, label="Page")
+    link_external = URLBlock(required=False, label="Or an external link")
+    link_document = DocumentChooserBlock(required=False, label="Or a document")
+
+    def clean(self, value):
+        value = super().clean(value)
+        links = [value.get(n) for n in ("link_page", "link_external", "link_document")]
+        if sum(1 for link in links if link) != 1:
+            raise StructBlockValidationError(
+                block_errors={
+                    "link_page": ValidationError(
+                        "Choose one place for the card to go: a page, an "
+                        "external link or a document."
+                    )
+                }
+            )
+        return value
+
+    class Meta:
+        icon = "link"
+        label = "Card"
+        label_format = "{title}"
+
+
+class LinkCardsBlock(StructBlock):
+    """
+    A set of one to six link cards (Components › Cards), two or three
+    across. Replaces the linked image block (#1123), whose runs of
+    consecutive blocks a data migration grouped into these.
+    """
+
+    cards = ListBlock(LinkCardBlock(), min_num=1, max_num=6, label="Cards")
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        parent_context = parent_context or {}
+        page = parent_context.get("page")
+        sidebar = parent_context.get("has_left_sidebar") or getattr(
+            page, "has_right_sidebar", False
+        )
+        context["grid_classes"] = (
+            "row-cols-sm-2" if sidebar else "row-cols-sm-2 row-cols-lg-3"
+        )
+        context["image_sizes"] = (
+            "(min-width: 576px) 50vw, 100vw"
+            if sidebar
+            else "(min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw"
+        )
+        return context
+
+    class Meta:
+        icon = "link"
+        label = "Link cards"
+        label_format = "Cards: {cards}"
+        template = "base/blocks/link_cards.html"
+        description = (
+            "One to six cards side by side, each a link to a page or resource "
+            "with an image or an icon, for pointing visitors to the next places "
+            "they might go."
+        )
+        preview_value = {
+            "cards": [
+                {
+                    "title": "Course reserves",
+                    "description": "Readings your instructors set aside.",
+                    "icon": "book-open",
+                    "link_external": "https://example.com/",
+                },
+                {
+                    "title": "Study spaces",
+                    "description": "Quiet floors and group rooms.",
+                    "icon": "chair",
+                    "link_external": "https://example.com/",
+                },
+            ]
+        }
+
+
 class ImageLink(StructBlock):
     """
-    Normal image for web exhibits.
+    No longer offered: merged into LinkCardsBlock in #1123. Kept because old
+    migrations refer to it.
     """
 
     image = ImageChooserBlock(required=False)
@@ -1680,7 +1785,6 @@ class ImageLink(StructBlock):
 
     class Meta:
         icon = "image"
-        template = "base/blocks/image_link.html"
 
 
 class LocalMedia(AbstractMedia):
@@ -1848,11 +1952,7 @@ class DefaultBodyFields(StreamBlock):
         group="Images and Media",
     )
     button_group = ButtonGroupBlock(group="Links")
-    image_link = ImageLink(
-        label="Linked Image",
-        help_text="A fancy link made out of a thumbnail and simple text",
-        group="Links",
-    )
+    link_cards = LinkCardsBlock(group="Links")
     staff_listing = StaffListingFields(
         icon="group",
         template="base/blocks/staff_listing.html",

@@ -21,6 +21,7 @@ from base.models import (
     DuoImage,
     HeadingBlock,
     ImageBlock,
+    LinkCardsBlock,
     ReusableContentBlock,
     SectionBlock,
     SoloImage,
@@ -347,3 +348,31 @@ class ColumnsBlockTestCase(TestCase):
         html = block.render(value, {"page": SimpleNamespace(has_right_sidebar=True)})
         self.assertEqual(html.count('<div class="col">'), 2)
         self.assertEqual(html.count('href="https://a.example/"'), 2)
+
+
+class LinkCardsBlockTestCase(TestCase):
+    def render(self, sidebar, **card):
+        block = LinkCardsBlock()
+        value = block.to_python(
+            {
+                "cards": [
+                    {"title": "Reserves", "link_external": "https://a.example/", **card}
+                ]
+            }
+        )
+        return block.render(value, {"page": SimpleNamespace(has_right_sidebar=sidebar)})
+
+    def test_icon_names_with_or_without_the_fa_prefix(self):
+        for icon in ["book", "fa-book"]:
+            with self.subTest(icon=icon):
+                self.assertIn(
+                    'class="fa-solid fa-book fa-2x', self.render(True, icon=icon)
+                )
+
+    def test_three_across_only_without_a_sidebar(self):
+        self.assertNotIn("row-cols-lg-3", self.render(True))
+        self.assertIn("row-cols-lg-3", self.render(False))
+
+    def test_the_title_link_covers_the_card(self):
+        html = self.render(True)
+        self.assertIn('class="stretched-link" href="https://a.example/"', html)
