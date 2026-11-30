@@ -39,6 +39,8 @@
       </ul>
     {% elif search %}
       <p>No collections match your search. Try fewer words, or <a href="?view=collections">browse all collections</a>.</p>
+    {% else %}
+      <p>No collections match these choices. <a href="?view=collections">See all collections</a>.</p>
     {% endif %}
   {% endif %}
 

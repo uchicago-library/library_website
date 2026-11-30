@@ -26,19 +26,21 @@
     <p><a class="btn btn-primary" href="{{ self.primary_online_access_link_url }}" data-ga-label="Primary online access">{{ self.primary_online_access_link_label }}</a></p>
   {% endif %}
 
-  {% if self.access_instructions or supplementary_access_links %}
-    <h2 class="clear-both">Access information</h2>
-    {% if supplementary_access_links %}
-      <ul class="list-unstyled">
-        {% for l in supplementary_access_links %}
-          <li><a href="{{ l.supplementary_access_link_url }}">{{ l.supplementary_access_link_label }}</a></li>
-        {% endfor %}
-      </ul>
+  {% with supplementary_access_links=self.supplementary_access_links.all %}
+    {% if self.access_instructions or supplementary_access_links %}
+      <h2 class="clear-both">Access information</h2>
+      {% if supplementary_access_links %}
+        <ul class="list-unstyled">
+          {% for l in supplementary_access_links %}
+            <li><a href="{{ l.supplementary_access_link_url }}">{{ l.supplementary_access_link_label }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if self.access_instructions %}
+        <p>{{ self.access_instructions }}</p>
+      {% endif %}
     {% endif %}
-    {% if self.access_instructions %}
-      <p>{{ self.access_instructions }}</p>
-    {% endif %}
-  {% endif %}
+  {% endwith %}
 
   {% if objects %}
     <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mt-5 clear-both">

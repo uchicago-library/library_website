@@ -6,6 +6,7 @@ from types import SimpleNamespace
 import simplejson
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache, caches
+from django.core.paginator import Paginator
 from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import clear_url_caches
@@ -1385,3 +1386,49 @@ class TestExhibitTheme(SimpleTestCase):
         )
         self.assertRegex(html, r'<body [^>]*class="[^"]*exhibit-theme"')
         self.assertIn('style="--exhibit-accent: #651b1b"', html)
+
+
+class TestCollectionPageTemplates(TestCase):
+    """Collection pages, listings and web exhibit pages."""
+
+    def test_font_family_cannot_add_declarations(self):
+        style = exhibit_theme_style(
+            SimpleNamespace(
+                font_family="'Roboto'; --exhibit-heading-color: #ffee00; "
+                "background:url(https://x.example/)",
+                branding_color="",
+            )
+        )
+        self.assertNotIn(";", style.replace("; --exhibit", ""))
+        self.assertNotIn("url(", style)
+
+    def test_listing_pages_objects_with_the_pagination_partial(self):
+        page = Paginator(
+            [{"title": f"Map {n}", "wagtail_link": "/m/"} for n in range(30)], 10
+        ).page(2)
+        html = render_to_string(
+            "includes/general_listing.html",
+            {"list_objects": page, "root_link": "/collex/maps/"},
+        )
+        self.assertEqual(html.count('class="stretched-link"'), 10)
+        self.assertIn('href="/collex/maps/3" data-ga-label="Next"', html)
+
+    def test_highlights_leave_out_empty_metadata(self):
+        html = render_to_string(
+            "includes/general_listing.html",
+            {"objects": [{"title": "Map", "wagtail_link": "/m/", "creator": "Rand"}]},
+        )
+        self.assertIn('<dt class="col-4">Creator</dt>', html)
+        self.assertNotIn("Publisher", html)
+
+    def test_exhibit_child_page_shows_its_body_in_the_theme(self):
+        html = render_to_string(
+            "lib_collections/exhibit_child_page.html",
+            {
+                "self": {"title": "Media and Style", "body": ""},
+                "exhibit_theme_style": "--exhibit-accent: #651b1b",
+                "is_web_exhibit": True,
+            },
+        )
+        self.assertIn("exhibit-theme", html)
+        self.assertIn("design_system/css/main.css", html)

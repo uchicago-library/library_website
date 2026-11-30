@@ -114,7 +114,7 @@
       <h2 class="h5">Related collecting areas</h2>
       <ul class="list-unstyled mb-0">
         {% for rca in self.related_collecting_areas.all %}
-          <li><a href="{% pageurl rca.related_collecting_area %}">{{ rca.related_collecting_area.title }}</a></li>
+          {% if rca.related_collecting_area %}<li><a href="{% pageurl rca.related_collecting_area %}">{{ rca.related_collecting_area.title }}</a></li>{% endif %}
         {% endfor %}
       </ul>
     </section>

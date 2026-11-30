@@ -1,4 +1,5 @@
 import datetime
+import re
 from collections import OrderedDict
 
 import requests
@@ -64,8 +65,11 @@ def exhibit_theme_style(exhibit):
     on white. Empty when the exhibit sets neither.
     """
     properties = []
-    if exhibit.font_family:
-        properties.append(f"--exhibit-display-font: {exhibit.font_family}")
+    # Only the characters a font-family list needs: no ";" or "(" that
+    # would let an editor add other declarations, or url() requests.
+    font = re.sub(r"[^\w\s,'\"-]", "", exhibit.font_family or "").strip()
+    if font:
+        properties.append(f"--exhibit-display-font: {font}")
     if exhibit.branding_color:
         properties.append(f"--exhibit-accent: {exhibit.branding_color}")
         if contrast_on_white(exhibit.branding_color) >= 4.5:
