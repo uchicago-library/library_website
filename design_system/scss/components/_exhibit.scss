@@ -7,14 +7,16 @@
 /// `--exhibit-display-font` (a `font-family`) for its headings and
 /// `--exhibit-accent` (a colour) for the band under its page header, and
 /// `--exhibit-heading-color` only when that colour reaches 4.5:1 on white.
-/// Headings inside a section keep the section's colours.
+/// Only the page's content takes them (`#content`, the layout's skip-link
+/// target): the site's header, footer and sidebars keep the system's look,
+/// and headings inside a section keep the section's colours.
 .exhibit-theme {
-  :is(h1, h2, h3):not(.section *),
+  #content :is(h1, h2, h3):not(.section *),
   .section--header .h2 {
     font-family: var(--exhibit-display-font, inherit);
   }
 
-  :is(h1, h2, h3):not(.section *) {
+  #content :is(h1, h2, h3):not(.section *, .sidebar *) {
     color: var(--exhibit-heading-color, var(--bs-heading-color));
   }
 
