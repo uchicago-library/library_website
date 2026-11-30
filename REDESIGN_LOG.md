@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1115 (lib_collections, about 14 templates) to the new base, one template per step; check git log for which are done. #1114's subagent review is running: apply its findings when it reports (commit under 1114).
+**Resume here:** #1115 next: collection_browse.html and collection_object_page.html (they share includes/sidebar.html and general_listing.html, already done in 0a4d1550), then collecting_area_page.html, collections_index_page.html with its header_*/collections_formats/exhibit_results partials, then exhibit_page.html and exhibit_child_page.html.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -10,7 +10,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | --- | --- | --- | --- |
 | #1113 Shared partials and block templates | done | Every partial and block template is on Bootstrap 5. button, image_link and columns_block are replaced by #1123's blocks (D6, D8, D9). Reviewed by a subagent; its fixes are in `0bfd0c1b`. Open: the duplicate id when the same media item appears twice on a page (pre-existing, minor). The session title in the agenda block stays a styled paragraph, not a heading (Notion row). | `34ce42b7`..`0bfd0c1b` (with the PR 1 base-branch commits before `3da1a8da`) |
 | #1123 New blocks (section, button group, columns) | done | Section (standard pages), button group, columns with text and buttons, and link cards (the audit's second block), each on a design system component, with data migrations for button, columns and image_link. Checked in the admin (previews, collapsed labels, the three-button limit, validation messages). Reviewed by a subagent and the UX review; fixes in `40fca111`, `d3d9a807` and `3ad1b4b2`. Open: none in code. Production data checks are under Needs a human. | `8dd63c85`..`3ad1b4b2` |
-| #1114 Home and standard pages (+ carousel, banner) | partial (review running) | Every template in `home` and `public` extends the new base: location, spaces browse, floor plan, raw HTML, staff profile and the home stub (standard pages were already there). The carousel is retired and the banner is a section page header. The JS (#1118) and icon (#1119) work for these templates is done: no jQuery plugins, Font Awesome 6 features. A subagent review is running. | `e601c993`..`97aa895c` |
+| #1114 Home and standard pages (+ carousel, banner) | done | Every template in `home` and `public` is on the new base. The carousel is retired (pages listed above) and the banner is a section page header. Reviewed by a subagent; fixes in `4e9b67aa` and `f7151b1f`. The JS (#1118) and icons (#1119) for these templates are done. Open: location and staff photos are now `alt=""` (the h1 names the subject), a call the content team may want to revisit. | `e601c993`..`4e9b67aa` |
 | #1115 Collections and exhibits | not started | | |
 | #1116 News, events and conferences | not started | | |
 | #1117 Directories, results and the remaining public pages | not started | | |
@@ -160,6 +160,12 @@ New body blocks for more engaging landing pages, and the editor experience aroun
 - StreamField changes create migrations. See the migration rule in #1109. Editors can use the blocks once the release is live.
 
 Done when the blocks are in the design system's Content Blocks demo and on the template test pages, with tests for each data migration.
+
+### Footer columns wrap on pages with a long library name
+- **Labels:** bug, design
+- **Sub-issue of #1109:** yes (#1124)
+
+On Special Collections pages at 1280px, the footer's address column holds "The Hanna Holborn Gray Special Collections Research Center", which is wider than the generic name. With every column sized to its content (`col-xl-auto`), the row overflows, and Library Social Media drops to a second line on its own. Either let the address wrap (a max width on that column, such as `col-xl-3`), or shorten the name in the footer to "Special Collections Research Center". Site Chrome documents the footer grid, so the fix goes there too. Done when the footer's five columns share one row at `xl` on every library's pages.
 
 ## Needs a human
 
