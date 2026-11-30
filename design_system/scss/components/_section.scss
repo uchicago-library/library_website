@@ -155,3 +155,25 @@
 body:has(.section--bleed) {
   overflow-x: clip;
 }
+
+/// The page header variant: an image section flush under the site header,
+/// for a page's banner (often its section's, inherited). Shorter than a
+/// section in the body, with no margin. Its title names and links to the
+/// section the banner belongs to; the page's own `<h1>` stays below it.
+.section--header {
+  min-height: 12rem;
+
+  &.section--bleed {
+    margin-block: 0;
+  }
+}
+
+/// A square image beside a page header's title, such as an exhibition's
+/// emblem, from `md`. Decorative, as the title names the section.
+.section__feature {
+  flex-shrink: 0;
+  width: 8rem;
+  height: 8rem;
+  object-fit: cover;
+  border-radius: var(--bs-border-radius);
+}

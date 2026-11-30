@@ -225,6 +225,20 @@
         <p>With <code>.section--bleed</code>, a section spans the viewport and its content lines up with the page.</p>
       </div>
     </div>
+    <div class="section section--image section--bleed section--header mb-5" id="demo-section-header">
+      <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 40%">
+      <div class="section__inner">
+        <div class="container-lg">
+          <div class="d-flex align-items-center gap-4">
+            <img class="section__feature d-none d-md-block" src="{% static 'design_system/img/demo/portrait.jpg' %}" alt="">
+            <div class="section__content">
+              <p class="h2 mb-0"><a href="#" class="link-underline-opacity-0 link-underline-opacity-100-hover">Special Collections Research Center</a></p>
+              <p class="lead mb-0 mt-2">A page header, as a page's banner</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
     <section class="section section--image section--bleed" aria-labelledby="demo-bleed-image-heading">
       <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 60%">
       <div class="section__inner">
@@ -292,6 +306,9 @@
     </div>
     <div data-target="#demo-section-light" data-category="a11y" data-title="Heading">
       A section's heading is an <code>&lt;h2&gt;</code>, and names the section through <code>aria-labelledby</code>.
+    </div>
+    <div data-target="#demo-section-header" data-category="info" data-title="Page header">
+      A page's banner, flush under the site header. Its title names and links to the banner's section; the page's own <code>&lt;h1&gt;</code> follows below.
     </div>
     <div data-target="#demo-section-bleed" data-category="behavior" data-title="Full width only without a sidebar">
       <code>.section--bleed</code> breaks out of the column, so it is only for pages with no sidebar. Beside a sidebar, the section stays a rounded panel.
