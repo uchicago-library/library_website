@@ -798,38 +798,20 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         """
         return self.has_any_features()
 
-    def get_features_html(self):
-        """
-        Generate html for the display of "features"
-        on location pages.
-
-        Returns:
-            Html or an empty string
-        """
-        html = '<ul class="features-list">'
-        if self.has_any_features():
-            for item in get_features():
-                field = "self." + item[0]
-                if eval(field):
-                    html += (
-                        '<li><a href="/spaces/?space_type=None&feature=%s">%s %s</a></li>'
-                        % (item[0], item[2], item[1])
-                    )
-            html += "</ul>"
-            return html
-        else:
-            return ""
-
     @property
-    def features_html(self):
+    def feature_list(self):
         """
-        Convenience property to use in templates
-        and custom views.
+        The space's features, for public/includes/features.html: a list
+        of dicts with the field name, label and icon classes.
 
         Returns:
-            string, html
+            list
         """
-        return self.get_features_html()
+        return [
+            {"field": field, "label": label, "icon": icon}
+            for field, label, icon in get_features()
+            if getattr(self, field, False)
+        ]
 
     @property
     def has_right_sidebar(self):
@@ -871,7 +853,6 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         default_image = Image.objects.get(title="Default Placeholder Photo")
 
         context["default_image"] = default_image
-        context["features_html"] = self.get_features_html()
         context["has_floorplans"] = self.has_floorplans()
 
         return context

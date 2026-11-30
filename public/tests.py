@@ -2,13 +2,17 @@ import warnings
 from urllib import parse
 
 import requests
+from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.http import HttpRequest
+from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 from django.urls import clear_url_caches, reverse
 from elasticsearch import ElasticsearchWarning
+from wagtail.images.models import Image
+from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Page
 from wagtailcache.cache import clear_cache
 
@@ -244,3 +248,61 @@ class TestStandardPageReusableSidebarContent(TestCase):
             StandardPageSidebarReusableContent.objects.filter(page=self.page).exists()
         )
         self.assertTrue(self.page.has_reusable_sidebar_content())
+
+
+class TestLocationPageTemplate(TestCase):
+    """public/location_page.html on the design system's base."""
+
+    @classmethod
+    def setUpTestData(cls):
+        boiler_plate(cls)
+        Image.objects.create(
+            title="Default Placeholder Photo", file=get_test_image_file()
+        )
+        cls.building.is_quiet_zone = True
+        cls.building.reservation_url = "https://rooms.example/"
+        cls.building.save()
+
+    def request(self):
+        request = HttpRequest()
+        add_generic_request_meta_fields(request)
+        request.path = self.building.url
+        request.user = AnonymousUser()
+        return request
+
+    def test_renders_on_the_new_base_with_its_features(self):
+        html = self.building.serve(self.request()).rendered_content
+        self.assertIn("design_system/css/main.css", html)
+        self.assertNotIn("base/css/bootstrap.min.css", html)
+        self.assertIn('class="fa-solid fa-bell-slash fa-fw me-1"', html)
+        self.assertIn("feature=is_quiet_zone", html)
+        self.assertIn('href="https://rooms.example/"', html)
+
+    def test_feature_list_holds_only_the_spaces_features(self):
+        self.assertEqual(
+            [f["field"] for f in self.building.feature_list], ["is_quiet_zone"]
+        )
+
+
+class TestSpacesBrowseTemplate(TestCase):
+    """public/spaces_index_page.html (public.views.spaces)."""
+
+    def test_marks_the_current_space_type(self):
+        html = render_to_string(
+            "public/spaces_index_page.html",
+            {
+                "space_type": "is_teaching_space",
+                "space_types": [
+                    ("is_study_space", "To study"),
+                    ("is_teaching_space", "To teach"),
+                ],
+                "spaces": [],
+                "self": {"title": "Library Spaces"},
+            },
+        )
+        self.assertInHTML(
+            '<a class="nav-link active" href="?space_type=is_teaching_space" '
+            'aria-current="page" data-ga-label="To teach">To teach</a>',
+            html,
+        )
+        self.assertIn("No spaces match these filters.", html)

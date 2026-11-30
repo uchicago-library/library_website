@@ -122,6 +122,22 @@ def switchboard(request):
         return redirect(url)
 
 
+# The spaces browse's space types, as the navigation shows them, and the
+# heading of each list.
+SPACE_TYPES = [
+    ("is_study_space", "To study"),
+    ("is_teaching_space", "To teach"),
+    ("is_event_space", "For events"),
+    ("is_special_use", "Special use"),
+]
+SPACE_TYPE_HEADINGS = [
+    ("is_study_space", "All study spaces"),
+    ("is_teaching_space", "All teaching spaces"),
+    ("is_event_space", "All event spaces"),
+    ("is_special_use", "All special use spaces"),
+]
+
+
 @cache_page
 def spaces(request):
     building = request.GET.get("building", None)
@@ -139,12 +155,7 @@ def spaces(request):
         building = None
     if not has_feature(feature):
         feature = None
-    if space_type not in [
-        "is_study_space",
-        "is_teaching_space",
-        "is_event_space",
-        "is_special_use",
-    ]:
+    if space_type not in dict(SPACE_TYPES):
         space_type = None
 
     # get the feature label.
@@ -254,6 +265,8 @@ def spaces(request):
             "self": {"title": "Library Spaces", "friendly_name": friendly_name},
             "spaces": spaces,
             "space_type": space_type,
+            "space_types": SPACE_TYPES,
+            "space_type_heading": dict(SPACE_TYPE_HEADINGS).get(space_type, ""),
             "page_unit": str(unit),
             "page_location": location,
             "address": location_and_hours["address"],
