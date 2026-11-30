@@ -146,3 +146,11 @@ class TestAskPageTemplate(TestCase):
         self.assertIn('href="tel:773-555-0100"', html)
         self.assertIn('id="libchat_7d40a704e1d39b1c6a20f5c35faf1aaf"', html)
         self.assertNotIn("material-icons", html)
+
+    def test_contact_link_uses_font_awesome_6(self):
+        page = AskPage(title="Ask", email="ask@example.edu")
+        self.assertEqual(
+            page.contact_link,
+            '<a href="mailto:ask@example.edu"><i class="fa-solid fa-envelope fa-fw me-1"'
+            ' aria-hidden="true"></i>Email</a>',
+        )

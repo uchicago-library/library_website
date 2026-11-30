@@ -120,7 +120,7 @@ class AskPage(PublicBasePage, ContactFields):
         Return an html link for contacting
         a librarian by email.
         """
-        text = '<span class="material-icons ask-icons" aria-hidden="true">mail_outline</span> Email'
+        text = '<i class="fa-solid fa-envelope fa-fw me-1" aria-hidden="true"></i>Email'
         if self.link_page:
             return '<a href="%s">%s</a>' % (self.link_page.url, text)
         elif self.email:
