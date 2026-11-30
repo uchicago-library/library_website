@@ -1,3 +1,4 @@
+import html
 import re
 
 from django import template
@@ -68,6 +69,9 @@ def snippet(value):
     value = re.sub(r"</li>", " ", value)
     value = re.sub(r"</p>", " ", value)
     value = re.sub(r"<[^>]*>", "", value)
+    # Decode entities left by the stripped markup (&#x27;, &amp;): the
+    # template escapes the text again, so they would show as typed.
+    value = html.unescape(value)
     value = re.sub(r"[ ]+", " ", value)
     words = value.split(" ")
     value = " ".join(words[:50])
