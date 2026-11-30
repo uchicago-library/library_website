@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1114 (home and standard pages): start with the carousel (remove carousel_items from the StandardPage editor, stop rendering it, keep the model; list pages with carousel items in the log with a suggested replacement) and the banner (D10: render the banner_* fields through the section component's page-header variant, keeping get_banner() inheritance). Then the standard page templates in public/ and base still on public_base.html. #1113 and #1123 are done.
+**Resume here:** #1114, banner (D10): DS Components › Sections gains the page-header variant (.section--header: bleeding image section directly under the site header, title linking to the banner's section, optional feature image, exhibit dates); base/includes/bs5/banner.html renders the banner_* fields through it, keeping get_banner() inheritance. Carousel done (e601c993).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -85,6 +85,24 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | Rule: link cards (`.stretched-link` titles, decorative images, a list, titles not headings). | Components › Cards | `8d642531` |
 | `.section--dark` joins the on-dark focus outline list; bleeding sections keep a section break between them. | `base/_global.scss`, `_section.scss` | `d3d9a807`, `40fca111` |
 | New component Sections (`.section`, `--light`, `--dark`, `--image`, `--split`, `--split-end`, `--bleed`, `__inner`, `__content`, `__media`, `__image`) and token `$ucl-scrim` (also published as `--ucl-scrim`, in `main.css` and `main-libapps.css`). Layouts links to it. Conventions allow a content-driven custom property inline. | `scss/components/_section.scss`, `_variables.scss`, Components › Sections, Layouts, Conventions | `74e454d2`, `cbfa4aa1`, `4d5cf80c` |
+
+## Carousel pages (#1114)
+
+The carousel is no longer offered or shown (`e601c993`), and `StandardPageCarouselItem` keeps its rows. These are the pages with items in the **dev** database (the test fixture). Production's list needs the same query (Needs a human):
+
+`./manage.py shell -c "from public.models import StandardPageCarouselItem as C; [print(c.page_id, c.page.url_path, c.image_title, c.link) for c in C.objects.select_related('page').order_by('page_id', 'sort_order')]"`
+
+| Page | Items | Suggested replacement |
+| --- | --- | --- |
+| 1753 The Joe and Rika Mansueto Library (`/mansueto/`) | 3, untitled and unlinked (photos only) | One image section (text over an image) at the top of the body, with the best photo: a heading for the library, a sentence, and buttons for hours and booking. The other photos can go in the body as images. |
+| 1756 Hanna Holborn Gray Special Collections Research Center (`/scrc/`) | 2: an exhibition from 2017 ("Red Press") and a "test" item | Drop both: the exhibition closed in 2017 and the other is test data. For current exhibitions, use a split section (image beside the text) linking to the exhibit page. |
+| 1757 The Joseph Regenstein Library (`/reg/`) | 3: All Night Study, Find Your Study Space, Ask A Librarian | Link cards, one per item, each with its image and link. They are three destinations, not one message, so cards fit better than a section. |
+| 7233 Template test page | 2 test items | None (cleared by `make_template_test_page`). |
+
+In general:
+- one message with actions becomes a section (text over an image, or split);
+- several destinations become link cards;
+- an exhibition with dates becomes a split section linking to the exhibit page, removed when it closes.
 
 ## Issues to file
 
