@@ -1305,6 +1305,19 @@ class TestDesignSystemBase(TestCase):
             with self.subTest(search_widget=enabled):
                 self.assertEqual('class="content-document"' in html, not enabled)
 
+    def test_a_page_shows_its_sections_banner_as_its_header(self):
+        from base.test_blocks import make_image
+
+        self.page.banner_image = make_image("Reading room")
+        self.page.banner_title = "Research Help"
+        self.page.save()
+        html = self.child.serve(self.request("/ten-forward/")).rendered_content
+        header = html[html.index("section--header") : html.index("</main>")]
+        self.assertIn(f'href="{self.page.url}"', header)
+        self.assertIn("Research Help", header)
+        # The child's own title stays its visible h1.
+        self.assertInHTML("<h1>Ten Forward</h1>", html)
+
     def test_carousel_items_are_no_longer_shown(self):
         StandardPageCarouselItem.objects.create(
             page=self.child, image_title="Red Press", link_external="https://a.example/"
