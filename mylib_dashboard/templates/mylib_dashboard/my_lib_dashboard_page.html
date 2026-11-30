@@ -1,15 +1,12 @@
-{% extends "base/public_base.html" %}
+{% extends "base/public_base_bs5.html" %}
 {% load render_bundle from webpack_loader %}
-{% load compress static %}
 {% load wagtailcore_tags %}
-
-
-{# Styles #}
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "mylib_dashboard/css/mylib_dashboard.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
+{% comment %}
+  MyLib Dashboard: the React app (MyLibDashboard bundle) mounts on
+  #mylib-dashboard, configured by its data attributes. Its markup and
+  styles move to the design system with #1120; mylib_dashboard.scss,
+  compiled by django-compressor, isn't loaded on this base.
+{% endcomment %}
 
 {# Content #}
 {% block content %}
