@@ -8,7 +8,8 @@
 
 {% block content %}
   {% include_block self.body %}
-  <h2 id="dirbrowsetitle"></h2>
+  {# Hidden until the script fills it, so there is no empty heading. #}
+  <h2 id="dirbrowsetitle" hidden></h2>
   <div id="dirbrowse"></div>
 {% endblock %}
 

@@ -130,7 +130,7 @@ function SurrogateSelect({ surrogates, value, onChange, isFallback }) {
       <small className="form-text text-muted">
         Select the email surrogate that will receive form submissions
         {isFallback && (
-          <span className="text-warning"> (Using fallback list)</span>
+          <span className="text-muted fst-italic"> (Using fallback list)</span>
         )}
       </small>
     </div>
