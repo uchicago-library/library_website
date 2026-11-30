@@ -85,6 +85,31 @@
         <span class="element-label badge">.blockquote + .blockquote-footer</span>
       </div>
 
+      <h2 class="mt-5">Link cards</h2>
+      <div class="element-with-label mt-4" id="demo-link-cards">
+        <ul class="row row-cols-1 row-cols-sm-2 g-4 list-unstyled" data-ga-subcategory="Link cards">
+          <li class="col">
+            <div class="card h-100">
+              <img class="card-img-top h-auto" src="{% static 'design_system/img/demo/landscape.jpg' %}" width="1600" height="1000" alt="">
+              <div class="card-body">
+                <p class="h5 card-title mb-1"><a class="stretched-link" href="#" data-ga-label="Study spaces">Study spaces</a></p>
+                <p class="card-text small mb-0">Quiet floors, group rooms and carrels in every library.</p>
+              </div>
+            </div>
+          </li>
+          <li class="col">
+            <div class="card h-100">
+              <div class="card-body">
+                <i class="fa-solid fa-book-open fa-2x text-info mb-3" aria-hidden="true"></i>
+                <p class="h5 card-title mb-1"><a class="stretched-link" href="#" data-ga-label="Course reserves">Course reserves</a></p>
+                <p class="card-text small mb-0">Readings your instructors have set aside for your class.</p>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <span class="element-label badge">ul.row.list-unstyled &gt; li.col &gt; .card</span>
+      </div>
+
       <h2 class="mt-5">Columns</h2>
       <div class="element-with-label mt-4" id="demo-columns">
         <div class="row row-cols-1 row-cols-md-2 g-4">
@@ -252,6 +277,9 @@
     </div>
     <div data-target="#demo-button-group" data-category="tracking" data-title="Tracking">
       The group names its <code>data-ga-subcategory</code>, and each button its <code>data-ga-label</code>.
+    </div>
+    <div data-target="#demo-link-cards" data-category="a11y" data-title="One link per card">
+      The title's link stretches over the card, so each card is one tab stop named by its title. The image is decorative, and the icon is hidden from screen readers.
     </div>
     <div data-target="#demo-columns" data-category="responsive" data-title="Two across beside a sidebar">
       Beside a sidebar, columns go two across at most; they stack below <code>md</code>.

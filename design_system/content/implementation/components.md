@@ -27,6 +27,23 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 
 - A card is the grouping unit for repeated content: thumbnails, and links to pages with a featured image, such as news. See [Grouping Content](/design/guidelines/grouping-content/).
 - Set `data-ga-category` and `data-ga-subcategory` once, on the row holding the cards, and `data-ga-label` on each link. See [Event Tracking](/design/implementation/event-tracking/).
+- **A link card** is one link, to a page or a resource, with an image or an icon and an optional sentence. The whole card responds: the title's link takes `.stretched-link`, so the card has one tab stop and one accessible name, its title. The image is decorative (`alt=""`), since the title names the link; an icon takes `aria-hidden="true"`.
+- **A set of link cards is a list:** `ul.row.list-unstyled` with each card in `li.col`, and `.h-100` on each card so a row's cards are the same height. Two across from `sm`, three from `lg`, and two at most beside a sidebar.
+- Card titles in a set of link cards are not headings: the set is one group of links, and a heading level chosen for the cards could break the page's outline. Give the set a heading before it if it needs one.
+
+```html
+<ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4 list-unstyled" data-ga-subcategory="Link cards">
+  <li class="col">
+    <div class="card h-100">
+      <img class="card-img-top h-auto" src="…" alt="">
+      <div class="card-body">
+        <p class="h5 card-title mb-1"><a class="stretched-link" href="…" data-ga-label="Study spaces">Study spaces</a></p>
+        <p class="card-text small mb-0">Quiet floors, group rooms and carrels.</p>
+      </div>
+    </div>
+  </li>
+</ul>
+```
 
 ## Images
 
