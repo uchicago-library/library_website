@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1114, banner (D10): DS Components › Sections gains the page-header variant (.section--header: bleeding image section directly under the site header, title linking to the banner's section, optional feature image, exhibit dates); base/includes/bs5/banner.html renders the banner_* fields through it, keeping get_banner() inheritance. Carousel done (e601c993).
+**Resume here:** #1114: migrate the remaining templates to public_base_bs5.html, one per step: public/location_page.html, spaces_index_page.html, floor_plan_page.html, staff_public_page.html, public_raw_html_page.html, home/home_page.html (unused stub). Carousel (e601c993) and banner (85fc5594) done.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -48,7 +48,12 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 
     I chose the third. The editor sees what visitors see. It's the second landing-page block the run's requirements allow when the audit shows a need: 60 uses, and it is the closest thing the site has to cards (Grouping Content: "links to pages with a featured image … should use the card component"). The design system rule for cards gains the link-card grid.
 - **D9. Columns keep their name and become streams.** `columns_block` keeps its name, so the 17 stored instances keep their place. `new_column` changes from `RichTextBlock` to a small `StreamBlock` of `paragraph` (rich text) and `button_group`. The data migration wraps each stored rich text column as a stream with one paragraph, using `StreamChildrenToStreamBlockOperation`'s pattern through a custom operation, since the column is a child of a stream inside a stream. I chose a stream rather than a struct (rich text + buttons) because a stream lets the editor put buttons above or below the text. Two to four columns, from the old help text "Recommend 2-3 columns max" and the grid at `lg`.
-- **D10. The banner becomes the section's page-header variant.** Logged in full when #1114 does it. In short, the banner keeps its fields and `get_banner()` inheritance, so no data changes and every page that shows a banner today keeps it on release day. Its markup becomes the page-header variant of the new full-width section component (#1123), so the banner and the section share one pattern in the design system.
+- **D10. The banner becomes the section's page-header variant.** The options were to deprecate the banner in favour of section blocks at the top of each page, or to keep the banner fields and restyle them. Deprecating would leave every page that inherits a banner without a header on release day, unless editors added sections to hundreds of pages by hand. I kept the fields and `get_banner()`'s inheritance, so no data changes and every page that shows a banner today, its own or an ancestor's, keeps one on release day. Its markup is now the section component's page header variant (`.section--image.section--bleed.section--header`):
+    - the scrim and white text replace the old translucent white box;
+    - the image is cropped round its focal point;
+    - the title links to the banner's section.
+
+    The banner and the section block are one pattern in the design system. A later step could let editors replace a section's banner with a section block, but nothing requires it.
 - **D11. StreamField data migrations cover every revision, through our own operation.** Wagtail's `MigrateStreamData` migrates only the latest and live revisions, has no reverse, and crashed on the dev database on a revision saved before the field existed (`KeyError: 'body'`). If old revisions keep the old block types, restoring one later silently drops that content: Wagtail skips block types it doesn't know. So `base/block_migrations.py` has `StreamDataMigration`, a `RunPython` that:
     - applies an operation to the live data and to every revision of the model, skipping revisions without the field;
     - matches revisions by page id as well as content type, because the dev fixture's content type ids disagree with its revisions';
