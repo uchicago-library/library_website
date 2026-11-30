@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1116 (lib_news ~5 templates incl. exhibit_results.html partial, conferences ~3; the events app was deleted by #1137). One template per step. #1115's review is running: apply its findings when it reports (commit under 1115).
+**Resume here:** #1116 next: conferences (conference_page.html, conference_sub_page.html; conference_index_page extends standard_page already). Library News done (1f0dfae7, e5a72441).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -11,7 +11,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | #1113 Shared partials and block templates | done | Every partial and block template is on Bootstrap 5. button, image_link and columns_block are replaced by #1123's blocks (D6, D8, D9). Reviewed by a subagent; its fixes are in `0bfd0c1b`. Open: the duplicate id when the same media item appears twice on a page (pre-existing, minor). The session title in the agenda block stays a styled paragraph, not a heading (Notion row). | `34ce42b7`..`0bfd0c1b` (with the PR 1 base-branch commits before `3da1a8da`) |
 | #1123 New blocks (section, button group, columns) | done | Section (standard pages), button group, columns with text and buttons, and link cards (the audit's second block), each on a design system component, with data migrations for button, columns and image_link. Checked in the admin (previews, collapsed labels, the three-button limit, validation messages). Reviewed by a subagent and the UX review; fixes in `40fca111`, `d3d9a807` and `3ad1b4b2`. Open: none in code. Production data checks are under Needs a human. | `8dd63c85`..`3ad1b4b2` |
 | #1114 Home and standard pages (+ carousel, banner) | done | Every template in `home` and `public` is on the new base. The carousel is retired (pages listed above) and the banner is a section page header. Reviewed by a subagent; fixes in `4e9b67aa` and `f7151b1f`. The JS (#1118) and icons (#1119) for these templates are done. Open: location and staff photos are now `alt=""` (the h1 names the subject), a call the content team may want to revisit. | `e601c993`..`4e9b67aa` |
-| #1115 Collections and exhibits | done (review running) | Every lib_collections page template is on the new base: collection, browse, object, collecting area, the /collex/ browse, and exhibits with web exhibit themes. Three existing bugs fixed: the exhibit close date and location, the cluster-browse 500, and the subject specialist's faculty exchange. `exhibit_results.html` (lib_news only) moves with #1116. The browse and object routes need IIIF and MarkLogic, so they're checked by tests only. | `0a4d1550`..`a5c292c4` |
+| #1115 Collections and exhibits | done | Every lib_collections template is on the new base. Bugs fixed: the exhibit close date and location, the cluster-browse 500, the faculty exchange, supplementary access links that never showed, and a crash on a deleted related area. Reviewed by a subagent; fixes in `f96acd7c` and `eb16835d`. The browse and object routes need IIIF and MarkLogic, so they're checked by tests only. | `0a4d1550`..`f96acd7c` |
 | #1116 News, events and conferences | not started | | |
 | #1117 Directories, results and the remaining public pages | not started | | |
 | #1118 JavaScript | not started | Handled per template, then a final sweep. | |
@@ -175,6 +175,12 @@ Done when the blocks are in the design system's Content Blocks demo and on the t
 - **Sub-issue of #1109:** yes (#1124)
 
 On Special Collections pages at 1280px, the footer's address column holds "The Hanna Holborn Gray Special Collections Research Center", which is wider than the generic name. With every column sized to its content (`col-xl-auto`), the row overflows, and Library Social Media drops to a second line on its own. Either let the address wrap (a max width on that column, such as `col-xl-3`), or shorten the name in the footer to "Special Collections Research Center". Site Chrome documents the footer grid, so the fix goes there too. Done when the footer's five columns share one row at `xl` on every library's pages.
+
+### Object pages never show citations
+- **Labels:** bug
+- **Sub-issue of #1109:** no
+
+`CollectionPage`'s object route has the Chicago, APA and MLA citations commented out in `lib_collections/models.py`, with a note from 2021: "we're temporarily taking the citation service out". The redesigned template shows a "Cite this" toggle only when all three are present, so it never appears. Decide whether to restore the citation service; the template is ready for it. Done when "Cite this" shows on object pages with all three citations, or the dead code is removed.
 
 ## Needs a human
 
