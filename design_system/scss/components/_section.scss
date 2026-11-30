@@ -131,6 +131,9 @@
 /// no sidebar. On a page with a sidebar leave it off: the section stays a
 /// rounded panel at the column's width.
 .section--bleed {
+  // A section break on the spacing scale (level 5, Grouping Content), so
+  // two bands in a row read as two parts rather than a gap between them.
+  margin-block: $spacer * 3;
   margin-inline: calc(50% - 50vw);
   border-radius: 0;
 
