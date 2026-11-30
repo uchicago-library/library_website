@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1123, step e: columns redesign (D9). ColumnsBlock's new_column becomes a StreamBlock of text (rich text) and buttons (button group), 2–4 columns, Bootstrap row-cols grid; data migration wraps each stored rich text column. Then DS link cards + LinkCardsBlock + image_link grouping migration (D8). Steps a–d done (section block c70b6c74).
+**Resume here:** #1123, step f: design system link cards (Components › Cards: a .row-cols grid of .card with image or icon, title link with .stretched-link), then the link_cards block (one to six cards) and the data migration grouping consecutive image_link blocks into one link_cards block (D8). Steps a–e done (columns a7dbd1d5).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
