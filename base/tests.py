@@ -1527,3 +1527,25 @@ class TestNotFoundPage(TestCase):
             response, "<h1>Page not found</h1>", count=1, status_code=404
         )
         self.assertContains(response, 'action="/switchboard/"', status_code=404)
+
+    def test_the_loop_404_uses_bootstrap_3_tabs_and_keeps_its_h1(self):
+        request = HttpRequest()
+        request.META["HTTP_HOST"] = "loopdev"
+        request.user = AnonymousUser()
+        html = render_to_string(
+            "404.html",
+            {
+                "404_page_template_switcher": "intranethome/intranet_home_page.html",
+                "links": [{"text": "Return to Loop Homepage", "url": "/"}],
+                "helptext1": "Contact ",
+                "helptext_email": "intranet@lib.uchicago.edu",
+                "helptext2": ".",
+                "tabs": True,
+            },
+            request=request,
+        )
+        self.assertEqual(html.count("<h1>Page not found</h1>"), 1)
+        self.assertIn('data-toggle="tab"', html)
+        self.assertNotIn("data-bs-toggle", html)
+        self.assertIn('class="tab-pane active" id="search-loop"', html)
+        self.assertIn('action="/switchboard/"', html)

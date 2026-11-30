@@ -81,13 +81,17 @@
                         All Staff
                     {% endif %}
                 </h2>
-                {% for staff_page in staff_pages %}
-                    {% include "staff/staff_directory_listing.html" %}
-                {% empty %}
+                {% if staff_pages %}
+                    <ul class="list-unstyled">
+                        {% for staff_page in staff_pages %}
+                            {% include "staff/staff_directory_listing.html" %}
+                        {% endfor %}
+                    </ul>
+                {% else %}
                     <p class="empty-state">
                         <span class="nothing">Sorry, no matches found</span>Need assistance? <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a Librarian</a>.
                     </p>
-                {% endfor %}
+                {% endif %}
             </div>
         {% elif view == 'department' %}
             {# intranetunits_html|safe #}

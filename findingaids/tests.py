@@ -43,3 +43,9 @@ class TestFindingAidsTemplate(TestCase):
 
     def test_marklogic_down(self):
         self.assertIn("can't be shown right now", self.render(view="digitized"))
+
+    def test_unknown_topic_says_so_above_the_topic_list(self):
+        html = self.render(view="topics", topic="Nope", topiclist=[("Maps", 3)])
+        self.assertIn("There’s no topic called “Nope”", html)
+        self.assertIn('href=".?topic=Maps&amp;view=topics"', html)
+        self.assertNotIn("can't be shown right now", html)

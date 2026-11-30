@@ -1,0 +1,63 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  Loop's page not found, in Bootstrap 3 markup for intranet_base.html
+  until Loop moves to the new base (#1125–#1127): the h1 (Loop's base has
+  no page_heading block), the koala, where to go instead, both searches
+  as tabs, and how to report the broken link.
+
+  Context: koala, links (text, url), helptext1, helptext2, helptext_email.
+{% endcomment %}
+<div class="col-xs-12 centermain" style="padding-top:2em;">
+  <div class="container-fluid main-container">
+    <h1>Page not found</h1>
+    {% if koala %}
+      <figure class="imgcaption pull-right">
+        {% image koala width-200 alt="" %}
+      </figure>
+    {% endif %}
+    <p>You may have an outdated bookmark, or we have a broken link.</p>
+
+    <h2>We think we can help you</h2>
+    <p>Try {% if links|length > 1 %}one of these:{% else %}this:{% endif %}</p>
+    <ul>
+      {% for link in links %}
+        <li><a href="{{ link.url }}">{{ link.text }}</a></li>
+      {% endfor %}
+    </ul>
+
+    <h2>Search the site</h2>
+    <ul class="nav nav-tabs" role="tablist">
+      <li role="presentation" class="active"><a href="#search-loop" id="search-loop-tab" aria-controls="search-loop" role="tab" data-toggle="tab">Loop</a></li>
+      <li role="presentation"><a href="#search-library" id="search-library-tab" aria-controls="search-library" role="tab" data-toggle="tab">Library website</a></li>
+    </ul>
+    <div class="tab-content" style="padding-top:1em;">
+      <div role="tabpanel" class="tab-pane active" id="search-loop" aria-labelledby="search-loop-tab">
+        <form action="{% url 'search' %}" method="get" role="search">
+          <label class="sr-only" for="search-404-loop">Search Loop</label>
+          <div class="input-group">
+            <input name="query" type="search" placeholder="Search Loop" class="form-control" id="search-404-loop" required>
+            <span class="input-group-btn"><button class="btn btn-primary" type="submit">Search</button></span>
+          </div>
+        </form>
+      </div>
+      <div role="tabpanel" class="tab-pane" id="search-library" aria-labelledby="search-library-tab">
+        <form action="/switchboard/" method="post" role="search">
+          {% csrf_token %}
+          <input type="hidden" name="which-form" value="website">
+          <label class="sr-only" for="search-404-website">Search the library website</label>
+          <div class="input-group">
+            <input name="query" type="search" placeholder="Search the library website" class="form-control" id="search-404-website" required>
+            <span class="input-group-btn"><button class="btn btn-primary" type="submit">Search</button></span>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <h2>Help us help you</h2>
+    {% if helptext_email %}
+      <p>{{ helptext1 }}<a href="mailto:{{ helptext_email }}">{{ helptext_email }}</a>{{ helptext2 }}</p>
+    {% else %}
+      <p>{{ helptext1 }}{{ helptext2 }}</p>
+    {% endif %}
+  </div>
+</div>

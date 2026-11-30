@@ -39,3 +39,24 @@ class ResultsTemplateTestCase(TestCase):
             "results/results.html", {"search_query": "zzz"}, request
         )
         self.assertIn("No pages match", html)
+
+    def test_editors_picks_come_first_with_their_descriptions(self):
+        from django.template.loader import render_to_string
+        from django.test import RequestFactory
+
+        pick = type(
+            "Pick",
+            (),
+            {
+                "page": type("P", (), {"url": "/maps/", "__str__": lambda s: "Maps"})(),
+                "description": "Our map collection",
+            },
+        )()
+        html = render_to_string(
+            "results/results.html",
+            {"search_query": "maps", "search_picks": [pick]},
+            RequestFactory().get("/results/"),
+        )
+        self.assertIn('data-ga-subcategory="Search Picks"', html)
+        self.assertIn('<a href="/maps/" data-ga-position="1">Maps</a>', html)
+        self.assertIn("Our map collection", html)

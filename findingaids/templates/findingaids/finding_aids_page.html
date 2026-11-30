@@ -82,6 +82,7 @@
 
   {% elif view == 'topics' and topiclist %}
     <h2>Browse finding aids by topic</h2>
+    {% if topic %}<p>There’s no topic called “{{ topic }}”. Choose one of these.</p>{% endif %}
     <ul class="row row-cols-1 row-cols-md-2 g-2 list-unstyled" data-ga-subcategory="Topics">
       {% for t in topiclist %}
         <li class="col"><a href=".?topic={{ t.0|urlencode }}&amp;view=topics">{{ t.0 }}</a> <span class="text-muted">({{ t.1 }})</span></li>
