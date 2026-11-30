@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1117 next: findingaids/finding_aids_page.html (with the pagination partial), then grep for templates still extending public_base.html. Results done (24fcd495).
+**Resume here:** #1118 final sweep over the public site (data-toggle, jQuery plugins, bootstrap.min.js on the new base), then the #1119 sweep (FA4, glyphicons, Material Icons in public templates and Python-built markup). Then #1120 React components (NewsFeed, MyLibDashboard, CGIMail, ...). #1117 review is running: apply findings under 1117.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -13,7 +13,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | #1114 Home and standard pages (+ carousel, banner) | done | Every template in `home` and `public` is on the new base. The carousel is retired (pages listed above) and the banner is a section page header. Reviewed by a subagent; fixes in `4e9b67aa` and `f7151b1f`. The JS (#1118) and icons (#1119) for these templates are done. Open: location and staff photos are now `alt=""` (the h1 names the subject), a call the content team may want to revisit. | `e601c993`..`4e9b67aa` |
 | #1115 Collections and exhibits | done | Every lib_collections template is on the new base. Bugs fixed: the exhibit close date and location, the cluster-browse 500, the faculty exchange, supplementary access links that never showed, and a crash on a deleted related area. Reviewed by a subagent; fixes in `f96acd7c` and `eb16835d`. The browse and object routes need IIIF and MarkLogic, so they're checked by tests only. | `0a4d1550`..`f96acd7c` |
 | #1116 News, events and conferences | done | Library News and conferences are on the new base, with page themes (D19). The events app was removed by master's #1137. Reviewed by a subagent; fixes in `bbc96c74`. Two changes in behaviour: a conference banner with a title but no image now shows on the plain dark page header, without its old primary-colour or GIF fallback, and the exhibit visit note shows only when the exhibit has dates. The NewsFeed React markup is #1120. | `1f0dfae7`..`bbc96c74` |
-| #1117 Directories, results and the remaining public pages | not started | | |
+| #1117 Directories, results and the remaining public pages | done (review running) | No template extends `base/public_base.html` any more. Moved: alerts index, directory browses, MyLib (sign-in and dashboard shell), Ask a Librarian, the staff and departments directory, website search results, finding aids, and the 404 page. Bugs fixed: the snippet filter's double escaping, the finding aids pagination links, the 404 page's email link and its duplicate ids. MyLib's React markup and styles are #1120. | `d16a8c9d`..`1a5d2558` |
 | #1118 JavaScript | not started | Handled per template, then a final sweep. | |
 | #1119 Icons | not started | Handled per template, then a final sweep. | |
 | #1120 React components | not started | | |
