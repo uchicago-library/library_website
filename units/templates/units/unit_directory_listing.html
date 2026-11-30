@@ -1,15 +1,16 @@
 {% load units_tags %}
+{% comment %}
+  One department in the directory's search results: its name linking to its
+  staff, its division, building and room, and contact details.
 
-<div class="col-xs-12 col-sm-4">
-  <h3>
-    <a href=".?view=staff&amp;department={{ department.get_full_name|urlencode }}">{{ department.title }}</a>
-  </h3>
-  {% get_division department as division %}
-  {% if division %}
-    <em>Part of: <a href=".?view=staff&amp;department={{ division.title|urlencode }}" class="viewall">{{ division.title }}</a></em><br>
-  {% endif %}
-  {% department_building_room department %}
-  {% autoescape off %}
-    {% department_contact_info department %}
-  {% endautoescape %}
-</div>
+  Context: department (UnitPage).
+{% endcomment %}
+<li class="col">
+  <h3 class="fs-6 fw-semibold mb-1"><a href=".?view=staff&amp;department={{ department.get_full_name|urlencode }}">{{ department.title }}</a></h3>
+  <p class="small mb-0">
+    {% get_division department as division %}
+    {% if division %}Part of <a href=".?view=staff&amp;department={{ division.title|urlencode }}">{{ division.title }}</a><br>{% endif %}
+    {% department_building_room department %}
+    {% autoescape off %}{% department_contact_info department %}{% endautoescape %}
+  </p>
+</li>
