@@ -85,6 +85,27 @@
         <span class="element-label badge">.blockquote + .blockquote-footer</span>
       </div>
 
+      <h2 class="mt-5">Columns</h2>
+      <div class="element-with-label mt-4" id="demo-columns">
+        <div class="row row-cols-1 row-cols-md-2 g-4">
+          <div class="col">
+            <h3 class="h5">Borrow from other libraries</h3>
+            <p>Request books and articles we don't own, delivered to the library you choose.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-default" href="#">Request an item</a>
+            </div>
+          </div>
+          <div class="col">
+            <h3 class="h5">Scan and deliver</h3>
+            <p>Ask for a chapter or an article from our print collections, sent to you as a PDF.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-default" href="#">Request a scan</a>
+            </div>
+          </div>
+        </div>
+        <span class="element-label badge">.row.row-cols-md-2.g-4 &gt; .col</span>
+      </div>
+
       <h2 class="mt-5">Sections</h2>
       <p>Inside a column beside a sidebar, a section is a rounded panel at the column's width.</p>
 
@@ -231,6 +252,9 @@
     </div>
     <div data-target="#demo-button-group" data-category="tracking" data-title="Tracking">
       The group names its <code>data-ga-subcategory</code>, and each button its <code>data-ga-label</code>.
+    </div>
+    <div data-target="#demo-columns" data-category="responsive" data-title="Two across beside a sidebar">
+      Beside a sidebar, columns go two across at most; they stack below <code>md</code>.
     </div>
     <div data-target="#demo-section-image" data-category="a11y" data-title="Contrast over any image">
       The scrim (<code>$ucl-scrim</code>, Greystone Black at 65%) keeps white text at least 5.18:1 even over a white image, and the focus outline turns white. The photograph is decorative, so <code>alt=""</code>.
