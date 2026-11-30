@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1115 next: collections_index_page.html (/collex/) with header_collections/header_exhibits/header_subject, collections_formats.html and exhibit_results.html; then exhibit_page.html and exhibit_child_page.html. Collecting area done (abf6af1f).
+**Resume here:** #1115 next: exhibit_page.html (651 lines, per-exhibit fonts and colours) and exhibit_child_page.html. Collex browse done (4df2f5ef). exhibit_results.html waits for #1116 (lib_news only).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
