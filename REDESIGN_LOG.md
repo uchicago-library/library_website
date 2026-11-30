@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1123, step c: design system Section component (scss/components/_section.scss, $ucl-scrim token at 65% Greystone Black = 5.18:1 for white text over white, themes light/dark, layouts plain/image/split start/end, .section--bleed for full-width pages via body:has(), contained fallback in columns), documented in Layouts or Components, with demo. Then SectionBlock. Steps a–b done (button group 285c697f).
+**Resume here:** #1123, step e: columns redesign (D9). ColumnsBlock's new_column becomes a StreamBlock of text (rich text) and buttons (button group), 2–4 columns, Bootstrap row-cols grid; data migration wraps each stored rich text column. Then DS link cards + LinkCardsBlock + image_link grouping migration (D8). Steps a–d done (section block c70b6c74).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -56,6 +56,15 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 
     Every redesign block migration uses it, and each migration depends on `wagtailcore` so the historical `Revision` model is available. Cost: on production, the migration touches every page revision of these models. That could take minutes; see Needs a human.
 - **D12. Block previews in the block picker use the design system.** Wagtail 7.0 shows a preview for any block with `preview_value` (checked in the installed source, `wagtail/blocks/base.py`). Its default preview template loads no styles, so `library_website/templates/wagtailcore/shared/block_preview.html` extends it to load `main.css`, Font Awesome and Bootstrap's bundle. Blocks whose preview needs an image (image, solo, duo) get a description but no `preview_value`, because a preview can't rely on any particular image existing.
+- **D13. The full-width section: what it decides.** The block is built on the new Components › Sections, and each option maps to a documented variant.
+    - **Themes.** Light grey and Dark only. Maroon is kept for calls to action (Color, Grouping Content), and a white band wouldn't read as a band.
+    - **Text over an image.** A uniform scrim of Greystone Black at 65% (`$ucl-scrim`). I computed that 62% is the minimum for 4.5:1 with white text over a pure white image; 65% gives 5.18:1. I considered a gradient, which would show more of the photograph, but text can sit anywhere across the width on a phone, and the guarantee matters more. The light-lake focus ring falls to 2:1 on that scrim, so image sections use a white one.
+    - **Focal point.** The template converts Wagtail's focal point to `object-position`, so `object-fit: cover` keeps the subject in view at any aspect ratio. Renditions are avif and jpeg in several widths, with `sizes` matching where the section sits.
+    - **Mobile.** The image layout keeps its text over the photo. The split layout stacks with the image first.
+    - **Alt text.** The background image is always `alt=""`. The split image has an optional "Image description" field: blank means decorative.
+    - **Heading level.** Always an h2, with no option. A section is one of the page's main parts, and an option would invite skipped levels.
+    - **Full bleed with sidebars.** A section bleeds only on a page with no left or right sidebar (`body:has(.section--bleed)` clips the 100vw scrollbar overflow). Beside a sidebar it's a rounded panel at the column's width, and the split layout stacks there too: halves of that column would be about 270px. I rejected splitting the body around the section: the sidebars would end mid-page, and the template would need to know the stream's structure. The rule is in the design system.
+- **D14. The section block is offered on standard pages only.** #1123 ties the new blocks to the standard page types. `StandardBodyFields(DefaultBodyFields)` adds `section`, so only `public.StandardPage` (which includes the home page) gets it, through one migration. The button group, link cards and columns stay in `DefaultBodyFields`, because they replace blocks every body field already has.
 
 ## Design system changes
 
@@ -66,6 +75,11 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | New published script `/static/design_system/js/lightbox.js` (Bootstrap modal for links marked `data-ucl-lightbox`), added to the Published Files table and the architecture tree. | `static/design_system/js/lightbox.js`, Contributing, Architecture | `7e40fbf0` |
 | New demo, Content Blocks, with generated placeholder images in `static/design_system/img/demo/`. | `/design/demos/content-blocks/` | `7e40fbf0` |
 | Rule: a figure at the column's width takes `.d-block.clear-both`. | Components › Images | `278df930` |
+| New: Components › Quotes (figure > `.blockquote` + `.blockquote-footer`, no separate pull quote). | Components | `2fde48cf` |
+| New: callouts in Grouping Content (`.bg-info-subtle`/`.bg-danger-subtle` with `.p-3.rounded`). | Guidelines › Grouping Content | `531249fd` |
+| Rules: caption titles; the lightbox footer link's wording. | Components › Images, `lightbox.js` | `209953fa` |
+| New rules: button groups (`.d-flex.flex-wrap.gap-2`, at most three, only the first the main action); `.btn-light` for the main action on dark surfaces; button labels. | Components › Buttons | `8dd63c85` |
+| New component Sections (`.section`, `--light`, `--dark`, `--image`, `--split`, `--split-end`, `--bleed`, `__inner`, `__content`, `__media`, `__image`) and token `$ucl-scrim` (also published as `--ucl-scrim`, in `main.css` and `main-libapps.css`). Layouts links to it. Conventions allow a content-driven custom property inline. | `scss/components/_section.scss`, `_variables.scss`, Components › Sections, Layouts, Conventions | `74e454d2`, `cbfa4aa1`, `4d5cf80c` |
 
 ## Issues to file
 
