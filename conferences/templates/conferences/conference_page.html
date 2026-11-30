@@ -20,7 +20,7 @@
       <h2 class="visually-hidden">Register</h2>
       <div class="d-grid gap-2">
         {% for button in main_registration %}
-          <a href="{{ button.link }}" class="btn btn-primary" data-ga-label="{{ button.button_text }}">{{ button.button_text }}</a>
+          <a href="{{ button.link }}" class="btn {% if forloop.first %}btn-primary{% else %}btn-default{% endif %}" data-ga-label="{{ button.button_text }}">{{ button.button_text }}</a>
         {% endfor %}
       </div>
     </section>
@@ -28,7 +28,6 @@
 
   {% if conference_logo %}
     <section>
-      <h2 class="visually-hidden">{{ conference_title }}</h2>
       {% picture conference_logo format-{avif,png} width-{300,600} sizes="300px" class="img-fluid" alt=conference_title %}
     </section>
   {% endif %}

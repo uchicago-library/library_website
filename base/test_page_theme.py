@@ -19,3 +19,7 @@ class PageThemeStyleTestCase(SimpleTestCase):
         for value in ["red", "#fff", "#651b1b; color: red", ""]:
             with self.subTest(value=value):
                 self.assertEqual(page_theme_style(accent=value), "")
+
+    def test_the_font_cannot_add_declarations_or_fetch_urls(self):
+        style = page_theme_style(font_family="serif; color: red; background: url(x)")
+        self.assertEqual(style, "--theme-display-font: serif color red background urlx")

@@ -16,7 +16,8 @@ class TestConferenceTemplates(TestCase):
             "conferences/conference_page.html",
             page_theme_style="--theme-accent: #3796b6",
             main_registration=[
-                {"link": "https://reg.example/", "button_text": "Register"}
+                {"link": "https://reg.example/", "button_text": "Register"},
+                {"link": "https://reg.example/2", "button_text": "Workshops"},
             ],
             sponsors=[{"link": "", "content": "The Library"}],
         )
@@ -24,6 +25,8 @@ class TestConferenceTemplates(TestCase):
         self.assertRegex(html, r'<body [^>]*class="[^"]*page-theme"')
         self.assertIn('class="btn btn-primary" data-ga-label="Register"', html)
         self.assertIn("<li>The Library</li>", html)
+        # One main action per view: only the first registration link.
+        self.assertIn('class="btn btn-default" data-ga-label="Workshops"', html)
 
     def test_sub_page_shares_the_conference_layout(self):
         html = self.render("conferences/conference_sub_page.html")
