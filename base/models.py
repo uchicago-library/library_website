@@ -3097,33 +3097,5 @@ class IntranetIndexPage(BasePage):
                 )
             )
 
-        def get_html(currentlevel):
-            if not currentlevel:
-                return ""
-            else:
-                return (
-                    "<ul class='index-list'>"
-                    + "".join(
-                        list(
-                            map(
-                                lambda n: "<li><a href='"
-                                + n["url"]
-                                + "'>"
-                                + n["title"]
-                                + "</a>"
-                                + get_html(n["children"])
-                                + "</li>",
-                                currentlevel,
-                            )
-                        )
-                    )
-                    + "</ul>"
-                )
-
-        pages_html = get_html(pages[0]["children"])
-
-        context["pages_html"] = pages_html
-
         context["pages"] = pages[0]["children"]
-        context["pages_html"] = pages_html
         return context

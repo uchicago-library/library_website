@@ -14,7 +14,7 @@
     <div class="row g-4">
       <main id="content" tabindex="-1" class="col-lg-8" data-ga-category="Main">
         {% block content %}
-          <h1><a href="{{ news_link }}" class="link-body-emphasis text-decoration-none" data-ga-label="News">News</a></h1>
+          <h1><a href="{{ news_link }}" data-ga-label="News">News</a></h1>
           {% if sticky_pages %}
             <ul class="list-unstyled mb-0" aria-label="Pinned stories" data-ga-subcategory="Pinned Stories">
               {% for story in sticky_pages %}

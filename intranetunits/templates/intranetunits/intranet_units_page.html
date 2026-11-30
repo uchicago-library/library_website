@@ -32,11 +32,13 @@
         {% for department_unit in department_unit_row %}
           <li class="col">
             <h3 class="h5 mb-1"><a href="{{ department_unit.url }}">{{ department_unit.title }}</a></h3>
-            <p class="small mb-2">
-              {% if department_unit.location %}{{ department_unit.location }}<br>{% endif %}
-              {% if department_unit.phone_number %}{{ department_unit.phone_number }}<br>{% endif %}
-              {% if department_unit.email %}<a href="mailto:{{ department_unit.email }}">{{ department_unit.email }}</a>{% endif %}
-            </p>
+            {% if department_unit.location or department_unit.phone_number or department_unit.email %}
+              <p class="small mb-2">
+                {% if department_unit.location %}{{ department_unit.location }}<br>{% endif %}
+                {% if department_unit.phone_number %}{{ department_unit.phone_number }}<br>{% endif %}
+                {% if department_unit.email %}<a href="mailto:{{ department_unit.email }}">{{ department_unit.email }}</a>{% endif %}
+              </p>
+            {% endif %}
             {% if department_unit.supervisors %}
               <p class="small fw-semibold mb-1">Supervisor{{ department_unit.supervisors|length|pluralize }}</p>
               <ul class="list-unstyled small">
