@@ -41,6 +41,38 @@ from staff.models import StaffPage
 from .marklogic import get_record_for_display, get_record_no_parsing
 from .utils import CBrowseURL, CitationInfo, DisplayBrowse, IIIFDisplay, LBrowseURL
 
+
+def contrast_on_white(hex_color):
+    """
+    The WCAG contrast ratio of a #rrggbb colour against white, or 0 when it
+    isn't one.
+    """
+    try:
+        rgb = [int(hex_color.lstrip("#")[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    except (AttributeError, ValueError):
+        return 0
+    linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
+    luminance = 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    return 1.05 / (luminance + 0.05)
+
+
+def exhibit_theme_style(exhibit):
+    """
+    The custom properties of a web exhibit's theme (Components › Exhibit
+    Themes), for the style attribute of <body>: its display font, its accent
+    colour, and the accent as the heading colour only when it reaches 4.5:1
+    on white. Empty when the exhibit sets neither.
+    """
+    properties = []
+    if exhibit.font_family:
+        properties.append(f"--exhibit-display-font: {exhibit.font_family}")
+    if exhibit.branding_color:
+        properties.append(f"--exhibit-accent: {exhibit.branding_color}")
+        if contrast_on_white(exhibit.branding_color) >= 4.5:
+            properties.append(f"--exhibit-heading-color: {exhibit.branding_color}")
+    return "; ".join(properties)
+
+
 DEFAULT_WEB_EXHIBIT_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif'
 
 DEFAULT_WEB_EXHIBIT_FONT_SIZE = 16.8
@@ -2355,9 +2387,12 @@ class ExhibitPage(PublicBasePage):
         context["has_exhibit_footer"] = not (not footer_img)
         context["is_web_exhibit"] = self.is_web_exhibit()
         context["related_collections"] = self.get_related_collections(request)
+        context["exhibit"] = self
+        context["exhibit_theme_style"] = exhibit_theme_style(self)
         context["exhibit_open_date"] = self.exhibit_open_date
         context["exhibit_close_date"] = self.exhibit_close_date
-        context["exhibit_close_date"] = self.exhibit_location
+        # This overwrote exhibit_close_date before #1115.
+        context["exhibit_location"] = self.exhibit_location
         context["unit_contact"] = self.unit_contact
         context["unit_title"] = unit_title
         context["unit_url"] = unit_url
@@ -2416,7 +2451,10 @@ class ExhibitChildPage(PublicBasePage):
         context["has_exhibit_footer"] = not (not footer_img)
         context["is_web_exhibit"] = True
         context["related_collections"] = exhibit.get_related_collections(request)
+        context["exhibit"] = exhibit
+        context["exhibit_theme_style"] = exhibit_theme_style(exhibit)
         context["exhibit_open_date"] = exhibit.exhibit_open_date
         context["exhibit_close_date"] = exhibit.exhibit_close_date
-        context["exhibit_close_date"] = exhibit.exhibit_location
+        # This overwrote exhibit_close_date before #1115.
+        context["exhibit_location"] = exhibit.exhibit_location
         return context

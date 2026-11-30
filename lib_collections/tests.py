@@ -1,6 +1,7 @@
 import os
 import time
 import unittest
+from types import SimpleNamespace
 
 import simplejson
 from django.contrib.auth.models import AnonymousUser
@@ -13,7 +14,12 @@ from wagtail.search.backends import get_search_backend
 from wagtailcache.cache import clear_cache
 
 from lib_collections.marklogic import get_record_for_display
-from lib_collections.models import CollectingAreaPage, CollectionPage, ExhibitPage
+from lib_collections.models import (
+    CollectingAreaPage,
+    CollectionPage,
+    ExhibitPage,
+    exhibit_theme_style,
+)
 from lib_collections.utils import CBrowseURL, DisplayBrowse, IIIFDisplay, Testing
 from lib_collections.views import collections
 from public.models import LocationPage, StaffPublicPage
@@ -1346,3 +1352,36 @@ class TestCollectingAreaTemplate(TestCase):
         self.assertIn('<a class="stretched-link" href="/ds9/"', html)
         # The faculty exchange showed nowhere before (a misspelled variable).
         self.assertIn("<br>Bridge", html)
+
+
+class TestExhibitTheme(SimpleTestCase):
+    """Web exhibit themes (Components › Exhibit Themes)."""
+
+    def theme(self, **fields):
+        exhibit = SimpleNamespace(**{"font_family": "", "branding_color": "", **fields})
+        return exhibit_theme_style(exhibit)
+
+    def test_dark_enough_colours_also_colour_headings(self):
+        style = self.theme(branding_color="#651b1b", font_family="'Squada One'")
+        self.assertIn("--exhibit-display-font: 'Squada One'", style)
+        self.assertIn("--exhibit-accent: #651b1b", style)
+        self.assertIn("--exhibit-heading-color: #651b1b", style)
+
+    def test_light_colours_stay_decorative(self):
+        style = self.theme(branding_color="#f2c84b")
+        self.assertIn("--exhibit-accent: #f2c84b", style)
+        self.assertNotIn("--exhibit-heading-color", style)
+
+    def test_no_theme_without_settings(self):
+        self.assertEqual(self.theme(), "")
+
+    def test_the_theme_reaches_body(self):
+        html = render_to_string(
+            "lib_collections/exhibit_page.html",
+            {
+                "self": {"title": "Soviet Imaginary"},
+                "exhibit_theme_style": "--exhibit-accent: #651b1b",
+            },
+        )
+        self.assertRegex(html, r'<body [^>]*class="[^"]*exhibit-theme"')
+        self.assertIn('style="--exhibit-accent: #651b1b"', html)

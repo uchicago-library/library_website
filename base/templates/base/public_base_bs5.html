@@ -79,7 +79,8 @@
     </script>
   </head>
 
-  <body id="p-{{ self.id }}" class="{{ page_type|slugify }}">
+  {# A page can add classes and custom properties to <body>: web exhibits set their theme (Components › Exhibit Themes). #}
+  <body id="p-{{ self.id }}" class="{{ page_type|slugify }}{% block body_class %}{% endblock %}"{% block body_style %}{% endblock %}>
     <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
     {% wagtailuserbar %}
 
