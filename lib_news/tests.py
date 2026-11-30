@@ -119,6 +119,20 @@ class test_lib_news_pages_and_categories(TestCase):
         cache.clear()
         clear_cache()
 
+    def test_story_has_one_h1_with_its_byline_on_the_new_base(self):
+        response = self.client.get(self.news_article.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "design_system/css/main.css")
+        self.assertContains(response, "<h1", count=1)
+        self.assertContains(response, "Posted on")
+
+    def test_index_shows_the_news_navigation_and_feed(self):
+        response = self.client.get(self.news_homepage.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'aria-label="News"')
+        self.assertContains(response, 'id="news-feed"')
+        self.assertContains(response, 'name="csrfmiddlewaretoken"')
+
     def test_get_alpha_cats_with_categories(self):
         cats = self.news_homepage.get_alpha_cats()
         self.assertEqual(cats[0], "Alpha Quadrant")
