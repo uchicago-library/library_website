@@ -1064,6 +1064,10 @@ class StaffPublicPage(PublicBasePage):
                 "profile_picture": s.profile_picture,
                 "staff_page": s,
                 "subjects": get_subjects_html(s.staff_subject_placements.all()),
+                # For the new base, which escapes the names (#1114).
+                "subject_names": [
+                    str(p.subject) for p in s.staff_subject_placements.all()
+                ],
                 "positiontitle": s.position_title,
                 "parent_units": parent_units,
             }

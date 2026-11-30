@@ -1,15 +1,11 @@
-{% extends "base/public_base.html" %}
-{% load compress static %}
-{% load compile_static %}
-{% load wagtailcore_tags %}
-
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "public/css/webforms.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
-
+{% extends "base/public_base_bs5.html" %}
+{% comment %}
+  A page whose content is raw HTML written by an editor, such as a web form.
+  The stored markup isn't touched by the redesign: its Bootstrap 3 classes
+  (and the webforms.scss styles the old base loaded for them) are #1121's
+  list, to edit before the release.
+{% endcomment %}
 
 {% block content %}
-    {{self.html}}
+  {{ self.html }}
 {% endblock %}

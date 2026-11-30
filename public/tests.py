@@ -1,4 +1,5 @@
 import warnings
+from unittest.mock import patch
 from urllib import parse
 
 import requests
@@ -18,7 +19,12 @@ from wagtailcache.cache import clear_cache
 
 from base.tests import add_generic_request_meta_fields, boiler_plate
 from library_website.settings import IDRESOLVE_URL
-from public.models import StandardPageSidebarReusableContent
+from public.models import (
+    FloorPlanPage,
+    PublicRawHTMLPage,
+    StaffPublicPage,
+    StandardPageSidebarReusableContent,
+)
 from public.utils import articles_search_url, doi_lookup, doi_lookup_base_url, mk_url
 from results.views import main_search_query, pages_to_exclude
 from reusable_content.models import ReusableContent
@@ -306,3 +312,90 @@ class TestSpacesBrowseTemplate(TestCase):
             html,
         )
         self.assertIn("No spaces match these filters.", html)
+
+
+class TestPublicPageTemplates(TestCase):
+    """Floor plan, raw HTML and staff public pages on the design system's base."""
+
+    @classmethod
+    def setUpTestData(cls):
+        boiler_plate(cls)
+        Image.objects.create(
+            title="Default Placeholder Photo", file=get_test_image_file()
+        )
+        cls.floor = FloorPlanPage(
+            title="Fourth floor",
+            page_maintainer=cls.staff,
+            editor=cls.staff,
+            content_specialist=cls.staff,
+            unit=cls.unit,
+            image=Image.objects.create(title="Plan", file=get_test_image_file()),
+        )
+        cls.page.add_child(instance=cls.floor)
+        cls.raw = PublicRawHTMLPage(
+            title="Suggest a purchase",
+            page_maintainer=cls.staff,
+            editor=cls.staff,
+            content_specialist=cls.staff,
+            unit=cls.unit,
+            html=[
+                {
+                    "type": "html",
+                    "value": "<form class='webforms'><p>Raw form</p></form>",
+                }
+            ],
+        )
+        cls.page.add_child(instance=cls.raw)
+        cls.profile = StaffPublicPage(
+            title=cls.staff.title,
+            cnetid=cls.staff.cnetid,
+            page_maintainer=cls.staff,
+            editor=cls.staff,
+            content_specialist=cls.staff,
+            unit=cls.unit,
+        )
+        cls.page.add_child(instance=cls.profile)
+
+    def render(self, page):
+        request = HttpRequest()
+        add_generic_request_meta_fields(request)
+        request.path = page.url
+        request.user = AnonymousUser()
+        # Staff profiles read the site's default unit, missing in test data.
+        with patch("public.models.get_default_unit", return_value=self.unit):
+            return page.serve(request).rendered_content
+
+    def test_each_renders_on_the_new_base(self):
+        for page in [self.floor, self.raw]:
+            with self.subTest(page=page.title):
+                html = self.render(page)
+                self.assertIn("design_system/css/main.css", html)
+                self.assertNotIn("base/css/bootstrap.min.css", html)
+
+    def test_the_floor_plan_opens_in_the_lightbox(self):
+        html = self.render(self.floor)
+        self.assertIn('data-ucl-lightbox="Fourth floor"', html)
+        self.assertIn('alt="Floor plan: Fourth floor"', html)
+
+    @patch("staff.templatetags.staff_tags.LocationPage")
+    def test_the_staff_profile_lists_subjects_escaped(self, _buildings):
+        # The phone number tag looks up the library buildings by name.
+        html = render_to_string(
+            "public/staff_public_page.html",
+            {
+                "self": self.profile,
+                "page": self.profile,
+                "positiontitle": "Captain",
+                "subject_names": ["Rock & Roll"],
+                "email": "picard@example.edu",
+                "staff_page": self.staff,
+            },
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertIn("Rock &amp; Roll</a>", html)
+        self.assertIn("subject=Rock%20%26%20Roll", html)
+
+    def test_the_raw_html_is_output_as_stored(self):
+        self.assertIn(
+            "<form class='webforms'><p>Raw form</p></form>", self.render(self.raw)
+        )
