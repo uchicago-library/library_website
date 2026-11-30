@@ -589,8 +589,8 @@
       }
 
       const target = event.target.closest('a, button, input');
-      if (target.hasAttribute('data-lightbox') || target.getAttribute('data-toggle') === "lightbox" || target.classList.contains('holdingslink')) {
-        // Don't interfere with lightbox, ekkolightbox, or with SFX FindIt holdings links.
+      if (target.hasAttribute('data-lightbox') || target.hasAttribute('data-ucl-lightbox') || target.getAttribute('data-toggle') === "lightbox" || target.classList.contains('holdingslink')) {
+        // Don't interfere with lightbox, the design system lightbox, ekkolightbox, or with SFX FindIt holdings links.
         return;
       }
 

@@ -210,6 +210,11 @@ $(document).ready(function () {
      * Lightbox
      */
   $(document).delegate('*[data-toggle="lightbox"]', 'click', function (event) {
+    // The Bootstrap 5 base doesn't load ekko-lightbox; there the link
+    // opens the image itself.
+    if (!$.fn.ekkoLightbox) {
+      return;
+    }
     event.preventDefault();
     $(this).ekkoLightbox({
       onShown: function () {
