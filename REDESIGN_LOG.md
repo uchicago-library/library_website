@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1114: floor_plan_page.html, public_raw_html_page.html, staff_public_page.html, home/home_page.html to the new base. Location and spaces done (cb7e5c45).
+**Resume here:** #1115 (lib_collections, about 14 templates) to the new base, one template per step; check git log for which are done. #1114's subagent review is running: apply its findings when it reports (commit under 1114).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -10,7 +10,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | --- | --- | --- | --- |
 | #1113 Shared partials and block templates | done | Every partial and block template is on Bootstrap 5. button, image_link and columns_block are replaced by #1123's blocks (D6, D8, D9). Reviewed by a subagent; its fixes are in `0bfd0c1b`. Open: the duplicate id when the same media item appears twice on a page (pre-existing, minor). The session title in the agenda block stays a styled paragraph, not a heading (Notion row). | `34ce42b7`..`0bfd0c1b` (with the PR 1 base-branch commits before `3da1a8da`) |
 | #1123 New blocks (section, button group, columns) | done | Section (standard pages), button group, columns with text and buttons, and link cards (the audit's second block), each on a design system component, with data migrations for button, columns and image_link. Checked in the admin (previews, collapsed labels, the three-button limit, validation messages). Reviewed by a subagent and the UX review; fixes in `40fca111`, `d3d9a807` and `3ad1b4b2`. Open: none in code. Production data checks are under Needs a human. | `8dd63c85`..`3ad1b4b2` |
-| #1114 Home and standard pages (+ carousel, banner) | not started | | |
+| #1114 Home and standard pages (+ carousel, banner) | partial (review running) | Every template in `home` and `public` extends the new base: location, spaces browse, floor plan, raw HTML, staff profile and the home stub (standard pages were already there). The carousel is retired and the banner is a section page header. The JS (#1118) and icon (#1119) work for these templates is done: no jQuery plugins, Font Awesome 6 features. A subagent review is running. | `e601c993`..`97aa895c` |
 | #1115 Collections and exhibits | not started | | |
 | #1116 News, events and conferences | not started | | |
 | #1117 Directories, results and the remaining public pages | not started | | |
@@ -72,6 +72,12 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 - **D14. The section block is offered on standard pages only.** #1123 ties the new blocks to the standard page types. `StandardBodyFields(DefaultBodyFields)` adds `section`, so only `public.StandardPage` (which includes the home page) gets it, through one migration. The button group, link cards and columns stay in `DefaultBodyFields`, because they replace blocks every body field already has.
 - **D15. Migrated links never block an editor from saving.** The new button and link card ask for somewhere to go. The old button and image link blocks had three optional link fields, and the old templates used the first one set. "Exactly one link" would refuse to save a page whose migrated button had both a page and a URL, even if the editor never touched it. So the rule is at least one, and the template keeps using the first of page, URL, document, as before. The same reasoning removed the card title's length cap (titles migrated from alt text can be long), lets a column's text be empty, and lets a columns block have one column.
 - **D16. The UX review.** I applied two of its findings. The landing-page patterns (Section, Link cards, Columns) get their own "Landing page" group in the block picker, instead of sitting among Code, HTML and Markdown. Consecutive full-width sections keep a section break (spacing level 5) between them. I kept two things the review raised. The section shows its theme option even for the image layout, where it does nothing: Wagtail 7.0 has no conditional fields, and one combined seven-item select would be harder to scan than two short ones. Cards in a set stay the same height even when some have no image.
+- **D17. Raw HTML pages move to the new base without their form styles.** `public_raw_html_page.html` loaded `public/css/webforms.scss` through django-compressor (libsass), which the new base doesn't load, and the stored HTML on those pages uses Bootstrap 3 form markup (`.form-group`, `.btn-submit`). I considered three options:
+    - keeping that template on the old base, which would block #1128;
+    - porting `webforms.scss` into the design system, which would mean documenting classes for markup we don't want;
+    - moving the template and handing the stored markup to #1121.
+
+    I chose the third, as the run's rules say: don't rewrite stored HTML, list it. The four raw HTML pages (3956, 4084, 4127, 4568 in dev) need checking and hand-editing before release. 4084 is the hours page, which also runs LibCal's jQuery hours plugins from its stored HTML; the new base still loads jQuery for them.
 
 ## Design system changes
 
@@ -156,6 +162,9 @@ New body blocks for more engaging landing pages, and the editor experience aroun
 Done when the blocks are in the design system's Content Blocks demo and on the template test pages, with tests for each data migration.
 
 ## Needs a human
+
+- **Raw HTML pages (#1121).** Check pages 3956 (`/law/about/advisoryboard/dllboardapp/`), 4084 (`/libraries/libraries-hours/`), 4127 (`/scrc/visiting/contact/`) and 4568 (`/borrow/requesting/suggest-purchase/`) on staging. Their stored forms lost the old `webforms.scss` styling (D17). The dev fixture holds no content for them.
+- **Staff integration tests need the directory service.** `staff.test_integration` and one `staff.test_unit` test fail in this environment (the university directory isn't reachable, and no credentials are set). They fail the same way without the redesign changes.
 
 - **Stored content the new block rules flag, on production.** Run these counts on a copy of production before the release:
     - buttons or image links with no link at all (they now need one, and editors will be asked);
