@@ -1,0 +1,12 @@
+{% comment %}
+  A Loop form field's help text and errors. Django points the widget's
+  aria-describedby at the help text's id ({auto_id}_helptext).
+
+  Context: field (a bound field).
+{% endcomment %}
+{% if field.help_text %}
+  <div class="form-text" id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>
+{% endif %}
+{% for error in field.errors %}
+  <div class="text-danger small mt-1">{{ error }}</div>
+{% endfor %}

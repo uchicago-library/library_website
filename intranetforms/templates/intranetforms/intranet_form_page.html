@@ -1,18 +1,52 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A Loop form (Wagtail's form builder): the intro and the form, each field
+  with its label, help text and errors. The page model's get_form puts the
+  Bootstrap 5 classes on the widgets; groups of radio buttons or checkboxes
+  sit in a fieldset.
+
+  Context: page, form.
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-    <article>
-        <div class="col-md-12 col-sm-12">
-            <h1>{{ page.title }}</h1>
-            {{ page.intro|richtext }}
-            <form action="{% pageurl page %}" method="POST">
-                {% csrf_token %}
-                {{ form.as_p }}
-                <input type="submit">
-            </form>
-        </div><!--/col-->
-    </article>
+  <h1>{{ page.title }}</h1>
+  {{ page.intro|richtext }}
+  <form action="{% pageurl page %}" method="POST">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+      <div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>
+    {% endif %}
+    {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+    {% for field in form.visible_fields %}
+      {% if field.widget_type == "checkbox" %}
+        <div class="form-check mb-3">
+          {{ field }}
+          <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <abbr title="required">*</abbr>{% endif %}</label>
+          {% include "intranetforms/field_messages.html" with field=field only %}
+        </div>
+      {% elif field.widget_type == "radioselect" or field.widget_type == "checkboxselectmultiple" %}
+        <fieldset class="mb-3">
+          <legend class="form-label fs-6">{{ field.label }}{% if field.field.required %} <abbr title="required">*</abbr>{% endif %}</legend>
+          {# Each option as a .form-check, input then label: Django's own markup wraps the input in its label. #}
+          {% for option in field %}
+            <div class="form-check">
+              {{ option.tag }}
+              <label class="form-check-label" for="{{ option.id_for_label }}">{{ option.choice_label }}</label>
+            </div>
+          {% endfor %}
+          {% include "intranetforms/field_messages.html" with field=field only %}
+        </fieldset>
+      {% else %}
+        <div class="mb-3">
+          <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <abbr title="required">*</abbr>{% endif %}</label>
+          {{ field }}
+          {% include "intranetforms/field_messages.html" with field=field only %}
+        </div>
+      {% endif %}
+    {% endfor %}
+    <button type="submit" class="btn btn-primary">Submit</button>
+  </form>
 {% endblock %}

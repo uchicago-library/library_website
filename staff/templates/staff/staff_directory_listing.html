@@ -3,11 +3,12 @@
   One staff member in a directory list (the public directory and Loop's
   staff index): photo, name with pronouns, title and department, contact
   details, and subject specialties. Cached for a day per person; the key
-  changed with the redesign so no old markup is served.
+  changed with the redesign so no old markup is served (bump it when the
+  markup changes).
 
   Context: staff_page, default_image.
 {% endcomment %}
-{% cache 86400 staff_directory_listing_bs5 staff_page.cnetid %}
+{% cache 86400 staff_directory_listing_bs5_2 staff_page.cnetid %}
   <li class="d-flex gap-3 py-3 border-bottom">
     {% if staff_page.profile_picture %}
       {% picture staff_page.profile_picture format-{avif,jpeg} fill-{80x80,160x160} sizes="80px" class="rounded flex-shrink-0" alt="" loading="lazy" %}
@@ -18,8 +19,10 @@
       <div class="col-md-5">
         <h3 class="fs-6 fw-semibold mb-1">{% staff_public_page_link staff_page %}{% if staff_page.pronouns %} <span class="fw-normal text-muted">({{ staff_page.pronouns }})</span>{% endif %}</h3>
         <p class="small mb-0">
-          {{ staff_page.position_title }}<br>
-          <a href=".?view=staff&amp;department={{ staff_page.staff_page_units.first.library_unit.get_full_name|urlencode }}">{{ staff_page.staff_page_units.first.library_unit.title }}</a>
+          {{ staff_page.position_title }}
+          {% with unit=staff_page.staff_page_units.first.library_unit %}
+            {% if unit %}<br><a href=".?view=staff&amp;department={{ unit.get_full_name|urlencode }}">{{ unit.title }}</a>{% endif %}
+          {% endwith %}
         </p>
       </div>
       <div class="col-md-4 small">

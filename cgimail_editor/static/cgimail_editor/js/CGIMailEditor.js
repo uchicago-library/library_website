@@ -83,14 +83,16 @@ function ModeToggle({ mode, onChange }) {
       <div className="btn-group" role="group" aria-label="Mode selection">
         <button
           type="button"
-          className={`btn ${mode === 'create' ? 'btn-primary' : 'btn-default'}`}
+          className={`btn btn-default${mode === 'create' ? ' active' : ''}`}
+          aria-pressed={mode === 'create'}
           onClick={() => onChange('create')}
         >
           Create New
         </button>
         <button
           type="button"
-          className={`btn ${mode === 'edit' ? 'btn-primary' : 'btn-default'}`}
+          className={`btn btn-default${mode === 'edit' ? ' active' : ''}`}
+          aria-pressed={mode === 'edit'}
           onClick={() => onChange('edit')}
         >
           Edit Existing
@@ -310,8 +312,8 @@ function LoadingPlaceholder({ type }) {
   return (
     <div className={`loading-placeholder ${type}-placeholder`}>
       <div className="preload">
-        <i className="fa fa-spinner fa-pulse fa-3x fa-fw" />
-        <span>Generating...</span>
+        <span className="spinner-border text-secondary" aria-hidden="true" />
+        <span role="status">Generating…</span>
       </div>
     </div>
   )

@@ -1,3 +1,10 @@
+{% comment %}
+  A staff member's subject specialties as list items, each linked to the
+  subject's collections. The padding keeps each link a 24px target
+  (WCAG 2.2, 2.5.8) in a small-text list.
+
+  Context: subjects (names).
+{% endcomment %}
 {% for subject in subjects %}
-  <li><a href="/collex/?view=subjects&amp;subject={{ subject|urlencode }}">{{ subject }}</a></li>
+  <li><a href="/collex/?view=subjects&amp;subject={{ subject|urlencode }}" class="d-inline-block py-1">{{ subject }}</a></li>
 {% endfor %}
