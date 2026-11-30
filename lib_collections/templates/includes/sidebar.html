@@ -1,131 +1,106 @@
+{% comment %}
+  The right sidebar of collection, browse and object pages, on the design
+  system: each widget is a section with an h2 (Layouts).
+
+  Context: sidebar_browse_types, external_links, access_location,
+  physical_object, callno, staff_* (the subject specialist), unit_* (the
+  contact unit), related_collections, related_exhibits,
+  collections_by_subject, collections_by_format.
+{% endcomment %}
 {% if sidebar_browse_types %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <h2>Browse Collection:</h2>
-        <ul class="no-indent">
-            {% for browse_type, link in sidebar_browse_types.items %}
-                <li><a href="{{ link }}">{{ browse_type }}</a></li>
-            {% endfor %}
-        </ul>
-    </div>
+  <section data-ga-subcategory="Browse Collection">
+    <h2 class="h5">Browse the collection</h2>
+    <ul class="list-unstyled mb-0">
+      {% for browse_type, link in sidebar_browse_types.items %}
+        <li><a href="{{ link }}">{{ browse_type }}</a></li>
+      {% endfor %}
+    </ul>
+  </section>
 {% endif %}
 
-
-<!-- FOR OBJECT PAGE ONLY dev-note: Luna and BTAA link section -->
 {% if external_links %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <h3>Other Ways to View</h3>
-        <ul class="no-indent">
-            {% for item in external_links %}
-		<!-- @to-do: ADD for loop for item in EXTERNAL SERVICE ITEM -->
-                <li><a href="{{ item.link }}">{{ item.service }}</a>
-                    <span class="source-description">{{ item.caption }}</span></li>
-            {% endfor %}
-        </ul>
-    </div>
+  <section data-ga-subcategory="Other Ways to View">
+    <h2 class="h5">Other ways to view</h2>
+    <ul class="list-unstyled mb-0">
+      {% for item in external_links %}
+        <li class="mb-2"><a href="{{ item.link }}">{{ item.service }}</a>{% if item.caption %}<br><span class="small text-muted">{{ item.caption }}</span>{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </section>
 {% endif %}
-
 
 {% if access_location %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <h3>Access Location</h3>
-        <p><a href="{{ access_location.url }}">{{ access_location.title }}</a></p>
-        {% if physical_object and callno %}
-            Call Number:<br/>{{ callno }}<br/>
-            <a href="{{ physical_object }}">UChicago Catalog Record</a>
-        {% endif %}
-    </div>
+  <section data-ga-subcategory="Access Location">
+    <h2 class="h5">Access location</h2>
+    <p class="mb-1"><a href="{{ access_location.url }}">{{ access_location.title }}</a></p>
+    {% if physical_object and callno %}
+      <p class="mb-0">Call number: {{ callno }}<br><a href="{{ physical_object }}">Catalog record</a></p>
+    {% endif %}
+  </section>
 {% endif %}
 
 {% if staff_title %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <h3>Subject Specialist</h3>
-        <p>
-            {% if staff_url %}
-                <a href="{{ staff_url }}">{{ staff_title }}</a>
-            {% else %}
-                {{ staff_title }}
-            {% endif %}
-            <br/><em>{{ staff_position_title }}</em><br/>
-            <a href="mailto:{{ staff_email }}">{{ staff_email }}</a><br/>
-            {{ staff_phone_number }}<br/>
-            {{ staff_faculty_exchange }}
-        </p>
-    </div>
+  <section data-ga-subcategory="Subject Specialist">
+    <h2 class="h5">Subject specialist</h2>
+    <p class="mb-0">
+      {% if staff_url %}<a href="{{ staff_url }}">{{ staff_title }}</a>{% else %}{{ staff_title }}{% endif %}<br>
+      {% if staff_position_title %}<em>{{ staff_position_title }}</em><br>{% endif %}
+      {% if staff_email %}<a href="mailto:{{ staff_email }}">{{ staff_email }}</a><br>{% endif %}
+      {% if staff_phone_number %}{{ staff_phone_number }}<br>{% endif %}
+      {{ staff_faculty_exchange }}
+    </p>
+  </section>
 {% endif %}
 
-{% if unit_contact and unit_url and unit_title %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <p>
-            {% if unit_url and unit_title%}
-                <h3>Contact</h3>
-                <a href="unit_url">unit_title</a><br/>
-            {% else %}
-                {{ unit_title }}<br/>
-            {% endif %}
-            {% if unit_email %}
-                <a href="mailto:{{ unit_email }}">
-                    {% if unit_email_label %}{{ unit_email_label }}{% else %}{{ unit_email }}{% endif %}
-                </a><br/>
-            {% endif %}
-            {% if unit_phone_number %}
-                {% if unit_phone_label %}{{ unit_phone_label }}:{% endif %}
-                {{ unit_phone_number }}<br/>
-            {% endif %}
-            {% if unit_fax_number %}
-                Fax: {{ unit_fax_number }}<br/>
-            {% endif %}
-            {% if unit_link_external %}
-                <a href="{{ unit_link_external }}">{% if unit_link_text %}unit_link_text{% else %}{{ unit_link_external }}{% endif %}</a><br/>
-            {% endif %}
-            {% if unit_link_page %}
-                <a href="{{ unit_link_page}} ">{% if unit_link_text %}{{ unit_link_text }}{% else %}{{ unit_link_page }}{% endif %}</a><br/>
-            {% endif %}
-            {% if unit_link_document %}
-                <a href="{{ unit_link_document }}">{% if unit_link_text %}{{ unit_link_text }}{% else %}{{ unit_link_document }}{% endif %}</a><br/>
-            {% endif %}
-        </p>
-    </div>
+{% if unit_contact and unit_title %}
+  <section data-ga-subcategory="Contact">
+    <h2 class="h5">Contact</h2>
+    <p class="mb-0">
+      {% if unit_url %}<a href="{{ unit_url }}">{{ unit_title }}</a>{% else %}{{ unit_title }}{% endif %}<br>
+      {% if unit_email %}<a href="mailto:{{ unit_email }}">{% firstof unit_email_label unit_email %}</a><br>{% endif %}
+      {% if unit_phone_number %}{% if unit_phone_label %}{{ unit_phone_label }}: {% endif %}{{ unit_phone_number }}<br>{% endif %}
+      {% if unit_fax_number %}Fax: {{ unit_fax_number }}<br>{% endif %}
+      {% if unit_link_external %}<a href="{{ unit_link_external }}">{% firstof unit_link_text unit_link_external %}</a><br>{% endif %}
+      {% if unit_link_page %}<a href="{{ unit_link_page }}">{% firstof unit_link_text unit_link_page %}</a><br>{% endif %}
+      {% if unit_link_document %}<a href="{{ unit_link_document }}">{% firstof unit_link_text unit_link_document %}</a>{% endif %}
+    </p>
+  </section>
 {% endif %}
 
-
-<!-- dev-note: Do we want this info to be inherited from the parent collection page? -->
 {% if related_collections or related_exhibits or collections_by_subject or collections_by_format %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <h3>Explore Related Content</h3>
-        {% if related_collections %}
-            <h4>Related Collections</h4>
-            <ul>
-                {% for c in related_collections %}
-                    <li><a href="{{ c.related_collection.url }}">{{ c.related_collection.title }}</a></li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-
-        {% if related_exhibits %}
-            <h4>Related Exhibits</h4>
-            <ul>
-                {% for e in related_exhibits %}
-                    <li><a href="{{ e.parent.url }}">{{ e.parent.title }}</a></li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-
-        {% if collections_by_subject %}
-            <h4>Collections by Subject</h4>
-            <ul>
-                {% for s in collections_by_subject %}
-                    <li><a href="/collex/?view=collections&subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-
-        {% if collections_by_format %}
-            <h4>Collections by Format</h4>
-            <ul>
-                {% for f in collections_by_format %}
-                    <li><a href="/collex/?view=collections&format={{ f.format.text|urlencode }}">{{ f.format.text }}</a></li>
-                {% endfor %}
-            </ul>
-        {% endif %}
-    </div>
+  <section data-ga-subcategory="Explore Related Content">
+    <h2 class="h5">Explore related content</h2>
+    {% if related_collections %}
+      <h3 class="h6 mt-3">Related collections</h3>
+      <ul class="list-unstyled">
+        {% for c in related_collections %}
+          <li><a href="{{ c.related_collection.url }}">{{ c.related_collection.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if related_exhibits %}
+      <h3 class="h6 mt-3">Related exhibits</h3>
+      <ul class="list-unstyled">
+        {% for e in related_exhibits %}
+          <li><a href="{{ e.parent.url }}">{{ e.parent.title }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if collections_by_subject %}
+      <h3 class="h6 mt-3">Collections by subject</h3>
+      <ul class="list-unstyled">
+        {% for s in collections_by_subject %}
+          <li><a href="/collex/?view=collections&amp;subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+    {% if collections_by_format %}
+      <h3 class="h6 mt-3">Collections by format</h3>
+      <ul class="list-unstyled mb-0">
+        {% for f in collections_by_format %}
+          <li><a href="/collex/?view=collections&amp;format={{ f.format.text|urlencode }}">{{ f.format.text }}</a></li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  </section>
 {% endif %}

@@ -1,0 +1,12 @@
+{% comment %}
+  A collection object's creator, publisher, date and language, each only
+  when it has a value.
+
+  Context: object (title, creator, publisher, date, language).
+{% endcomment %}
+<dl class="row small mb-0">
+  {% if object.creator %}<dt class="col-4">Creator</dt><dd class="col-8 mb-1">{{ object.creator }}</dd>{% endif %}
+  {% if object.publisher %}<dt class="col-4">Publisher</dt><dd class="col-8 mb-1">{{ object.publisher }}</dd>{% endif %}
+  {% if object.date %}<dt class="col-4">Date</dt><dd class="col-8 mb-1">{{ object.date }}</dd>{% endif %}
+  {% if object.language %}<dt class="col-4">Language</dt><dd class="col-8 mb-1">{{ object.language }}</dd>{% endif %}
+</dl>
