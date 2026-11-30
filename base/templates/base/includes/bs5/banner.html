@@ -2,11 +2,12 @@
 {% comment %}
   The page's banner, as the section component's page header variant
   (Components › Sections): the nearest ancestor's banner image under the
-  scrim, with its title linking to that section. Exhibits add their dates
-  and location. The page's own h1 follows in the content.
+  scrim, with its title linking to that section. On the banner's own page
+  the title isn't a link, and the base hides the page's h1 visually, since
+  the banner shows the page's name; elsewhere the page's h1 follows.
 
-  Context: image, feature, title, subtitle, url, exhibit_open_date,
-  exhibit_close_date, exhibit_location.
+  Context: image, feature, title, subtitle, url, current_url (the request
+  path), exhibit_open_date, exhibit_close_date, exhibit_location.
 {% endcomment %}
 <div class="section section--image section--bleed section--header" data-ga-category="Banner">
   {% picture image format-{avif,jpeg} width-{960,1440,1920} sizes="100vw" alt="" class="section__image" style=image|section_focus %}
@@ -17,7 +18,11 @@
           {% picture feature format-{avif,png} fill-{128x128,256x256} sizes="128px" alt="" class="section__feature d-none d-md-block" %}
         {% endif %}
         <div class="section__content">
-          <p class="h2 mb-0"><a href="{{ url }}" data-ga-label="{{ title }}">{{ title }}</a></p>
+          {% if url == current_url %}
+            <p class="h2 mb-0">{{ title }}</p>
+          {% else %}
+            <p class="h2 mb-0"><a href="{{ url }}" data-ga-label="{{ title }}">{{ title }}</a></p>
+          {% endif %}
           {% if subtitle %}
             <p class="lead mb-0 mt-2">{{ subtitle }}</p>
           {% endif %}

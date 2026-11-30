@@ -284,6 +284,19 @@ class TestLocationPageTemplate(TestCase):
         self.assertIn("feature=is_quiet_zone", html)
         self.assertIn('href="https://rooms.example/"', html)
 
+    def test_page_alerts_show_as_a_warning(self):
+        self.building.page_alerts = [
+            {"type": "paragraph", "value": "<p>Closed for repairs.</p>"}
+        ]
+        html = self.building.serve(self.request()).rendered_content
+        self.assertIn('<div class="alert alert-warning">', html)
+        self.assertIn("Closed for repairs.", html)
+
+    def test_no_sidebar_without_features_reservations_or_floor_plans(self):
+        self.building.is_quiet_zone = False
+        self.building.reservation_url = ""
+        self.assertFalse(self.building.has_right_sidebar)
+
     def test_feature_list_holds_only_the_spaces_features(self):
         self.assertEqual(
             [f["field"] for f in self.building.feature_list], ["is_quiet_zone"]
@@ -398,4 +411,43 @@ class TestPublicPageTemplates(TestCase):
     def test_the_raw_html_is_output_as_stored(self):
         self.assertIn(
             "<form class='webforms'><p>Raw form</p></form>", self.render(self.raw)
+        )
+
+
+class TestSpacesBrowseView(TestCase):
+    """public.views.spaces, through the view, on the design system's base."""
+
+    @classmethod
+    def setUpTestData(cls):
+        boiler_plate(cls)
+        Image.objects.create(
+            title="Default Placeholder Photo", file=get_test_image_file()
+        )
+        cls.building.is_study_space = True
+        cls.building.is_quiet_zone = True
+        cls.building.save_revision().publish()
+
+    def get(self, query):
+        clear_cache()
+        with (
+            patch("public.views.PUBLIC_HOMEPAGE", self.page.id),
+            patch("public.views.get_chat_status", return_value=False),
+            patch("public.views.get_chat_status_css", return_value=""),
+        ):
+            return self.client.get("/spaces/" + query, HTTP_HOST="wwwdev")
+
+    def test_lists_matching_spaces_with_their_features(self):
+        response = self.get("?space_type=is_study_space")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "All study spaces")
+        self.assertContains(response, self.building.title)
+        self.assertContains(response, "fa-solid fa-bell-slash")
+        self.assertContains(response, 'aria-current="page"')
+
+    def test_a_feature_filter_with_no_match_offers_to_clear_it(self):
+        response = self.get("?space_type=is_study_space&feature=is_no_food_allowed")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "No spaces match these filters.")
+        self.assertContains(
+            response, '<span class="visually-hidden">Feature: </span>No Food'
         )

@@ -35,6 +35,7 @@ FEATURES_LIST = [
     ("has_soft_seating", "Comfy Seating", "fa-solid fa-couch"),
     ("has_board", "White Board", "fa-solid fa-chalkboard"),
     ("is_reservable", "Reservable", "fa-solid fa-calendar-plus"),
+    ("is_no_food_allowed", "No Food", "fa-solid fa-ban"),
     ("has_lockers", "Lockers", "fa-solid fa-lock"),
     ("has_day_lockers", "Day Lockers", "fa-solid fa-lock-open"),
     ("has_all_gender_restrooms", "All-Gender Restrooms", "fa-solid fa-restroom"),

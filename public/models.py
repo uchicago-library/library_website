@@ -826,7 +826,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         return (
             self.base_has_right_sidebar()
             or self.has_any_features()
-            or self.has_floorplans
+            or self.has_floorplans()
         )
 
     def has_floorplans(self):

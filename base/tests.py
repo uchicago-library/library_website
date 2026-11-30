@@ -1318,6 +1318,16 @@ class TestDesignSystemBase(TestCase):
         # The child's own title stays its visible h1.
         self.assertInHTML("<h1>Ten Forward</h1>", html)
 
+    def test_on_its_own_page_the_banner_title_is_not_a_link(self):
+        from base.test_blocks import make_image
+
+        self.child.banner_image = make_image("Reading room")
+        self.child.banner_title = "Ten Forward"
+        html = self.child.serve(self.request(self.child.url)).rendered_content
+        header = html[html.index("section--header") : html.index("</main>")]
+        self.assertIn('<p class="h2 mb-0">Ten Forward</p>', header)
+        self.assertIn('<h1 class="visually-hidden">Ten Forward</h1>', html)
+
     def test_carousel_items_are_no_longer_shown(self):
         StandardPageCarouselItem.objects.create(
             page=self.child, image_title="Red Press", link_external="https://a.example/"

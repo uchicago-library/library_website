@@ -91,7 +91,7 @@
 
     {% block banner %}
       {% if has_banner %}
-        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature title=banner_title subtitle=banner_subtitle url=banner_url exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location only %}
+        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature title=banner_title subtitle=banner_subtitle url=banner_url exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location current_url=request.path only %}
       {% endif %}
     {% endblock %}
 

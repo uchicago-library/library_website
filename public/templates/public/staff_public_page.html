@@ -7,9 +7,11 @@
 {% endcomment %}
 
 {% block under_h1 %}
-  <p class="lead mb-4">
-    {{ positiontitle }}{% if staff_page.pronouns %}<span class="text-muted"> ({{ staff_page.pronouns }})</span>{% endif %}
-  </p>
+  {% if positiontitle or staff_page.pronouns %}
+    <p class="lead mb-4">
+      {{ positiontitle }}{% if staff_page.pronouns %}<span class="text-muted"> ({{ staff_page.pronouns }})</span>{% endif %}
+    </p>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
