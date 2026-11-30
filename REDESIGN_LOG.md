@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1123, step f: design system link cards (Components › Cards: a .row-cols grid of .card with image or icon, title link with .stretched-link), then the link_cards block (one to six cards) and the data migration grouping consecutive image_link blocks into one link_cards block (D8). Steps a–e done (columns a7dbd1d5).
+**Resume here:** #1114 (home and standard pages): start with the carousel (remove carousel_items from the StandardPage editor, stop rendering it, keep the model; list pages with carousel items in the log with a suggested replacement) and the banner (D10: render the banner_* fields through the section component's page-header variant, keeping get_banner() inheritance). Then the standard page templates in public/ and base still on public_base.html. #1113 and #1123 are done.
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -9,7 +9,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | Sub-issue | State | What's left | Commits |
 | --- | --- | --- | --- |
 | #1113 Shared partials and block templates | done | Every partial and block template is on Bootstrap 5. button, image_link and columns_block are replaced by #1123's blocks (D6, D8, D9). Reviewed by a subagent; its fixes are in `0bfd0c1b`. Open: the duplicate id when the same media item appears twice on a page (pre-existing, minor). The session title in the agenda block stays a styled paragraph, not a heading (Notion row). | `34ce42b7`..`0bfd0c1b` (with the PR 1 base-branch commits before `3da1a8da`) |
-| #1123 New blocks (section, button group, columns) | not started | | |
+| #1123 New blocks (section, button group, columns) | done | Section (standard pages), button group, columns with text and buttons, and link cards (the audit's second block), each on a design system component, with data migrations for button, columns and image_link. Checked in the admin (previews, collapsed labels, the three-button limit, validation messages). Reviewed by a subagent and the UX review; fixes in `40fca111`, `d3d9a807` and `3ad1b4b2`. Open: none in code. Production data checks are under Needs a human. | `8dd63c85`..`3ad1b4b2` |
 | #1114 Home and standard pages (+ carousel, banner) | not started | | |
 | #1115 Collections and exhibits | not started | | |
 | #1116 News, events and conferences | not started | | |
@@ -65,6 +65,8 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
     - **Heading level.** Always an h2, with no option. A section is one of the page's main parts, and an option would invite skipped levels.
     - **Full bleed with sidebars.** A section bleeds only on a page with no left or right sidebar (`body:has(.section--bleed)` clips the 100vw scrollbar overflow). Beside a sidebar it's a rounded panel at the column's width, and the split layout stacks there too: halves of that column would be about 270px. I rejected splitting the body around the section: the sidebars would end mid-page, and the template would need to know the stream's structure. The rule is in the design system.
 - **D14. The section block is offered on standard pages only.** #1123 ties the new blocks to the standard page types. `StandardBodyFields(DefaultBodyFields)` adds `section`, so only `public.StandardPage` (which includes the home page) gets it, through one migration. The button group, link cards and columns stay in `DefaultBodyFields`, because they replace blocks every body field already has.
+- **D15. Migrated links never block an editor from saving.** The new button and link card ask for somewhere to go. The old button and image link blocks had three optional link fields, and the old templates used the first one set. "Exactly one link" would refuse to save a page whose migrated button had both a page and a URL, even if the editor never touched it. So the rule is at least one, and the template keeps using the first of page, URL, document, as before. The same reasoning removed the card title's length cap (titles migrated from alt text can be long), lets a column's text be empty, and lets a columns block have one column.
+- **D16. The UX review.** I applied two of its findings. The landing-page patterns (Section, Link cards, Columns) get their own "Landing page" group in the block picker, instead of sitting among Code, HTML and Markdown. Consecutive full-width sections keep a section break (spacing level 5) between them. I kept two things the review raised. The section shows its theme option even for the image layout, where it does nothing: Wagtail 7.0 has no conditional fields, and one combined seven-item select would be harder to scan than two short ones. Cards in a set stay the same height even when some have no image.
 
 ## Design system changes
 
@@ -79,6 +81,9 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | New: callouts in Grouping Content (`.bg-info-subtle`/`.bg-danger-subtle` with `.p-3.rounded`). | Guidelines › Grouping Content | `531249fd` |
 | Rules: caption titles; the lightbox footer link's wording. | Components › Images, `lightbox.js` | `209953fa` |
 | New rules: button groups (`.d-flex.flex-wrap.gap-2`, at most three, only the first the main action); `.btn-light` for the main action on dark surfaces; button labels. | Components › Buttons | `8dd63c85` |
+| Rule: columns inside the content (`.row-cols-*`, two across beside a sidebar, three only from `lg`). | Layouts › Columns inside the content | `9f828748`, `d3d9a807` |
+| Rule: link cards (`.stretched-link` titles, decorative images, a list, titles not headings). | Components › Cards | `8d642531` |
+| `.section--dark` joins the on-dark focus outline list; bleeding sections keep a section break between them. | `base/_global.scss`, `_section.scss` | `d3d9a807`, `40fca111` |
 | New component Sections (`.section`, `--light`, `--dark`, `--image`, `--split`, `--split-end`, `--bleed`, `__inner`, `__content`, `__media`, `__image`) and token `$ucl-scrim` (also published as `--ucl-scrim`, in `main.css` and `main-libapps.css`). Layouts links to it. Conventions allow a content-driven custom property inline. | `scss/components/_section.scss`, `_variables.scss`, Components › Sections, Layouts, Conventions | `74e454d2`, `cbfa4aa1`, `4d5cf80c` |
 
 ## Issues to file
@@ -110,7 +115,31 @@ Links to Wagtail documents in rich text give no hint that they open a PDF or a s
 
 `redesign-notes.md` listed two ideas for #1113 PR 1: a floating "In this section" button at the bottom left on small screens, and a second header layer for site sections. Under the working agreement, ideas are questions until someone says yes, so the run didn't build them. The section navigation is an offcanvas opened by an "In this section" button below `lg` (Layouts). Decide whether either is wanted. If so, design it in the design system first (Layouts), then build it.
 
+### #1123 body update (scope widened by the run)
+- **Labels:** feature
+- **Sub-issue of #1109:** yes (existing; paste as its new body)
+
+Part of #1109.
+
+New body blocks for more engaging landing pages, and the editor experience around them. Each new visual pattern goes into the design system first, as a component with its SCSS and documentation, and the block template is written against it.
+
+- **Section** (standard pages): a full-width band with a heading, rich text and a button group, in four layouts: a plain background in a named theme, text over an image, or the image beside the text on either side. Text over an image keeps AA contrast whatever the image (a scrim token), images use their focal point and responsive renditions, the heading is an h2, and the band spans the viewport only on pages with no sidebar.
+- **Button group:** one to three buttons, replacing the single button block through a data migration. Only the first can be the main action.
+- **Columns:** each column holds rich text and a button group, with a data migration for the stored columns.
+- **Link cards:** one to six cards, replacing the linked image block through a data migration that groups consecutive image links.
+- **For editors:** few options with defaults, named themes, help text, `label_format`, limits, and a preview and description in the block picker.
+- StreamField changes create migrations. See the migration rule in #1109. Editors can use the blocks once the release is live.
+
+Done when the blocks are in the design system's Content Blocks demo and on the template test pages, with tests for each data migration.
+
 ## Needs a human
+
+- **Stored content the new block rules flag, on production.** Run these counts on a copy of production before the release:
+    - buttons or image links with no link at all (they now need one, and editors will be asked);
+    - image links with neither link text nor alt text (their card title will be empty, and the card won't save until it's given one);
+    - columns blocks with more than four columns (the limit is four).
+
+    The dev fixture has none.
 
 - **Migration time on production.** Each redesign block migration rewrites every revision of 20 page fields (D11). Run them on a copy of production first, time them, and check `wagtailcore_revision` afterwards. On dev (fixture data) each set ran in seconds.
 
