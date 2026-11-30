@@ -58,12 +58,6 @@
         border: 1px solid #ccc;
         border-radius: 4px;
         font-size: 14px;
-
-        &:focus {
-          border-color: #800000;
-          outline: none;
-          box-shadow: 0 0 0 2px rgba(128, 0, 0, 0.1);
-        }
       }
 
       textarea.form-control {

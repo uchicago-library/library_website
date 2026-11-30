@@ -4,7 +4,8 @@
   A Loop news story: its date, title, author, thumbnail beside the text
   (Components › Images, .figure-end), and body.
 
-  Context: thumbnail.
+  The thumbnail is the page's own (self.thumbnail); its alt text is
+  required whenever there is one.
 {% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
@@ -13,10 +14,10 @@
   <p class="small text-muted mb-1">{{ self.story_date|date:"F j, Y" }}</p>
   <h1>{{ self.title }}</h1>
   {% news_author self %}
-  {% if thumbnail %}
+  {% if self.thumbnail %}
     <figure class="figure figure-end">
-      {% firstof self.alt_text thumbnail.title as thumbnail_alt %}
-      {% picture thumbnail format-{avif,jpeg} width-{320,640} sizes="(min-width: 768px) 320px, 100vw" class="figure-img img-fluid rounded" alt=thumbnail_alt %}
+      {% firstof self.alt_text self.thumbnail.title as thumbnail_alt %}
+      {% picture self.thumbnail format-{avif,jpeg} width-{320,640} sizes="(min-width: 768px) 320px, 100vw" class="figure-img img-fluid rounded" alt=thumbnail_alt %}
     </figure>
   {% endif %}
   {% for block in self.body %}

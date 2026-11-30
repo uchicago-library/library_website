@@ -15,6 +15,9 @@
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
+{# The view passes no page, so the base can't take the title from one. #}
+{% block title %}Library directory{% endblock %}
+
 {% block content %}
   <h1>Library directory</h1>
 

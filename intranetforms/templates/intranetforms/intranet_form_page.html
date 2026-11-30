@@ -1,5 +1,5 @@
 {% extends "base/intranet_base_bs5.html" %}
-{% load wagtailcore_tags %}
+{% load wagtailcore_tags intranetform_tags %}
 {% comment %}
   A Loop form (Wagtail's form builder): the intro and the form, each field
   with its label, help text and errors. The page model's get_form puts the
@@ -19,16 +19,20 @@
     {% if form.non_field_errors %}
       <div class="alert alert-danger" role="alert">{{ form.non_field_errors|join:" " }}</div>
     {% endif %}
+    {# Hidden fields have nowhere else to show their errors (form.as_p put them at the top). #}
+    {% for field in form.hidden_fields %}
+      {% if field.errors %}<div class="alert alert-danger" role="alert">{{ field.label }}: {{ field.errors|join:" " }}</div>{% endif %}
+    {% endfor %}
     {% for field in form.hidden_fields %}{{ field }}{% endfor %}
     {% for field in form.visible_fields %}
       {% if field.widget_type == "checkbox" %}
         <div class="form-check mb-3">
-          {{ field }}
+          {% field_widget field %}
           <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <abbr title="required">*</abbr>{% endif %}</label>
           {% include "intranetforms/field_messages.html" with field=field only %}
         </div>
       {% elif field.widget_type == "radioselect" or field.widget_type == "checkboxselectmultiple" %}
-        <fieldset class="mb-3">
+        <fieldset class="mb-3"{% if field|field_described_by %} aria-describedby="{{ field|field_described_by }}"{% endif %}>
           <legend class="form-label fs-6">{{ field.label }}{% if field.field.required %} <abbr title="required">*</abbr>{% endif %}</legend>
           {# Each option as a .form-check, input then label: Django's own markup wraps the input in its label. #}
           {% for option in field %}
@@ -42,7 +46,7 @@
       {% else %}
         <div class="mb-3">
           <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if field.field.required %} <abbr title="required">*</abbr>{% endif %}</label>
-          {{ field }}
+          {% field_widget field %}
           {% include "intranetforms/field_messages.html" with field=field only %}
         </div>
       {% endif %}

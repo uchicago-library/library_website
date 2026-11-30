@@ -18,7 +18,7 @@
   <form action="{% url 'search' %}" method="get" role="search" class="mb-3" data-ga-subcategory="Search">
     <label class="visually-hidden" for="loop-search-results">Search Loop</label>
     <div class="input-group">
-      <input type="search" name="query" id="loop-search-results" class="form-control" value="{{ search_query }}" placeholder="Search Loop" required>
+      <input type="search" name="query" id="loop-search-results" class="form-control" value="{{ search_query|default:"" }}" placeholder="Search Loop" required>
       <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
     </div>
   </form>
