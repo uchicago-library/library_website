@@ -16,28 +16,20 @@ function PagingRequestItem({ request }) {
   } = request
 
   return (
-    <div className="mylib-item">
+    <div className="list-group-item px-0">
       {status && (
-        <div className="mylib-item__status">
-          <span className="mylib-item__badge mylib-item__badge--info">
+        <div className="small mb-1">
+          <span className="badge text-bg-info">
             {formatRequestStatus(status)}
           </span>
         </div>
       )}
-      <div className="mylib-item__title">{title || 'Untitled'}</div>
-      {callNumber && (
-        <div className="mylib-item__call-number">{callNumber}</div>
-      )}
-      {locationName && (
-        <div className="mylib-item__location">From: {locationName}</div>
-      )}
-      {pickupLocation && (
-        <div className="mylib-item__pickup">Pickup: {pickupLocation}</div>
-      )}
+      <div className="fw-semibold">{title || 'Untitled'}</div>
+      {callNumber && <div className="small text-muted">{callNumber}</div>}
+      {locationName && <div className="small">From: {locationName}</div>}
+      {pickupLocation && <div className="small">Pickup: {pickupLocation}</div>}
       {requestDate && (
-        <div className="mylib-item__request-date">
-          Requested {formatDate(requestDate)}
-        </div>
+        <div className="small">Requested {formatDate(requestDate)}</div>
       )}
     </div>
   )

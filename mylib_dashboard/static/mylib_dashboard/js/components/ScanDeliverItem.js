@@ -9,18 +9,14 @@ function ScanDeliverItem({ request }) {
   const { articleTitle, sourceTitle, status, requestDate } = request
 
   return (
-    <div className="mylib-item">
-      <div className="mylib-item__status">
-        <span className="mylib-item__badge mylib-item__badge--info">
-          {status}
-        </span>
+    <div className="list-group-item px-0">
+      <div className="small mb-1">
+        <span className="badge text-bg-info">{status}</span>
       </div>
-      <div className="mylib-item__title">{articleTitle || 'Untitled'}</div>
-      {sourceTitle && <div className="mylib-item__source">{sourceTitle}</div>}
+      <div className="fw-semibold">{articleTitle || 'Untitled'}</div>
+      {sourceTitle && <div className="small text-muted">{sourceTitle}</div>}
       {requestDate && (
-        <div className="mylib-item__request-date">
-          Requested {formatDate(requestDate)}
-        </div>
+        <div className="small">Requested {formatDate(requestDate)}</div>
       )}
     </div>
   )

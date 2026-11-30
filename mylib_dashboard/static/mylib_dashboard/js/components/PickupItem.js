@@ -22,13 +22,11 @@ function PickupItem({ hold }) {
   const { title, pickupLocation, holdShelfExpirationDate } = hold
 
   return (
-    <div className="mylib-item">
-      <div className="mylib-item__title">{title}</div>
-      {pickupLocation && (
-        <div className="mylib-item__location">{pickupLocation}</div>
-      )}
+    <div className="list-group-item px-0">
+      <div className="fw-semibold">{title}</div>
+      {pickupLocation && <div className="small">{pickupLocation}</div>}
       {holdShelfExpirationDate && (
-        <div className="mylib-item__pickup-by">
+        <div className="small">
           Pick up by {formatPickupDate(holdShelfExpirationDate)}
         </div>
       )}

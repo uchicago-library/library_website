@@ -10,13 +10,11 @@ function AccountBlockWarning({ blocks = [] }) {
   }
 
   return (
-    <div className="mylib-block-warning" role="alert">
-      <div className="mylib-block-warning__icon" aria-hidden="true">
-        &#9888;
-      </div>
-      <div className="mylib-block-warning__content">
-        <strong>Account Restrictions</strong>
-        <ul className="mylib-block-warning__list">
+    <div className="alert alert-danger d-flex gap-3" role="alert">
+      <i className="fa-solid fa-triangle-exclamation mt-1" aria-hidden="true" />
+      <div>
+        <strong>Account restrictions</strong>
+        <ul className="mb-0">
           {blocks.map(block => (
             <li key={block.message}>{block.message}</li>
           ))}

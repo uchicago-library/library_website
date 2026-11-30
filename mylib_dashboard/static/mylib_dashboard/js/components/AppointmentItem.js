@@ -35,15 +35,15 @@ function AppointmentItem({ appointment }) {
     appointment
 
   return (
-    <div className="mylib-item">
-      <div className="mylib-item__title">
+    <div className="list-group-item px-0">
+      <div className="fw-semibold">
         {librarianName ? `Appointment with ${librarianName}` : 'Appointment'}
       </div>
-      <div className="mylib-item__scheduled-date">
+      <div className="small">
         <strong>{formatDateTime(startTime)}</strong> - {formatTime(endTime)}
       </div>
-      {location && <div className="mylib-item__location">{location}</div>}
-      {directions && <div className="mylib-item__directions">{directions}</div>}
+      {location && <div className="small">{location}</div>}
+      {directions && <div className="small">{directions}</div>}
     </div>
   )
 }

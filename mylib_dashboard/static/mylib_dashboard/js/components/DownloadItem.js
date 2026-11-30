@@ -9,23 +9,25 @@ function DownloadItem({ copy }) {
   const { articleTitle, sourceTitle, downloadUrl, dueDate } = copy
 
   return (
-    <div className="mylib-item">
-      <div className="mylib-item__title">{articleTitle || 'Untitled'}</div>
-      {sourceTitle && <div className="mylib-item__source">{sourceTitle}</div>}
+    <div className="list-group-item px-0">
+      <div className="fw-semibold">{articleTitle || 'Untitled'}</div>
+      {sourceTitle && <div className="small text-muted">{sourceTitle}</div>}
       {dueDate && (
-        <div className="mylib-item__available-until">
-          Available until {formatDate(dueDate)}
-        </div>
+        <div className="small">Available until {formatDate(dueDate)}</div>
       )}
       {downloadUrl && (
         <a
           href={downloadUrl}
-          className="mylib-item__download-link"
+          className="small"
           target="_blank"
           rel="noopener noreferrer"
           data-ga-label="Download PDF"
         >
-          Download PDF <i className="fa fa-external-link" aria-hidden="true" />
+          Download PDF{' '}
+          <i
+            className="fa-solid fa-arrow-up-right-from-square fa-xs"
+            aria-hidden="true"
+          />
         </a>
       )}
     </div>
