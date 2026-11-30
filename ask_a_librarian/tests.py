@@ -121,3 +121,28 @@ class TestAskUtils(TestCase):
         scrcurl = get_unit_chat_link(data["scrc"][0]["page_unit"], request_scrc)
         scrcask = PublicRawHTMLPage.objects.get(id=4127).relative_url(current_site)
         self.assertEqual(scrcurl, scrcask)
+
+
+class TestAskPageTemplate(TestCase):
+    """ask_page.html on the design system's base."""
+
+    def test_other_ways_to_ask(self):
+        from django.template.loader import render_to_string
+
+        html = render_to_string(
+            "ask_a_librarian/ask_page.html",
+            {
+                "self": {
+                    "title": "Ask a Law Librarian",
+                    "has_right_sidebar": True,
+                    "email": "law@example.edu",
+                    "phone_number": "773-555-0100",
+                },
+                "libchat_widget_url": "https://libchat.example/",
+            },
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertIn('href="mailto:law@example.edu"', html)
+        self.assertIn('href="tel:773-555-0100"', html)
+        self.assertIn('id="libchat_7d40a704e1d39b1c6a20f5c35faf1aaf"', html)
+        self.assertNotIn("material-icons", html)
