@@ -83,7 +83,7 @@ A section sets one part of a page apart as a band, for a call to action or the p
 - **Headings.** The section's heading is an `<h2>`: a section is one of the page's main parts. Name the section with `aria-labelledby` pointing at it.
 - **Width.** On a page with no sidebar, add `.section--bleed`: the band spans the viewport, and its content sits in the page's single column (`.container-md > .row > .col-lg-10.mx-auto`, as in [Layouts](/design/implementation/layouts/#single-column)), so it lines up with the text above and below. On a page with a sidebar, leave it off: the section stays a rounded panel at the column's width. Breaking out of a column with a sidebar beside it would cover the sidebar.
 - **Buttons** on the dark theme and on a photograph are `.btn-light` for the main action and `.btn-outline-white` for the rest.
-- **The page header** is the image layout with `.section--header` and `.section--bleed`, flush under the site header, for a page's banner. Its title names the section the banner belongs to and links to it, set as a heading style on a paragraph (`p.h2`), because the page's own `<h1>` follows below. A square emblem can sit beside it from `md` (`.section__feature`, decorative).
+- **The page header** is the image layout with `.section--header` and `.section--bleed`, flush under the site header, for a page's banner. Its title names the section the banner belongs to and links to it, set as a heading style on a paragraph (`p.h2`), because the page's own `<h1>` follows below. On the section's own page the title isn't a link, and the `<h1>` stays for screen readers only (`.visually-hidden`), since the header already shows the page's name. A square emblem can sit beside it from `md` (`.section__feature`, decorative).
 - **Sparingly.** A page with several dark or image bands loses the contrast that makes one stand out ([Dark Surfaces](/design/guidelines/color/#dark-surfaces)).
 
 ```html
@@ -158,7 +158,7 @@ A section sets one part of a page apart as a band, for a call to action or the p
 ## Navigation
 
 - Navs, tabs, pills and breadcrumbs are Bootstrap's. Keep the ARIA attributes Bootstrap's examples carry.
-- **Underline tabs** (`.nav-underline`) are the system's one change: every tab is bold, the inactive ones Dark Greystone and the active one the body text colour over a maroon underline. Use them for tabs inside a component, such as the search box; Bootstrap's boxed `.nav-tabs` inside a bordered box would nest borders.
+- **Underline tabs** (`.nav-underline`) are the system's one change: every tab is bold, the inactive ones Dark Greystone and the active one the body text colour over a maroon underline. Use them for tabs inside a component, such as the search box; Bootstrap's boxed `.nav-tabs` inside a bordered box would nest borders. They also switch between views of one page that are separate URLs, such as the space types of a browse: then they are links in a `<nav>` with its own `aria-label`, and the current one carries `aria-current="page"`.
 - Give every `<nav>` its own `aria-label`, since a page usually has several.
 - End a breadcrumb on the current page, unlinked.
 - The site's own header and footer are in [Site Chrome](/design/implementation/site-chrome/).
