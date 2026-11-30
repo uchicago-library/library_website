@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1114: migrate the remaining templates to public_base_bs5.html, one per step: public/location_page.html, spaces_index_page.html, floor_plan_page.html, staff_public_page.html, public_raw_html_page.html, home/home_page.html (unused stub). Carousel (e601c993) and banner (85fc5594) done.
+**Resume here:** #1114: floor_plan_page.html, public_raw_html_page.html, staff_public_page.html, home/home_page.html to the new base. Location and spaces done (cb7e5c45).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
