@@ -221,7 +221,10 @@ def validate_nav_url(value):
     """A link's URL: a full web or mailto URL, a path on the site, or an anchor."""
     from django.core.exceptions import ValidationError
 
-    if value and not value.startswith(("http://", "https://", "mailto:", "/", "#")):
+    if value and (
+        not value.startswith(("http://", "https://", "mailto:", "/", "#"))
+        or value.startswith(("//", "/\\"))
+    ):
         raise ValidationError(
             'Use a full address (https://…), a path on this site (/borrow/) or "#…".'
         )
@@ -256,7 +259,7 @@ class NavLinkBlock(blocks.StructBlock):
         if bool(value.get("page")) == bool(value.get("url")):
             raise StructBlockValidationError(
                 block_errors={
-                    "url": ValidationError("Choose a page or enter a URL, not both.")
+                    "url": ValidationError("Choose a page or enter a URL: one of them.")
                 }
             )
         return value
@@ -333,7 +336,6 @@ class NavItemsBlock(blocks.StreamBlock):
 
     class Meta:
         max_num = 8
-        block_counts = {"dropdown": {"max_num": 8}}
         # Open one item at a time: collapsed, each shows its label.
         collapsed = True
 

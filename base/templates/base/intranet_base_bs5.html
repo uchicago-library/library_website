@@ -52,7 +52,7 @@
     <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
     {% wagtailuserbar %}
 
-    {% include "base/includes/bs5/loop_header.html" with search_query=search_query settings=settings only %}
+    {% include "base/includes/bs5/loop_header.html" with search_query=search_query settings=settings request=request only %}
 
     {% comment %}
       A page with its own columns, such as the Loop home's news and

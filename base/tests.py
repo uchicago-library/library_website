@@ -1588,7 +1588,6 @@ class TestLoopBase(TestCase):
         self.assertNotIn("base/css/bootstrap.min.css", html)
         self.assertIn("<h1>Poker night</h1>", html)
         self.assertEqual(html.count("<main"), 1)
-        self.assertIn('aria-label="Main navigation"', html)
         # The sections come from the Main navigation setting (site_settings tests).
         self.assertIn('aria-label="Main navigation"', html)
         self.assertIn('id="section-nav"', html)

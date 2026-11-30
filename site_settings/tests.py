@@ -38,8 +38,9 @@ class TestMainNavigationBlocks(TestCase):
     def test_urls_are_full_addresses_paths_or_anchors(self):
         for ok in ("https://example.edu/", "/borrow/", "#tab-3", "mailto:a@b.edu"):
             validate_nav_url(ok)
-        with self.assertRaises(ValidationError):
-            validate_nav_url("borrow/")
+        for bad in ("borrow/", "javascript:alert(1)", "//evil.example/", r"/\evil"):
+            with self.assertRaises(ValidationError):
+                validate_nav_url(bad)
 
     def test_dropdown_labels_must_be_unique(self):
         block = NavItemsBlock()
@@ -102,3 +103,30 @@ class TestMainNavigationSetting(TestCase):
             'href="/departments/" data-ga-label="Departments">Departments</a>', html
         )
         self.assertEqual(html.count('id="nav-borrow-1"'), 1)
+
+
+class TestLoopNavigation(TestCase):
+    def test_the_loop_header_renders_the_loop_sites_sections(self):
+        from django.contrib.auth.models import AnonymousUser
+        from django.http import HttpRequest
+        from wagtail.models import Page
+
+        site = Site.objects.create(
+            hostname="loopdev", port=80, root_page=Page.objects.get(depth=1)
+        )
+        MainNavigation.objects.create(
+            site=site,
+            items=[{"type": "link", "value": nav_link("Departments", "/departments/")}],
+        )
+        request = HttpRequest()
+        request.META["HTTP_HOST"] = "loopdev"
+        request.META["SERVER_PORT"] = "80"
+        request.user = AnonymousUser()
+        html = render_to_string(
+            "base/intranet_base_bs5.html", {"self": None}, request=request
+        )
+        self.assertIn(
+            '<a class="nav-link text-white" href="/departments/" '
+            'data-ga-label="Departments">Departments</a>',
+            html,
+        )

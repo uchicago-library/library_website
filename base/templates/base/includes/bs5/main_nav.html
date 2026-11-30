@@ -7,7 +7,8 @@
   groups (two from md, all of them from lg); its id comes from its short
   label, or its label, and its position.
 
-  Context: items (the setting's StreamValue).
+  Context: items (the setting's StreamValue), request (so pageurl gives
+  relative links on a multi-site install).
 {% endcomment %}
 {% for item in items %}
   {% if item.block_type == "dropdown" %}
@@ -29,7 +30,7 @@
                 <div class="col">
                   <p class="dropdown-group-title">{{ group.title }}</p>
                   {% for link in group.links %}
-                    <a class="dropdown-item text-wrap" href="{% if link.page %}{% pageurl link.page %}{% else %}{{ link.url }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a>
+                    <a class="dropdown-item text-wrap" href="{% if link.page.url %}{% pageurl link.page %}{% else %}{{ link.url|default:"#" }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a>
                   {% endfor %}
                 </div>
               {% endfor %}
@@ -40,7 +41,7 @@
     {% endwith %}
   {% else %}
     {% with link=item.value %}
-      <li class="nav-item"><a class="nav-link text-white" href="{% if link.page %}{% pageurl link.page %}{% else %}{{ link.url }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a></li>
+      <li class="nav-item"><a class="nav-link text-white" href="{% if link.page.url %}{% pageurl link.page %}{% else %}{{ link.url|default:"#" }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a></li>
     {% endwith %}
   {% endif %}
 {% endfor %}

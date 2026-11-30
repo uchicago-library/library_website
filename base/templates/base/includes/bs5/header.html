@@ -60,7 +60,7 @@
       <div class="collapse navbar-collapse" id="global-navbar-collapse">
         <ul class="navbar-nav flex-grow-1" role="list">
           {# The dropdowns come from Settings › Main navigation (#1131). #}
-          {% include "base/includes/bs5/main_nav.html" with items=settings.site_settings.MainNavigation.items only %}
+          {% include "base/includes/bs5/main_nav.html" with items=settings.site_settings.MainNavigation.items request=request only %}
           <li class="d-md-none mt-2" data-ga-subcategory="Navbar Shortcuts">
             <ul class="navbar-nav flex-column mobile-shortcuts-list" role="list">
               <li class="nav-item">

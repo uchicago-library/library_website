@@ -8,7 +8,8 @@
   analytics, and Loop's sections are tracked by data-ga-* instead.
 
   Context: search_query (on the search results page), settings (Wagtail's
-  settings context processor, for the Main navigation setting).
+  settings context processor, for the Main navigation setting), request
+  (so page links stay relative).
 {% endcomment %}
 <header role="banner" data-ga-category="Global Navbar">
   <div class="logo-bar bg-white">
@@ -29,7 +30,7 @@
       <div class="collapse navbar-collapse" id="loop-navbar-collapse">
         <ul class="navbar-nav flex-grow-1" role="list" data-ga-subcategory="Sections">
           {# Loop's sections come from Settings › Main navigation on the Loop site (#1131). #}
-          {% include "base/includes/bs5/main_nav.html" with items=settings.site_settings.MainNavigation.items only %}
+          {% include "base/includes/bs5/main_nav.html" with items=settings.site_settings.MainNavigation.items request=request only %}
         </ul>
         {# The Site Chrome's navbar search (.global-navbar-search). #}
         <form action="{% url 'search' %}" method="get" role="search" class="global-navbar-search ms-md-auto py-2 py-md-0" data-ga-subcategory="Search">
