@@ -954,20 +954,6 @@ class DuoImage(StructBlock):
         )
 
 
-class ColumnsBlock(StreamBlock):
-    """
-    Panel to add columns of rich text. Uses Flex box.
-    """
-
-    new_column = RichTextBlock(label="New Column", icon="arrow-right")
-
-    class Meta:
-        template = "base/blocks/columns_block.html"
-        icon = "form"
-        label = "Text Columns"
-        help_text = "Recommend 2-3 columns max"
-
-
 class BlockQuoteBlock(StructBlock):
     """
     A quotation with its attribution (Components › Quotes). Since #1113 it
@@ -1080,6 +1066,75 @@ class ButtonGroupBlock(StructBlock):
                 {"text": "See study spaces", "link_external": "https://example.com/"},
             ],
         }
+
+
+class ColumnBlock(StreamBlock):
+    """
+    One column of the columns block: rich text and at most one button group,
+    in the order the editor wants.
+    """
+
+    text = RichTextBlock(icon="pilcrow")
+    buttons = ButtonGroupBlock()
+
+    class Meta:
+        icon = "arrow-right"
+        label = "Column"
+        min_num = 1
+        block_counts = {"buttons": {"max_num": 1}}
+
+
+class ColumnsBlock(StreamBlock):
+    """
+    Two to four columns side by side (Layouts › Columns inside the content).
+    Each column holds rich text and a button group (#1123); its stored rich
+    text was moved into the new structure by a data migration.
+    """
+
+    new_column = ColumnBlock()
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        parent_context = parent_context or {}
+        page = parent_context.get("page")
+        sidebar = parent_context.get("has_left_sidebar") or getattr(
+            page, "has_right_sidebar", False
+        )
+        count = len(value)
+        if sidebar or count <= 2:
+            grid = "row-cols-md-2"
+        elif count == 3:
+            grid = "row-cols-lg-3"
+        else:
+            grid = "row-cols-md-2 row-cols-lg-4"
+        context["grid_classes"] = grid
+        return context
+
+    class Meta:
+        template = "base/blocks/columns_block.html"
+        icon = "form"
+        label = "Columns"
+        min_num = 2
+        max_num = 4
+        description = (
+            "Two to four short pieces side by side, such as services each with "
+            "a sentence and a button. They stack on a phone, and go two across "
+            "at most beside a sidebar."
+        )
+        preview_value = [
+            (
+                "new_column",
+                [
+                    ("text", "<h3>Borrow</h3><p>Request books we don't own.</p>"),
+                ],
+            ),
+            (
+                "new_column",
+                [
+                    ("text", "<h3>Scan</h3><p>Get a chapter sent as a PDF.</p>"),
+                ],
+            ),
+        ]
 
 
 class OptionalButtonGroupBlock(ButtonGroupBlock):

@@ -16,6 +16,7 @@ from base.models import (
     BlockQuoteBlock,
     ButtonGroupBlock,
     ButtonLinkBlock,
+    ColumnsBlock,
     DefaultBodyFields,
     DuoImage,
     HeadingBlock,
@@ -300,3 +301,49 @@ class SectionBlockTestCase(TestCase):
             block.clean(value)
         # Stored without one, it falls back to a plain band.
         self.assertEqual(self.context(layout="image")["layout"], "plain")
+
+
+class ColumnsBlockTestCase(TestCase):
+    def grid(self, count, sidebar):
+        block = ColumnsBlock()
+        value = block.to_python(
+            [
+                {"type": "new_column", "value": [{"type": "text", "value": "<p>A</p>"}]}
+                for _ in range(count)
+            ]
+        )
+        page = SimpleNamespace(has_right_sidebar=sidebar)
+        return block.get_context(value, {"page": page})["grid_classes"]
+
+    def test_two_across_at_most_beside_a_sidebar(self):
+        self.assertEqual(self.grid(4, sidebar=True), "row-cols-md-2")
+        self.assertEqual(self.grid(3, sidebar=False), "row-cols-lg-3")
+        self.assertEqual(self.grid(4, sidebar=False), "row-cols-md-2 row-cols-lg-4")
+
+    def test_columns_hold_text_and_buttons(self):
+        block = ColumnsBlock()
+        value = block.to_python(
+            [
+                {
+                    "type": "new_column",
+                    "value": [
+                        {"type": "text", "value": "<p>Borrow</p>"},
+                        {
+                            "type": "buttons",
+                            "value": {
+                                "buttons": [
+                                    {
+                                        "text": "Go",
+                                        "link_external": "https://a.example/",
+                                    }
+                                ]
+                            },
+                        },
+                    ],
+                }
+            ]
+            * 2
+        )
+        html = block.render(value, {"page": SimpleNamespace(has_right_sidebar=True)})
+        self.assertEqual(html.count('<div class="col">'), 2)
+        self.assertEqual(html.count('href="https://a.example/"'), 2)

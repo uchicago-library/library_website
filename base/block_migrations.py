@@ -213,6 +213,73 @@ class ButtonGroupToButtonOperation(ButtonToButtonGroupOperation):
         return "button_group_to_button"
 
 
+class ColumnsToStreamsOperation(BaseBlockOperation):
+    """
+    Each column of a columns block, stored as one rich text string, becomes a
+    stream holding that text as its one "text" block (D9).
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] == "columns_block":
+                columns = []
+                for column in child["value"] or []:
+                    if column.get("type") == "new_column" and isinstance(
+                        column.get("value"), str
+                    ):
+                        column = {
+                            **column,
+                            "value": [
+                                {
+                                    "type": "text",
+                                    "value": column["value"],
+                                    "id": str(uuid.uuid4()),
+                                }
+                            ],
+                        }
+                    columns.append(column)
+                child = {**child, "value": columns}
+            mapped.append(child)
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "columns_to_streams"
+
+
+class StreamsToColumnsOperation(ColumnsToStreamsOperation):
+    """
+    The reverse of ColumnsToStreamsOperation: each column's text blocks are
+    joined back into one rich text string. Button groups added since are
+    dropped, as the old column can't hold them.
+    """
+
+    def apply(self, block_value):
+        mapped = []
+        for child in block_value:
+            if child["type"] == "columns_block":
+                columns = []
+                for column in child["value"] or []:
+                    if column.get("type") == "new_column" and isinstance(
+                        column.get("value"), list
+                    ):
+                        text = "".join(
+                            item["value"]
+                            for item in column["value"]
+                            if item.get("type") == "text"
+                        )
+                        column = {**column, "value": text}
+                    columns.append(column)
+                child = {**child, "value": columns}
+            mapped.append(child)
+        return mapped
+
+    @property
+    def operation_name_fragment(self):
+        return "streams_to_columns"
+
+
 class StreamDataMigration(RunPython):
     """
     Applies `forward` to the top-level stream of one StreamField, in the live

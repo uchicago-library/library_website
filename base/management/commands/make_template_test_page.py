@@ -118,8 +118,22 @@ def body(image, staff, snippet):
         {
             "type": "columns_block",
             "value": [
-                {"type": "new_column", "value": f"<p>Column {n}.</p>{TEXT}"}
-                for n in (1, 2, 3)
+                {
+                    "type": "new_column",
+                    "value": [
+                        {"type": "text", "value": f"<p>Column {n}.</p>{TEXT}"},
+                        {
+                            "type": "buttons",
+                            "value": {
+                                "highlight_first": False,
+                                "buttons": [
+                                    {"text": f"Column {n}", "link_external": LIBRARY}
+                                ],
+                            },
+                        },
+                    ],
+                }
+                for n in range(1, 4)
             ],
         },
         {

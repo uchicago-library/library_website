@@ -13,11 +13,13 @@ from django.test import TestCase
 from base.block_migrations import (
     ButtonGroupToButtonOperation,
     ButtonToButtonGroupOperation,
+    ColumnsToStreamsOperation,
     HeadingBlocksToHeadingOperation,
     HeadingToHeadingBlocksOperation,
     QuotesToPlainTextOperation,
     QuotesToRichTextOperation,
     StreamDataMigration,
+    StreamsToColumnsOperation,
 )
 from public.models import StandardPage
 
@@ -217,3 +219,29 @@ class ButtonOperationTestCase(TestCase):
         # Reservation has no equivalent, so it comes back as Secondary.
         self.assertEqual(reverted[1]["value"]["button_type"], "btn-default")
         self.assertEqual(reverted[1]["value"]["link_page"], 12)
+
+
+class ColumnsOperationTestCase(TestCase):
+    COLUMNS = [
+        {
+            "type": "columns_block",
+            "value": [
+                {"type": "new_column", "value": "<p>One</p>", "id": "c1"},
+                {"type": "new_column", "value": "<p>Two</p>", "id": "c2"},
+            ],
+            "id": "a",
+        }
+    ]
+
+    def test_each_column_becomes_a_stream_holding_its_text(self):
+        migrated = ColumnsToStreamsOperation().apply(self.COLUMNS)
+        columns = migrated[0]["value"]
+        self.assertEqual([c["id"] for c in columns], ["c1", "c2"])
+        self.assertEqual(columns[0]["value"][0]["type"], "text")
+        self.assertEqual(columns[0]["value"][0]["value"], "<p>One</p>")
+        # Running it again changes nothing.
+        self.assertEqual(ColumnsToStreamsOperation().apply(migrated), migrated)
+
+    def test_reverse_restores_the_rich_text(self):
+        migrated = ColumnsToStreamsOperation().apply(self.COLUMNS)
+        self.assertEqual(StreamsToColumnsOperation().apply(migrated), self.COLUMNS)
