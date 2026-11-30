@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1115 next: exhibit_page.html (651 lines, per-exhibit fonts and colours) and exhibit_child_page.html. Collex browse done (4df2f5ef). exhibit_results.html waits for #1116 (lib_news only).
+**Resume here:** #1116 (lib_news ~5 templates incl. exhibit_results.html partial, conferences ~3; the events app was deleted by #1137). One template per step. #1115's review is running: apply its findings when it reports (commit under 1115).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
@@ -11,7 +11,7 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | #1113 Shared partials and block templates | done | Every partial and block template is on Bootstrap 5. button, image_link and columns_block are replaced by #1123's blocks (D6, D8, D9). Reviewed by a subagent; its fixes are in `0bfd0c1b`. Open: the duplicate id when the same media item appears twice on a page (pre-existing, minor). The session title in the agenda block stays a styled paragraph, not a heading (Notion row). | `34ce42b7`..`0bfd0c1b` (with the PR 1 base-branch commits before `3da1a8da`) |
 | #1123 New blocks (section, button group, columns) | done | Section (standard pages), button group, columns with text and buttons, and link cards (the audit's second block), each on a design system component, with data migrations for button, columns and image_link. Checked in the admin (previews, collapsed labels, the three-button limit, validation messages). Reviewed by a subagent and the UX review; fixes in `40fca111`, `d3d9a807` and `3ad1b4b2`. Open: none in code. Production data checks are under Needs a human. | `8dd63c85`..`3ad1b4b2` |
 | #1114 Home and standard pages (+ carousel, banner) | done | Every template in `home` and `public` is on the new base. The carousel is retired (pages listed above) and the banner is a section page header. Reviewed by a subagent; fixes in `4e9b67aa` and `f7151b1f`. The JS (#1118) and icons (#1119) for these templates are done. Open: location and staff photos are now `alt=""` (the h1 names the subject), a call the content team may want to revisit. | `e601c993`..`4e9b67aa` |
-| #1115 Collections and exhibits | not started | | |
+| #1115 Collections and exhibits | done (review running) | Every lib_collections page template is on the new base: collection, browse, object, collecting area, the /collex/ browse, and exhibits with web exhibit themes. Three existing bugs fixed: the exhibit close date and location, the cluster-browse 500, and the subject specialist's faculty exchange. `exhibit_results.html` (lib_news only) moves with #1116. The browse and object routes need IIIF and MarkLogic, so they're checked by tests only. | `0a4d1550`..`a5c292c4` |
 | #1116 News, events and conferences | not started | | |
 | #1117 Directories, results and the remaining public pages | not started | | |
 | #1118 JavaScript | not started | Handled per template, then a final sweep. | |
@@ -78,6 +78,12 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
     - moving the template and handing the stored markup to #1121.
 
     I chose the third, as the run's rules say: don't rewrite stored HTML, list it. The four raw HTML pages (3956, 4084, 4127, 4568 in dev) need checking and hand-editing before release. 4084 is the hours page, which also runs LibCal's jQuery hours plugins from its stored HTML; the new base still loads jQuery for them.
+- **D18. Web exhibit themes survive, inside the design system.** Web exhibits had a per-exhibit colour, a Google font, a banner font size and kerning, compiled into about 400 lines of SCSS on every request (django-static-precompiler, which #1128 removes). The options:
+    - drop exhibit theming;
+    - port the SCSS;
+    - a small design system pattern.
+
+    Exhibits are the Library's most editorial pages, so dropping the identity would be a loss. Porting would keep a second styling system with arbitrary colours on text. So Components › Exhibit Themes lets the display font apply to the content's headings and the page header title. The colour becomes a decorative band under the header, and heading text uses it only when it reaches 4.5:1 on white, computed server-side. That way an editor can't pick an unreadable heading colour. The banner font size and kerning fields are no longer used: the page header has one size. Their data stays, and the fields could be hidden from the editor in a later cleanup.
 
 ## Design system changes
 
@@ -95,6 +101,9 @@ Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5
 | Rule: columns inside the content (`.row-cols-*`, two across beside a sidebar, three only from `lg`). | Layouts › Columns inside the content | `9f828748`, `d3d9a807` |
 | Rule: link cards (`.stretched-link` titles, decorative images, a list, titles not headings). | Components › Cards | `8d642531` |
 | `.section--dark` joins the on-dark focus outline list; bleeding sections keep a section break between them. | `base/_global.scss`, `_section.scss` | `d3d9a807`, `40fca111` |
+| New component Exhibit Themes (`.exhibit-theme`, `--exhibit-display-font`, `--exhibit-accent`, `--exhibit-heading-color`), scoped to `#content`. | `scss/components/_exhibit.scss`, Components › Exhibit Themes | `3b611811`, `39f1ef74` |
+| Underline tabs allowed as links between views of a page; the page header on its own page. | Components › Navigation, Sections | `f7151b1f` |
+| Page header variant of Sections (`.section--header`, `.section__feature`). | Components › Sections | `ee5e46a2`, `f97ee846` |
 | New component Sections (`.section`, `--light`, `--dark`, `--image`, `--split`, `--split-end`, `--bleed`, `__inner`, `__content`, `__media`, `__image`) and token `$ucl-scrim` (also published as `--ucl-scrim`, in `main.css` and `main-libapps.css`). Layouts links to it. Conventions allow a content-driven custom property inline. | `scss/components/_section.scss`, `_variables.scss`, Components › Sections, Layouts, Conventions | `74e454d2`, `cbfa4aa1`, `4d5cf80c` |
 
 ## Carousel pages (#1114)
