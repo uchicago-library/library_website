@@ -34,7 +34,7 @@ from base.models import (
 from base.utils import get_hours_by_id, get_json_for_library
 from lib_news.templatetags.lib_news_tags import badge_color
 from news.models import NewsPage
-from public.models import LocationPage, StandardPage
+from public.models import LocationPage, StandardPage, StandardPageCarouselItem
 from site_settings.models import EmergencyHours
 from staff.models import StaffIndexPage, StaffPage
 from units.models import UnitPage
@@ -1304,6 +1304,22 @@ class TestDesignSystemBase(TestCase):
             html = self.child.serve(self.request("/ten-forward/")).rendered_content
             with self.subTest(search_widget=enabled):
                 self.assertEqual('class="content-document"' in html, not enabled)
+
+    def test_carousel_items_are_no_longer_shown(self):
+        StandardPageCarouselItem.objects.create(
+            page=self.child, image_title="Red Press", link_external="https://a.example/"
+        )
+        html = self.child.serve(self.request("/ten-forward/")).rendered_content
+        self.assertNotIn("Red Press", html)
+        self.assertNotIn("carousel", html)
+
+    def test_pages_with_sections_keep_the_landing_heading_scale(self):
+        self.child.body = [
+            {"type": "section", "value": {"layout": "plain", "heading": "Visit"}}
+        ]
+        html = self.child.serve(self.request("/ten-forward/")).rendered_content
+        self.assertIn("Visit", html)
+        self.assertNotIn('class="content-document"', html)
 
     def test_child_page_index_escapes_titles(self):
         # The old base built this list in Python, unescaped (get_index_html).

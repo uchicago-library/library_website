@@ -29,7 +29,6 @@ from wagtail.models import Page, Site
 from lib_collections.models import CollectionPage
 from public.models import (
     StandardPage,
-    StandardPageCarouselItem,
     StandardPageIconLinkItem,
     StandardPageSidebarReusableContent,
 )
@@ -424,20 +423,12 @@ class Command(BaseCommand):
 
         page.body = body(image, staff, snippet) + landing_blocks(image)
 
-        # Banner and carousel
+        # Banner. The carousel is no longer shown (#1114): clear old items.
         if image:
             page.banner_image = page.banner_feature = image
             page.banner_title = "Banner title"
             page.banner_subtitle = "Banner subtitle"
-            page.carousel_items = [
-                StandardPageCarouselItem(
-                    image=image,
-                    image_title=f"Carousel item {n}",
-                    image_subtitle="Its subtitle",
-                    link_external=LIBRARY,
-                )
-                for n in (1, 2)
-            ]
+        page.carousel_items = []
 
         # Left section navigation
         page.show_sidebar = True

@@ -291,7 +291,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="Rich Text",
         ),
-        InlinePanel("carousel_items", label="Carousel items"),
+        # The carousel is no longer offered or shown (#1114). Its items stay
+        # stored until after the release; REDESIGN_LOG.md lists the pages.
         MultiFieldPanel(
             [
                 FieldPanel("widget_title"),

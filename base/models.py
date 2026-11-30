@@ -2816,6 +2816,12 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             carousel = []
         context["carousel_items"] = carousel
         context["carousel_multi"] = len(carousel) > 1
+        # A body with sections is a landing page: the new base keeps
+        # Bootstrap's heading sizes there (Typography › Headings).
+        body = getattr(self, "body", None) or []
+        context["has_sections"] = any(
+            getattr(block, "block_type", None) == "section" for block in body
+        )
 
         # Reusable Content Blocks for sidebar
         try:
