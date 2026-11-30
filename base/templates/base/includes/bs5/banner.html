@@ -15,7 +15,10 @@
     <div class="container-lg">
       <div class="d-flex align-items-center gap-4">
         {% if feature %}
-          {% picture feature format-{avif,png} fill-{128x128,256x256} sizes="128px" alt="" class="section__feature d-none d-md-block" %}
+          {# d-none on a wrapper: {% picture %} puts classes on the <img>, and an empty <picture> would still take the gap on phones. #}
+          <div class="d-none d-md-block flex-shrink-0">
+            {% picture feature format-{avif,png} fill-{128x128,256x256} sizes="128px" alt="" class="section__feature" %}
+          </div>
         {% endif %}
         <div class="section__content">
           {% if url == current_url %}
