@@ -47,7 +47,8 @@ def navigation(request):
     callback that isn't a plain function name, or an unknown version, is a
     400.
     """
-    callback = request.GET.get("callback", None)
+    # An empty callback means none.
+    callback = request.GET.get("callback") or None
     version = request.GET.get("v", "1")
     templates = {
         "1": "public/navigation_elements_v1.html",

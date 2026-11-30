@@ -1619,24 +1619,19 @@ class TestSiteChromeEndpoints(TestCase):
         ):
             self.assertEqual(client.get(url).status_code, 400, url)
 
-    def test_html_responses_allow_library_origins_only(self):
+    def test_an_empty_callback_means_html_and_a_newline_is_rejected(self):
+        from base.views import valid_callback
+
+        self.assertFalse(valid_callback("cb" + chr(10)))
+        self.assertFalse(valid_callback("x" * 101))
+        response = Client().get("/navigation-elements/?callback=&v=9")
+        self.assertEqual(response.status_code, 400)  # the version, not the callback
+
+    def test_jsonp_wraps_the_markup(self):
         from django.test import RequestFactory
 
         from base.views import chrome_response
 
-        factory = RequestFactory()
-        ok = chrome_response(
-            factory.get("/", HTTP_ORIGIN="https://guides.lib.uchicago.edu"), "<p>", None
-        )
-        self.assertEqual(
-            ok["Access-Control-Allow-Origin"], "https://guides.lib.uchicago.edu"
-        )
-        self.assertEqual(ok["Vary"], "Origin")
-        other = chrome_response(
-            factory.get("/", HTTP_ORIGIN="https://lib.uchicago.edu.evil.example"),
-            "<p>",
-            None,
-        )
-        self.assertNotIn("Access-Control-Allow-Origin", other)
-        jsonp = chrome_response(factory.get("/"), "<p>", "cb")
+        jsonp = chrome_response(RequestFactory().get("/"), "<p>", "cb")
         self.assertEqual(jsonp.content, b'cb("<p>");')
+        self.assertEqual(jsonp["Content-Type"], "application/javascript")

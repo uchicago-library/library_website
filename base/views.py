@@ -88,10 +88,7 @@ def chat_status(request):
 # site-chrome.md). Version 1, the default, is frozen: the Bootstrap 3 chrome
 # that existing consumers load. Version 2 (?v=2) is the design system's.
 
-CALLBACK_RE = re.compile(r"^[A-Za-z_$][\w$.]*$")
-
-# Origins allowed to fetch the chrome with CORS: the Library's sites.
-CORS_ORIGIN_RE = re.compile(r"^https://([a-z0-9-]+\.)*lib\.uchicago\.edu$")
+CALLBACK_RE = re.compile(r"[A-Za-z_$][A-Za-z0-9_$.]{0,99}", re.ASCII)
 
 EXTERNAL_INCLUDES = {
     "1": {
@@ -114,16 +111,16 @@ def valid_callback(callback):
     Whether a JSONP callback is a plain function name (dots allowed), so a
     request can't make this domain serve script of its choosing.
     """
-    return bool(callback and CALLBACK_RE.match(callback))
+    return bool(callback and CALLBACK_RE.fullmatch(callback))
 
 
 def chrome_response(request, html, callback):
     """
-    The chrome as JSONP when there's a callback, or as HTML, which Library
-    sites may fetch with CORS. A callback that isn't a plain function name
-    gets a 400.
+    The chrome as JSONP when there's a callback, or as HTML. A callback that
+    isn't a plain function name gets a 400. Which sites may fetch the HTML
+    with CORS is django-cors-headers' allowlist (CORS_ALLOWED_ORIGINS).
     """
-    if callback is not None:
+    if callback:
         if not valid_callback(callback):
             return HttpResponseBadRequest(
                 "callback must be a function name.", content_type="text/plain"
@@ -132,12 +129,7 @@ def chrome_response(request, html, callback):
             "{}({});".format(callback, json.dumps(html)),
             "application/javascript",
         )
-    response = HttpResponse(html)
-    origin = request.headers.get("Origin", "")
-    if CORS_ORIGIN_RE.match(origin):
-        response["Access-Control-Allow-Origin"] = origin
-    response["Vary"] = "Origin"
-    return response
+    return HttpResponse(html)
 
 
 def external_include(request):
@@ -148,7 +140,8 @@ def external_include(request):
     frozen); ?callback= gives JSONP. A missing or unknown include, version
     or callback is a 400.
     """
-    callback = request.GET.get("callback", None)
+    # An empty callback means none, as it did before.
+    callback = request.GET.get("callback") or None
     include = request.GET.get("include", None)
     version = request.GET.get("v", "1")
     templates = EXTERNAL_INCLUDES.get(version)
@@ -224,11 +217,7 @@ def external_include(request):
             el["src"] = absolute_url_v2(el["src"])
     html = str(soup)
     if callback is None:
-        # As before for version 1: the rendered response, now with CORS.
+        # As before: the rendered response.
         response.content = html
-        origin = request.headers.get("Origin", "")
-        if CORS_ORIGIN_RE.match(origin):
-            response["Access-Control-Allow-Origin"] = origin
-        response["Vary"] = "Origin"
         return response
     return chrome_response(request, html, callback)

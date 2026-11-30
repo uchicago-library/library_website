@@ -77,8 +77,8 @@ Two endpoints serve this chrome to the Library's other websites. Other sites sty
 | `/navigation-elements/` | A whole page of chrome around empty content. |
 
 - **Versions.** Without `v`, or with `v=1`, both endpoints return the Bootstrap 3 chrome that sites already load. That version is frozen. `v=2` returns the design system's: the header and footer on this page, the stylesheets from `bs5/head_assets.html`, and Bootstrap's bundle.
-- **Links** in the returned markup are absolute (`https://www.lib.uchicago.edu/…`). In version 2, anchors such as a dropdown's `href="#"` and `mailto:` links stay as they are.
-- **JSONP.** `callback=name` wraps the markup in a call to that function. The name must be a plain function name (letters, digits, `_`, `$` and dots, not starting with a digit); anything else gets a 400.
-- **HTML with CORS.** Without a callback, the endpoints return HTML. A request from a Library origin (`https://…lib.uchicago.edu`) gets `Access-Control-Allow-Origin` for that origin, so a script can `fetch` it. Prefer this to JSONP for new sites.
+- **Links.** `/external-include/` makes the links and asset URLs in its markup absolute (`https://www.lib.uchicago.edu/…`); in version 2, anchors such as a dropdown's `href="#"`, `mailto:` and `tel:` links stay as they are. `/navigation-elements/` returns its links as the page has them.
+- **JSONP.** `callback=name` wraps the markup in a call to that function. The name must be a plain function name of up to 100 characters (ASCII letters, digits, `_`, `$` and dots, not starting with a digit); anything else gets a 400. An empty `callback=` counts as none.
+- **HTML with CORS.** Without a callback, the endpoints return HTML. Sites in the site's CORS allowlist (`CORS_ALLOWED_ORIGINS` in `library_website/settings/base.py`, served by django-cors-headers) get `Access-Control-Allow-Origin`, so a script there can `fetch` the HTML. Prefer this to JSONP for new sites, and add the site to the allowlist.
 - **Errors.** A missing or unknown `include`, an unknown `v`, or a bad `callback` gets a 400 with a plain-text reason.
 - **Caching.** Responses are cached for up to six hours. The chat status and today's hours in the header can be that old: a site that needs them live should read `/chat-status/` and `/json-hours/`.
