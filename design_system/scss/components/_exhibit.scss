@@ -11,7 +11,7 @@
 /// target): the site's header, footer and sidebars keep the system's look,
 /// and headings inside a section keep the section's colours.
 .exhibit-theme {
-  #content :is(h1, h2, h3):not(.section *),
+  #content :is(h1, h2, h3):not(.section *, .sidebar *),
   .section--header .h2 {
     font-family: var(--exhibit-display-font, inherit);
   }
