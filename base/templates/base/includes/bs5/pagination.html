@@ -13,7 +13,7 @@
   <nav aria-label="{{ label|default:"Pages" }}" data-ga-category="Main" data-ga-subcategory="Pagination">
     <ul class="pagination flex-wrap">
       {% if page_obj.has_previous %}
-        <li class="page-item"><a class="page-link" href="{{ url_prefix }}{{ page_obj.previous_page_number }}{{ url_suffix }}" data-ga-label="Previous">Previous</a></li>
+        <li class="page-item"><a class="page-link" href="{{ url_prefix|force_escape }}{{ page_obj.previous_page_number }}{{ url_suffix }}" data-ga-label="Previous">Previous</a></li>
       {% else %}
         <li class="page-item disabled"><span class="page-link">Previous</span></li>
       {% endif %}
@@ -24,11 +24,11 @@
         {% elif number == page_obj.number %}
           <li class="page-item active"><span class="page-link" aria-current="page">{{ number }}</span></li>
         {% else %}
-          <li class="page-item"><a class="page-link" href="{{ url_prefix }}{{ number }}{{ url_suffix }}" data-ga-position="{{ number }}"><span class="visually-hidden">Page </span>{{ number }}</a></li>
+          <li class="page-item"><a class="page-link" href="{{ url_prefix|force_escape }}{{ number }}{{ url_suffix }}" data-ga-position="{{ number }}"><span class="visually-hidden">Page </span>{{ number }}</a></li>
         {% endif %}
       {% endfor %}
       {% if page_obj.has_next %}
-        <li class="page-item"><a class="page-link" href="{{ url_prefix }}{{ page_obj.next_page_number }}{{ url_suffix }}" data-ga-label="Next">Next</a></li>
+        <li class="page-item"><a class="page-link" href="{{ url_prefix|force_escape }}{{ page_obj.next_page_number }}{{ url_suffix }}" data-ga-label="Next">Next</a></li>
       {% else %}
         <li class="page-item disabled"><span class="page-link">Next</span></li>
       {% endif %}
