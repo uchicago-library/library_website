@@ -1547,7 +1547,8 @@ class TestNotFoundPage(TestCase):
         self.assertNotIn("base/css/bootstrap.min.css", html)
         self.assertEqual(html.count("<h1>Page not found</h1>"), 1)
         self.assertIn('data-bs-toggle="tab"', html)
-        self.assertIn('href="/human-resources/"', html)
+        # The sections come from the Main navigation setting (site_settings tests).
+        self.assertIn('aria-label="Main navigation"', html)
         self.assertIn('action="/switchboard/"', html)
 
     def test_the_loop_404_view_survives_a_missing_koala(self):
@@ -1588,7 +1589,8 @@ class TestLoopBase(TestCase):
         self.assertIn("<h1>Poker night</h1>", html)
         self.assertEqual(html.count("<main"), 1)
         self.assertIn('aria-label="Main navigation"', html)
-        self.assertIn('href="/human-resources/"', html)
+        # The sections come from the Main navigation setting (site_settings tests).
+        self.assertIn('aria-label="Main navigation"', html)
         self.assertIn('id="section-nav"', html)
         # Loop's section title has no URL, so it isn't a link.
         self.assertIn('<h2 class="h5">Browse this Section</h2>', html)

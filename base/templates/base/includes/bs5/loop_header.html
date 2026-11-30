@@ -7,7 +7,8 @@
   id="global-navbar": that id attributes the public site's navigation in
   analytics, and Loop's sections are tracked by data-ga-* instead.
 
-  Context: search_query (on the search results page).
+  Context: search_query (on the search results page), settings (Wagtail's
+  settings context processor, for the Main navigation setting).
 {% endcomment %}
 <header role="banner" data-ga-category="Global Navbar">
   <div class="logo-bar bg-white">
@@ -27,11 +28,8 @@
     <div class="container-lg">
       <div class="collapse navbar-collapse" id="loop-navbar-collapse">
         <ul class="navbar-nav flex-grow-1" role="list" data-ga-subcategory="Sections">
-          <li class="nav-item"><a class="nav-link text-white" href="/human-resources/" data-ga-label="Human Resources">Human Resources</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="/departments/" data-ga-label="Departments">Departments</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="/groups/" data-ga-label="Committees &amp; Groups">Committees &amp; Groups</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="/documentation/" data-ga-label="Documents &amp; Policies">Documents &amp; Policies</a></li>
-          <li class="nav-item"><a class="nav-link text-white" href="/technical-support/" data-ga-label="Technical Support">Technical Support</a></li>
+          {# Loop's sections come from Settings › Main navigation on the Loop site (#1131). #}
+          {% include "base/includes/bs5/main_nav.html" with items=settings.site_settings.MainNavigation.items only %}
         </ul>
         {# The Site Chrome's navbar search (.global-navbar-search). #}
         <form action="{% url 'search' %}" method="get" role="search" class="global-navbar-search ms-md-auto py-2 py-md-0" data-ga-subcategory="Search">
