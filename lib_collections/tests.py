@@ -5,6 +5,7 @@ import unittest
 import simplejson
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache, caches
+from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import clear_url_caches
 from wagtail.models import Page, Site
@@ -1280,3 +1281,44 @@ class TestExhibitFiltering(TestCase):
         finally:
             # Clean up the additional exhibit we created
             another_web_exhibit.delete()
+
+
+class TestCollectionTemplates(TestCase):
+    """Browse and object templates on the design system's base."""
+
+    def render(self, template, **context):
+        return render_to_string(template, {"self": {"title": "A map"}, **context})
+
+    def test_object_page_viewer_citations_and_record(self):
+        html = self.render(
+            "lib_collections/collection_object_page.html",
+            iiif_url="https://iiif.example/viewer",
+            chicago="Chicago <i>style</i>",
+            apa="APA",
+            mla="MLA",
+            marklogic={"Creator": "Rand McNally"},
+        )
+        self.assertIn('class="ratio ratio-4x3', html)
+        self.assertIn('title="Viewer: A map"', html)
+        self.assertIn('data-bs-target="#object-citations"', html)
+        self.assertIn("Chicago <i>style</i>", html)
+        self.assertIn("Rand McNally", html)
+        self.assertNotIn("<script", html.split("<main")[1].split("</main>")[0])
+
+    def test_object_page_without_a_viewer_or_record_says_so(self):
+        html = self.render("lib_collections/collection_object_page.html")
+        self.assertIn("The viewer for this object can't be shown", html)
+        self.assertIn("This object's record can't be shown", html)
+        self.assertNotIn("Cite this", html)
+
+    def test_browse_states(self):
+        html = self.render(
+            "lib_collections/collection_browse.html",
+            browse_is_ready=True,
+            browses={"Maps": "/collex/maps/"},
+        )
+        self.assertIn('class="list-group-item list-group-item-action"', html)
+        html = self.render(
+            "lib_collections/collection_browse.html", internal_error=True
+        )
+        self.assertIn("This list can't be shown right now.", html)

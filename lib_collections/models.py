@@ -1053,6 +1053,9 @@ class CollectionPage(RoutablePageMixin, PublicBasePage):
             # default to subject browses if no browse type is specified in
             # route
             default_browse = all_browse_types.first()
+            if default_browse is None:
+                # A collection with no cluster browses has nothing to list.
+                raise Http404
             default = default_browse.label.lower()
             browse_type = default
             browse_title = unslugify_browse(browse_type)

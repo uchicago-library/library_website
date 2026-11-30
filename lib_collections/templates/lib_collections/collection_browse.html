@@ -1,50 +1,25 @@
-{% extends "base/public_base.html" %}
-{% load compress static %}
-{% load compile_static %}
-{% load wagtailcore_tags %}
-{% load wagtailroutablepage_tags %}
-{% load wagtailimages_tags %}
-
-
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "/base/css/collex-digital.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
-
-<!--  dev-note: h1 is within public_base from name of page - need to verify it pulls in the object name -->
+{% extends "base/public_base_bs5.html" %}
+{% comment %}
+  A collection's browse: the browse values of one type (subjects, places),
+  or one value's objects, through includes/general_listing.html.
+{% endcomment %}
 
 {% block content %}
-<!--   to-do: [ phase 2 ] add if statement for non-Universal viewer objects (eg: DMA) -->
+  {% if browse_title %}
+    <h2>{{ browse_title }}</h2>
+  {% endif %}
 
-    <div class="results">
-        {% if browse_title %}
-            <h2>{{ browse_title }}</h2>
-        {% else %}
-        {% endif %}
+  {% if browse_is_ready %}
+    {% include "includes/general_listing.html" %}
+  {% elif internal_error %}
+    <div class="alert alert-warning">
+      <p class="mb-0">This list can't be shown right now. Please <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/ask-contact/">let us know</a> it happened.</p>
     </div>
-
-    {% if browse_is_ready %}
-        <section class="browse-list">
-            {% include "includes/general_listing.html" %}
-        </section>
-    {% elif internal_error %}
-        <h4>
-            <p>We are experiencing an error with this browse listing.</p>
-            <p>Please <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/ask-contact/">contact us</a> to let us know this happened.</p>
-        </h4>
-    {% else %}
-        <h4>
-            <p>Not found. Are you sure you typed the URL correctly?</p>
-        </h4>
-    {% endif %}
-
+  {% else %}
+    <p>There's no such list in this collection. Check the address, or browse the collection from the sidebar.</p>
+  {% endif %}
 {% endblock %}
-
 
 {% block right_sidebar %}
-    {% include "includes/sidebar.html" %}
+  {% include "includes/sidebar.html" %}
 {% endblock %}
-
-{% block right_sidebar_classes %}coll-rightside{% endblock %}
-

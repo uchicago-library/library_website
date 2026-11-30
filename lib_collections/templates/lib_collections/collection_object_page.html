@@ -1,178 +1,84 @@
-{% extends "base/public_base.html" %}
-{% load compress static %}
-{% load compile_static %}
-{% load wagtailcore_tags %}
-{% load wagtailroutablepage_tags %}
-{% load wagtailimages_tags %}
-
-<!--  dev-note: h1 is within public_base from name of page - need to verify it pulls in the object name -->
-
-
-
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "/base/css/collex-digital.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
-
+{% extends "base/public_base_bs5.html" %}
+{% comment %}
+  One object of a digital collection: the IIIF viewer in a responsive frame,
+  its citations and share links, and its record from MarkLogic. The
+  citations are shown together behind one toggle, with no script.
+{% endcomment %}
 
 {% block meta %}
-    {% if zotero %}
-        {{ zotero|safe }}
-    {% else %}
-    {% endif %}
-    <meta property="og:url" content="{{ og_url }}" />
-    <link rel="canonical" href="{{ canonical_url }}" />
+  {% if zotero %}{{ zotero|safe }}{% endif %}
+  <meta property="og:url" content="{{ og_url }}">
+  <link rel="canonical" href="{{ canonical_url }}">
 {% endblock %}
 
-
 {% block content %}
+  {% if internal_error %}
+    <p>There's no such object in this collection. Check the address, or browse the collection from the sidebar.</p>
+  {% elif iiif_url %}
+    <div class="ratio ratio-4x3 mb-3">
+      <iframe src="{{ iiif_url }}" title="Viewer: {{ self.title }}" allowfullscreen></iframe>
+    </div>
 
-    <!--   to-do: [ phase 2 ] add if statement for non-Universal viewer objects (eg: DMA) -->
+    <div class="d-flex flex-wrap gap-2 mb-4" data-ga-subcategory="Object tools">
+      {% if chicago and mla and apa %}
+        <button class="btn btn-default" type="button" data-bs-toggle="collapse" data-bs-target="#object-citations" aria-expanded="false" aria-controls="object-citations">
+          <i class="fa-solid fa-quote-left me-1" aria-hidden="true"></i>Cite this
+        </button>
+      {% endif %}
+      <div class="dropdown">
+        <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <i class="fa-solid fa-share-nodes me-1" aria-hidden="true"></i>Share this
+        </button>
+        <ul class="dropdown-menu shadow">
+          <li><a class="dropdown-item" href="https://www.facebook.com/sharer/sharer.php?u={{ og_url|urlencode }}" data-ga-label="Facebook"><i class="fa-brands fa-facebook-f fa-fw me-2" aria-hidden="true"></i>Share on Facebook</a></li>
+          <li><a class="dropdown-item" href="https://twitter.com/intent/tweet?url={{ og_url|urlencode }}&amp;text={{ self.title|urlencode|truncatechars:254 }}" data-ga-label="X"><i class="fa-brands fa-x-twitter fa-fw me-2" aria-hidden="true"></i>Share on X (Twitter)</a></li>
+          <li><a class="dropdown-item" href="https://www.linkedin.com/shareArticle?mini=true&amp;url={{ og_url|urlencode }}&amp;title={{ self.title|urlencode }}&amp;source=lib.uchicago.edu" data-ga-label="LinkedIn"><i class="fa-brands fa-linkedin fa-fw me-2" aria-hidden="true"></i>Share on LinkedIn</a></li>
+          <li><a class="dropdown-item" href="https://pinterest.com/pin/create/button/?url={{ og_url|urlencode }}" data-ga-label="Pinterest"><i class="fa-brands fa-pinterest fa-fw me-2" aria-hidden="true"></i>Share on Pinterest</a></li>
+          <li><a class="dropdown-item" href="https://www.reddit.com/submit?url={{ og_url|urlencode }}&amp;title={{ self.title|urlencode }}" data-ga-label="Reddit"><i class="fa-brands fa-reddit-alien fa-fw me-2" aria-hidden="true"></i>Share on Reddit</a></li>
+        </ul>
+      </div>
+    </div>
 
-    <!-- @todo Figure out responsive iFrame. Oddness happening with UV iFrame when rendered in browser.
-               Ideal code:
-               <div class="embed-responsive embed-responsive-16by9">
-               <iframe class="embed-responsive-item" src="{{ iiif_url }}" allowfullscreen></iframe>
-               </div> -->
-
-    <script type="text/javascript">
-        const updateCitation = (elemValue) => {
-            const c = "{{ chicago|safe }}";1
-            const a = "{{ apa|safe }}";
-            const m = "{{ mla|safe }}";
-            if (elemValue == "chicago") {
-                document.getElementById("citationDisplay").innerHTML = c;
-            } else if (elemValue == "apa") {
-                document.getElementById("citationDisplay").innerHTML = a;
-            } else if (elemValue == "mla") {
-                document.getElementById("citationDisplay").innerHTML = m;
-            } else {
-                () => {};
-            }
-        }
-    </script>
-
-    {% if internal_error %}
-        <h4>
-            <p>Not found. Are you sure you typed the URL correctly?</p>
-        </h4>
-    {% elif iiif_url %}
-        <iframe src="{{ iiif_url }}" width="750" height="600" allowfullscreen frameborder="0"></iframe>
-
-        <!-- MT 3/16/21 we're temporarily taking the citation service out to get the display
-	       of the citations to look more like how they look in the catalog.  Once that's done,
-	       the plan is to uncomment this part. -->
-
-        <div class="col-xs-12 coll-dropdown">
-            {% if chicago and mla and apa %}
-                <div class="btn-group">
-                    <button type="button" class="btn btn-textonly dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" id="dropdownMenuButton">
-                        Cite this <span class="caret"></span>
-                    </button>
-                    <div class="dropdown-menu listings-dropdown" aria-labelledby="dropdownMenuButton">
-                        <div class="col-xs-12" id="hiddenCitation">
-                            <div class="col-sm-3 citationradios">
-                                <form>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio" id="chicago" name="styleButton" checked="true" value="chicago" onchange="updateCitation(this.value)">
-                                        <label class="form-check-label" for="chi">Chicago Style</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio" id="apa" name="styleButton" value="apa" onchange="updateCitation(this.value)">
-                                        <label class="form-check-label" for="apa">APA</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="radio" id="mla" name="styleButton" value="mla" onchange="updateCitation(this.value)">
-                                        <label class="form-check-label" for="mla">MLA</label>
-                                    </div>
-                                </form>
-                            </div>
-                            <!--  dev-note: UnsUre if we want these hardwired into the html or to do a for loop and put the logic elsewhere -->
-
-                            <div class="col-sm-9">
-                                <div id="citationDisplay">
-                                    {{ mla|safe }}
-                                </div>
-                                <div class="save-to-link">
-                                    {% if bibtex_link %}
-                                        <a href="{{ bibtex_link }}">Save to BibTeX</a>
-                                    {% else %}
-                                    {% endif %}
-                                    {% if endnote_link %}
-                                        <a href="{{ endnote_link }}">Save to Endnote</a>
-                                    {% else %}
-                                    {% endif %}
-                                </div>
-                            </div>
-
-                        </div> <!-- // END citation-drop -->
-                    </div> <!-- // END dropdown-menu -->
-                </div>  <!-- // END button group -->
-            {% else %}
-            {% endif %}
-
-            <div class="btn-group">
-                <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-textonly dropdown-toggle" type="button">
-                    <i class="fa fa-share-alt" aria-hidden="true"></i> Share this <span class="caret"></span>
-                </button>
-                <ul class="dropdown-menu listings-dropdown">
-                    <li>
-                        <a href="https://www.facebook.com/sharer/sharer.php?u={{og_url|urlencode}}" class="btn-floating" type="button" aria-label="share story on Facebook">Facebook &nbsp;<i aria-hidden="true" class="fa fa-facebook-f"></i></a>
-                    </li>
-                    <li>
-                        <a href="https://twitter.com/intent/tweet?url={{og_url|urlencode}}&text={{self.title|urlencode|truncatechars:254}}" class="btn-floating" type="button" aria-label="Share story on Twitter">Twitter &nbsp;<i aria-hidden="true" class="fa fa-twitter"></i></a>
-                    </li>
-                    <li>
-                        <a href="https://www.linkedin.com/shareArticle?mini=true&url={{og_url|urlencode}}&title={{self.title|urlencode}}&summary={{self.short_abstract|urlencode|truncatechars:50}}&source=lib.uchicago.edu" class="btn-floating" type="button" aria-label="Share story on Linkedin">LinkedIn &nbsp;<i aria-hidden="true" class="fa fa-linkedin"></i></a>
-                    </li>
-                    <li>
-                        <!-- TODO: neither does this -->
-                        <a href="https://pinterest.com/pin/create/button/?url={{og_url|urlencode}}&description={{self.short_abstract|urlencode|truncatechars:250}}" class="btn-floating" type="button" aria-label="Share story on Pinterest">Pinterest &nbsp;<i aria-hidden="true" class="fa fa-pinterest"></i></a>
-                    </li>
-                    <li>
-                        <!-- TODO: not sure whether this works yet -->
-                        <a href="https://www.reddit.com/submit?url={{og_url|urlencode}}&title={{self.title|urlencode}}" class="btn-floating" type="button" aria-label="Share story on Reddit">Reddit &nbsp;<i aria-hidden="true" class="fa fa-reddit-alien"></i></a>
-                    </li>
-                </ul>
-            </div>
-        </div>
-    {% else %}
-        <h4>
-            <p>We are temporarily unable to display the viewer for this object.</p>
-            <p>Please <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/ask-contact/">contact us</a> to let us know this happened.</p>
-        </h4>
+    {% if chicago and mla and apa %}
+      <div class="collapse" id="object-citations">
+        <section class="bg-body-tertiary rounded p-3 mb-4" aria-labelledby="object-citations-heading">
+          <h2 class="h5" id="object-citations-heading">Cite this object</h2>
+          <dl class="mb-0">
+            <dt>Chicago</dt><dd>{{ chicago|safe }}</dd>
+            <dt>APA</dt><dd>{{ apa|safe }}</dd>
+            <dt>MLA</dt><dd>{{ mla|safe }}</dd>
+          </dl>
+          {% if bibtex_link or endnote_link %}
+            <p class="mb-0 mt-2">
+              {% if bibtex_link %}<a href="{{ bibtex_link }}">Save to BibTeX</a>{% endif %}
+              {% if bibtex_link and endnote_link %} · {% endif %}
+              {% if endnote_link %}<a href="{{ endnote_link }}">Save to EndNote</a>{% endif %}
+            </p>
+          {% endif %}
+        </section>
+      </div>
     {% endif %}
+  {% else %}
+    <div class="alert alert-warning">
+      <p class="mb-0">The viewer for this object can't be shown right now. Please <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/ask-contact/">let us know</a> it happened.</p>
+    </div>
+  {% endif %}
 
-    {% if marklogic %}
-        <span itemscope itemtype="http://schema.org/CreativeWork"> <!-- schema.org wrapper -->
-            <dl>
-                {% for key, value in marklogic.items %}
-                    <dt>
-                        {{ key }}
-                    </dt>
-                    <!-- TODO: add SCHEMA.ORG property as itemprop in dd tag -->
-                    <!-- TODO: add handling for if an item has multiple value fields -->
-                    <!-- to-do: need to add better CSS handling for multiple value fields (multiple lines) -->
-                    <dd>
-                        {{ value }}
-                    </dd>
-                {% endfor %}
-            </dl>
-        </span> <!-- / schema.org wrapper -->
-    {% elif not internal_error %}
-        <h4>
-            <p>One of our servers is temporarily down.</p>
-            <p>Please <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/ask-contact/">contact us</a> to let us know this happened.</p>
-        </h4>
-    {% else %}
-    {% endif %}
-
+  {% if marklogic %}
+    <h2 class="h4">About this object</h2>
+    <dl class="row" itemscope itemtype="https://schema.org/CreativeWork">
+      {% for key, value in marklogic.items %}
+        <dt class="col-sm-3">{{ key }}</dt>
+        <dd class="col-sm-9">{{ value }}</dd>
+      {% endfor %}
+    </dl>
+  {% elif not internal_error %}
+    <div class="alert alert-warning">
+      <p class="mb-0">This object's record can't be shown right now. Please <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/ask-contact/">let us know</a> it happened.</p>
+    </div>
+  {% endif %}
 {% endblock %}
 
 {% block right_sidebar %}
-    {% include "includes/sidebar.html" %}
+  {% include "includes/sidebar.html" %}
 {% endblock %}
-
-{% block right_sidebar_classes %}coll-rightside{% endblock %}
-
