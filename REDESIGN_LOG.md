@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1115 next: collecting_area_page.html, then collections_index_page.html with its header_*/collections_formats/exhibit_results partials, then exhibit_page.html and exhibit_child_page.html. Collection, browse and object pages done (0a4d1550, 5963907c).
+**Resume here:** #1115 next: collections_index_page.html (/collex/) with header_collections/header_exhibits/header_subject, collections_formats.html and exhibit_results.html; then exhibit_page.html and exhibit_child_page.html. Collecting area done (abf6af1f).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
