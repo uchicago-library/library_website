@@ -1,6 +1,6 @@
 # Redesign run log (#1109)
 
-**Resume here:** #1117 next: results/results.html, then findingaids/finding_aids_page.html. Directory done (a4dab070).
+**Resume here:** #1117 next: findingaids/finding_aids_page.html (with the pagination partial), then grep for templates still extending public_base.html. Results done (24fcd495).
 
 Branch `1109-redesign-batch`, created from `1113-shared-partials-for-bootstrap-5` (`ca49299c`), with `origin/master` (`428e34d5`) merged in at `eee4f2ab`. The prompt is in `REDESIGN_PROMPT.md`.
 
