@@ -226,7 +226,7 @@ On Special Collections pages at 1280px, the footer's address column holds "The H
 
 ## Final report
 
-**State.** The redesign batch is on `1109-redesign-batch`, 117 commits after the setup merge (`eee4f2ab`), unpushed. Each commit is prefixed with its issue number. Every public and Loop page template is on the design system: public pages on `base/public_base_bs5.html` (Bootstrap 5), Loop on `base/intranet_base_bs5.html`. No page template extends either old base.
+**State.** The redesign batch is on `1109-redesign-batch`, 115 commits after the setup merge (`eee4f2ab`), unpushed. Each commit is prefixed with its issue number. Every public and Loop page template is on the design system: public pages on `base/public_base_bs5.html` (Bootstrap 5), Loop on `base/intranet_base_bs5.html`. No page template extends either old base.
 
 **Checks at the end.**
 - `./manage.py test` (serial): 542 tests, 3 errors, all from the university directory service, which isn't reachable here (`staff.test_integration` ×2 and `staff.test_unit.ListStaffWagtail.test_empty_library_unit_does_not_crash`). They fail the same way without the redesign.
