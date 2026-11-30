@@ -108,11 +108,11 @@ For a band that calls visitors to act, with a heading, a sentence or two and but
 Short, parallel pieces of content, such as three services each with a sentence and a button, can sit side by side in the main column. Use Bootstrap's grid with `.row-cols-*`, so every column has the same width, and `.g-4` between them.
 
 - **Below `md` they stack**, in reading order.
-- **Beside a sidebar, two across at most** (`.row-cols-md-2`): the main column is too narrow for more. On a page with no sidebar, three columns go across from `lg`; four sit two by two from `md` and go four across from `lg`.
+- **Beside a sidebar, two across at most** (`.row-cols-md-2`): the main column is too narrow for more. On a page with no sidebar, three columns stack until `lg` and then go across (two and one would look unfinished); four sit two by two from `md` and go four across from `lg`.
 - **Each column is a short piece**: a heading in its text if it needs one, a paragraph or two, and at most one [button group](/design/implementation/components/#buttons). Long text belongs in one column, where lines keep their length.
 
 ```html
-<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+<div class="row row-cols-1 row-cols-lg-3 g-4">
   <div class="col"><!-- text, then a button group --></div>
   <div class="col">…</div>
   <div class="col">…</div>
