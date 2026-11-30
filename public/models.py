@@ -25,7 +25,6 @@ from wagtail.search import index
 from base.models import (
     Address,
     CarouselItem,
-    DefaultBodyFields,
     Email,
     IconLinkItem,
     LinkBlock,
@@ -35,6 +34,7 @@ from base.models import (
     RawHTMLBodyField,
     ReusableContentBlock,
     SocialMediaFields,
+    StandardBodyFields,
 )
 from base.utils import unfold
 from public.utils import get_features
@@ -145,7 +145,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
 
     # Page content
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
     )
 

@@ -1,0 +1,30 @@
+{% load wagtailcore_tags wagtailimages_tags %}
+{% comment %}
+  Section block (Components › Sections). The classes, the image's sizes and
+  focal point, and whether it bleeds to the viewport's edges come from
+  SectionBlock.get_context: it bleeds only on a page with no sidebar.
+
+  Context: value (layout, theme, image, image_alt, heading, text, buttons),
+  section_classes, layout, split, bleed, on_dark, image_sizes, image_style,
+  heading_id.
+{% endcomment %}
+<section class="{{ section_classes }}" aria-labelledby="{{ heading_id }}" data-ga-subcategory="Section">
+  {% if layout == "image" %}
+    {% picture value.image format-{avif,jpeg} width-{640,1024,1600,2048} sizes=image_sizes class="section__image" alt="" style=image_style %}
+  {% elif split %}
+    <div class="section__media">
+      {% picture value.image format-{avif,jpeg} width-{480,800,1200} sizes=image_sizes class="section__image" alt=value.image_alt style=image_style %}
+    </div>
+  {% endif %}
+  <div class="section__inner">
+    {% if bleed and not split %}<div class="container-md"><div class="row"><div class="col-lg-10 mx-auto">{% endif %}
+    <div class="section__content">
+      <h2 id="{{ heading_id }}">{{ value.heading }}</h2>
+      {% if value.text %}{{ value.text }}{% endif %}
+      {% if value.buttons.buttons %}
+        {% include_block value.buttons with on_dark=on_dark %}
+      {% endif %}
+    </div>
+    {% if bleed and not split %}</div></div></div>{% endif %}
+  </div>
+</section>

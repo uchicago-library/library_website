@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import urllib
+import uuid
 from datetime import datetime
 
 import pandas as pd
@@ -1081,6 +1082,172 @@ class ButtonGroupBlock(StructBlock):
         }
 
 
+class OptionalButtonGroupBlock(ButtonGroupBlock):
+    """A button group that may be left empty, for the section block."""
+
+    # Empty by default: Wagtail's ListBlock otherwise starts with one empty
+    # button, whose required text stops a section without buttons saving.
+    buttons = ListBlock(
+        ButtonLinkBlock(), min_num=0, max_num=3, default=[], label="Buttons"
+    )
+
+
+SECTION_LAYOUTS = [
+    ("plain", "Plain background"),
+    ("image", "Text over an image"),
+    ("split-start", "Image beside the text, image first"),
+    ("split-end", "Image beside the text, text first"),
+]
+
+SECTION_THEMES = [("light", "Light grey"), ("dark", "Dark")]
+
+
+class SectionBlock(StructBlock):
+    """
+    A full-width band for a call to action or a landing page's parts: a
+    heading, a sentence or two and up to three buttons (Components ›
+    Sections, #1123). Each option maps to one of the component's variants.
+    """
+
+    layout = ChoiceBlock(
+        choices=SECTION_LAYOUTS,
+        default="plain",
+        help_text="On a phone, an image beside the text moves above it.",
+    )
+    theme = ChoiceBlock(
+        choices=SECTION_THEMES,
+        default="light",
+        help_text="The background of the plain and image-beside-the-text "
+        "layouts. Text over an image is always white on the darkened image.",
+    )
+    image = ImageChooserBlock(
+        required=False,
+        help_text="Needed for the image layouts. Set the image's focal point "
+        "in the image library, so its subject stays in view at every width.",
+    )
+    image_alt = CharBlock(
+        required=False,
+        label="Image description",
+        help_text="Only for an image beside the text: describe it if it shows "
+        "something the text doesn't say; leave blank if it's decorative. An "
+        "image behind text is always treated as decorative.",
+    )
+    heading = CharBlock(
+        max_length=80,
+        help_text="A short heading. It's one of the page's main headings "
+        "(heading 2).",
+    )
+    text = RichTextBlock(
+        required=False,
+        features=["bold", "italic", "link"],
+        help_text="A sentence or two. A section is for one message and the "
+        "actions that follow from it.",
+    )
+    buttons = OptionalButtonGroupBlock(required=False)
+
+    def clean(self, value):
+        value = super().clean(value)
+        if value.get("layout") != "plain" and not value.get("image"):
+            raise StructBlockValidationError(
+                block_errors={
+                    "image": ValidationError(
+                        "Choose an image for this layout, or change the layout "
+                        "to a plain background."
+                    )
+                }
+            )
+        return value
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        parent_context = parent_context or {}
+        image = value.get("image")
+        layout = value.get("layout") or "plain"
+        if layout != "plain" and not image:
+            layout = "plain"
+        theme = value.get("theme") or "light"
+        split = layout in ("split-start", "split-end")
+        page = parent_context.get("page")
+        # Full bleed only where nothing sits beside the body column.
+        bleed = bool(page) and not (
+            parent_context.get("has_left_sidebar")
+            or getattr(page, "has_right_sidebar", False)
+        )
+        classes = ["section"]
+        if layout == "image":
+            classes.append("section--image")
+        else:
+            classes.append(f"section--{theme}")
+        if split:
+            classes.append("section--split")
+            if layout == "split-end":
+                classes.append("section--split-end")
+        if bleed:
+            classes.append("section--bleed")
+        # The image spans the viewport, or half of it beside the text from lg;
+        # in a column beside a sidebar it spans the column (sections stack).
+        if not bleed:
+            sizes = "(min-width: 1200px) 760px, (min-width: 992px) 620px, 100vw"
+        elif split:
+            sizes = "(min-width: 992px) 50vw, 100vw"
+        else:
+            sizes = "100vw"
+        context.update(
+            {
+                "section_classes": " ".join(classes),
+                "layout": layout,
+                "split": split,
+                "bleed": bleed,
+                "on_dark": layout == "image" or theme == "dark",
+                "image_sizes": sizes,
+                "image_style": f"--section-focus: {focal_point(image)}",
+                "heading_id": f"section-{uuid.uuid4().hex[:8]}",
+            }
+        )
+        return context
+
+    class Meta:
+        icon = "pick"
+        label = "Section"
+        label_format = "Section: {heading}"
+        template = "base/blocks/section.html"
+        description = (
+            "A band that sets one part of the page apart, for a call to "
+            "action or a landing page: a heading, a sentence or two and up to "
+            "three buttons, on a plain background, over an image or beside "
+            "one. Use one or two per page, not for ordinary text."
+        )
+        preview_value = {
+            "layout": "plain",
+            "theme": "dark",
+            "heading": "Support the Library",
+            "text": "<p>Gifts fund collections, spaces and the people who care "
+            "for them.</p>",
+            "buttons": {
+                "highlight_first": True,
+                "buttons": [
+                    {"text": "Make a gift", "link_external": "https://example.com/"},
+                    {
+                        "text": "Other ways to give",
+                        "link_external": "https://example.com/",
+                    },
+                ],
+            },
+        }
+
+
+def focal_point(image):
+    """
+    An image's focal point as a CSS object-position, such as "30% 40%", for
+    the section block; the centre when none is set.
+    """
+    if not image or image.focal_point_x is None or not image.width:
+        return "50% 50%"
+    x = round(image.focal_point_x / image.width * 100)
+    y = round(image.focal_point_y / image.height * 100)
+    return f"{x}% {y}%"
+
+
 class ButtonBlock(StructBlock):
     """
     No longer offered: replaced by ButtonGroupBlock in #1123. Kept because
@@ -1692,6 +1859,18 @@ Use <em>text</em> for italics, <strong>text</strong> for bold, and \
         group="Layout and Data",
     )
     markdown = MarkdownBlock(icon="code", label="Markdown", group="Layout and Data")
+
+    class Meta:
+        required = False
+
+
+class StandardBodyFields(DefaultBodyFields):
+    """
+    The standard page's body: the default blocks, plus the section block for
+    landing pages (#1123).
+    """
+
+    section = SectionBlock(group="Layout and Data")
 
     class Meta:
         required = False

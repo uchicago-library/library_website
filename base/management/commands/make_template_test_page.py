@@ -39,6 +39,7 @@ from units.models import UnitPage
 from units.utils import get_default_unit
 
 SLUG = "template-test-page"
+FULL_WIDTH_SLUG = "template-test-page-full-width"
 LIBRARY = "https://www.lib.uchicago.edu/"
 TEXT = (
     "<p>A paragraph with <a href='https://www.lib.uchicago.edu/'>a link</a>, "
@@ -220,6 +221,45 @@ def body(image, staff, snippet):
     return blocks
 
 
+def landing_blocks(image):
+    """
+    One section block in each layout and theme (#1123). Without an image,
+    only the plain layouts, which need none.
+    """
+    buttons = {
+        "highlight_first": True,
+        "buttons": [
+            {"text": "Main action", "link_external": LIBRARY},
+            {"text": "Second action", "link_external": LIBRARY},
+        ],
+    }
+    variants = [("plain", "light"), ("plain", "dark")]
+    if image:
+        variants += [
+            ("image", "light"),
+            ("split-start", "light"),
+            ("split-end", "dark"),
+        ]
+    blocks = [{"type": "heading", "value": {"text": "Sections", "level": "h2"}}]
+    for layout, theme in variants:
+        blocks.append(
+            {
+                "type": "section",
+                "value": {
+                    "layout": layout,
+                    "theme": theme,
+                    "image": image.id if image and layout != "plain" else None,
+                    "image_alt": "",
+                    "heading": f"Section: {layout}, {theme}",
+                    "text": "<p>A sentence or two that says why to act, with "
+                    "<a href='https://www.lib.uchicago.edu/'>a link</a>.</p>",
+                    "buttons": buttons,
+                },
+            }
+        )
+    return blocks
+
+
 class Command(BaseCommand):
     help = (
         "Create or update a draft standard page with every widget and block, "
@@ -257,14 +297,25 @@ class Command(BaseCommand):
             )
 
         self.fill(page, image, staff, snippet)
-        if created:
-            parent.add_child(instance=page)
-        page.save_revision(log_action=True)
+        self.save_draft(parent, page, created)
 
-        self.stdout.write(
-            f"{'Created' if created else 'Updated'} draft page {page.id}: "
-            f"preview it at /admin/pages/{page.id}/view_draft/"
+        # A second page with no sidebar, where sections span the viewport.
+        wide = StandardPage.objects.child_of(parent).filter(
+            slug=FULL_WIDTH_SLUG
+        ).first() or StandardPage(slug=FULL_WIDTH_SLUG, live=False)
+        if wide.live:
+            raise CommandError(f"{wide.url_path} is published. Unpublish it first.")
+        wide_created = wide.pk is None
+        wide.title = "Template test page (full width)"
+        wide.show_in_menus = False
+        wide.exclude_from_search_engines = True
+        wide.search_description = "The landing page blocks on a page with no sidebar."
+        wide.unit = default_unit()
+        wide.page_maintainer = wide.editor = wide.content_specialist = staff
+        wide.body = [{"type": "paragraph", "value": {"paragraph": TEXT}}] + (
+            landing_blocks(image)
         )
+        self.save_draft(parent, wide, wide_created)
         self.stdout.write(f"Owner: {staff.title} ({staff.cnetid}).")
         for name, found in [
             ("image", image),
@@ -274,6 +325,15 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"No {name} in the database: its blocks are left out."
                 )
+
+    def save_draft(self, parent, page, created):
+        if created:
+            parent.add_child(instance=page)
+        page.save_revision(log_action=True)
+        self.stdout.write(
+            f"{'Created' if created else 'Updated'} draft page {page.id}: "
+            f"preview it at /admin/pages/{page.id}/view_draft/"
+        )
 
     def get_owner(self, cnetid):
         if cnetid:
@@ -310,7 +370,7 @@ class Command(BaseCommand):
         page.unit = default_unit()
         page.page_maintainer = page.editor = page.content_specialist = staff
 
-        page.body = body(image, staff, snippet)
+        page.body = body(image, staff, snippet) + landing_blocks(image)
 
         # Banner and carousel
         if image:

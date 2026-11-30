@@ -3,6 +3,7 @@ StreamField block templates on the design system (#1113, #1123): each branch
 that depends on a block's value, and the hooks scripts rely on.
 """
 
+from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.test import TestCase
@@ -20,6 +21,7 @@ from base.models import (
     HeadingBlock,
     ImageBlock,
     ReusableContentBlock,
+    SectionBlock,
     SoloImage,
     VideoEmbedBlock,
 )
@@ -236,3 +238,65 @@ class ButtonGroupBlockTestCase(TestCase):
         block.clean(
             block.to_python({"text": "Go", "link_external": "https://a.example/"})
         )
+
+
+class SectionBlockTestCase(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.image = make_image("Reading room")
+        cls.image.focal_point_x, cls.image.focal_point_y = 160, 360
+        cls.image.focal_point_width = cls.image.focal_point_height = 10
+        cls.image.save()
+
+    def value(self, **fields):
+        block = SectionBlock()
+        return block, block.to_python(
+            {"layout": "plain", "theme": "light", "heading": "Visit", **fields}
+        )
+
+    def context(self, sidebar=False, **fields):
+        block, value = self.value(**fields)
+        page = SimpleNamespace(has_right_sidebar=sidebar)
+        return block.get_context(value, {"page": page, "has_left_sidebar": False})
+
+    def test_each_layout_maps_to_its_variant(self):
+        image = self.image.pk
+        for fields, expected in [
+            ({"theme": "dark"}, "section section--dark"),
+            ({"layout": "image", "image": image}, "section section--image"),
+            (
+                {"layout": "split-end", "image": image},
+                "section section--light section--split section--split-end",
+            ),
+        ]:
+            with self.subTest(**fields):
+                classes = self.context(sidebar=True, **fields)["section_classes"]
+                self.assertEqual(classes, expected)
+
+    def test_it_bleeds_only_on_a_page_with_no_sidebar(self):
+        self.assertIn("section--bleed", self.context()["section_classes"])
+        self.assertNotIn(
+            "section--bleed", self.context(sidebar=True)["section_classes"]
+        )
+
+    def test_dark_surfaces_get_the_light_buttons(self):
+        self.assertTrue(self.context(theme="dark")["on_dark"])
+        self.assertFalse(self.context()["on_dark"])
+
+    def test_the_image_is_cropped_round_its_focal_point(self):
+        context = self.context(layout="image", image=self.image.pk)
+        # The test image is 640x480.
+        self.assertEqual(context["image_style"], "--section-focus: 25% 75%")
+        html = SectionBlock().render(
+            self.value(layout="image", image=self.image.pk)[1],
+            {"page": SimpleNamespace(has_right_sidebar=True)},
+        )
+        self.assertIn('alt=""', html)
+        self.assertIn("--section-focus: 25% 75%", html)
+
+    def test_an_image_layout_needs_an_image(self):
+        block, value = self.value(layout="split-start")
+        with self.assertRaises(StructBlockValidationError):
+            block.clean(value)
+        # Stored without one, it falls back to a plain band.
+        self.assertEqual(self.context(layout="image")["layout"], "plain")
