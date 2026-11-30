@@ -1322,3 +1322,27 @@ class TestCollectionTemplates(TestCase):
             "lib_collections/collection_browse.html", internal_error=True
         )
         self.assertIn("This list can't be shown right now.", html)
+
+
+class TestCollectingAreaTemplate(TestCase):
+    """collecting_area_page.html on the design system's base."""
+
+    def test_renders_its_features_as_link_cards(self):
+        html = render_to_string(
+            "lib_collections/collecting_area_page.html",
+            {
+                "self": {
+                    "title": "Star Trek",
+                    "first_feature": True,
+                    "has_right_sidebar": True,
+                },
+                "features": [("Deep Space Nine", "/ds9/", "A station.", None)],
+                "related_subject_specialists": [
+                    ("Jean-Luc Picard", "Captain", "", "", [("555", "Bridge")], None)
+                ],
+            },
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertIn('<a class="stretched-link" href="/ds9/"', html)
+        # The faculty exchange showed nowhere before (a misspelled variable).
+        self.assertIn("<br>Bridge", html)

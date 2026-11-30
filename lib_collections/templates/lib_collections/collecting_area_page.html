@@ -1,179 +1,144 @@
-{% extends "base/public_base.html" %}
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
-
+{% extends "base/public_base_bs5.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+{% comment %}
+  A collecting area: its statement and policy, research guides, reference,
+  circulating and archival materials, featured collections and exhibits as
+  link cards, and other local collections. The right sidebar holds the
+  access location, subject specialists and related content.
+{% endcomment %}
 
 {% block content %}
-    <article>
-        <div class="row">
-            <div class="col-xs-12">
+  {% if self.thumbnail or default_image %}
+    <figure class="figure figure-end">
+      {% if self.thumbnail %}
+        {% picture self.thumbnail format-{avif,jpeg} width-{240,480} sizes="240px" class="figure-img img-fluid rounded" alt="" %}
+        {% if self.thumbnail_caption %}<figcaption class="figure-caption">{{ self.thumbnail_caption }}</figcaption>{% endif %}
+      {% else %}
+        {% picture default_image format-{avif,jpeg} width-{240,480} sizes="240px" class="figure-img img-fluid rounded" alt="" %}
+      {% endif %}
+    </figure>
+  {% endif %}
 
-                <figure class="imgcaption coll-thumb">
-                    {% if self.thumbnail %}
-                        {% image self.thumbnail width-200 class="img-responsive" %}
-                        {% if self.thumbnail_caption %}
-                            <figcaption>{{ self.thumbnail_caption }}</figcaption>
-                        {% endif %}
-                    {% else %}
-                        {% if default_image %}
-                            {% image default_image width-200 alt="" %}
-                        {% endif %}
-                    {% endif %}
-                </figure>
+  {% include_block self.collecting_statement %}
 
-                {% include_block self.collecting_statement %}
+  {% if self.policy_link_url and self.policy_link_text %}
+    <p><a class="btn btn-default" href="{{ self.policy_link_url }}">{{ self.policy_link_text }}</a></p>
+  {% endif %}
 
-                {% if self.policy_link_url and self.policy_link_text %}
-                    <a class="btn btn-morecoll" href="{{ self.policy_link_url }}">{{ self.policy_link_text }}</a>
-                {% endif %}
+  {% if lib_guides %}
+    <h2 class="clear-both">Research guides</h2>
+    <p>Find articles, online texts and other resources.</p>
+    <ul>
+      {% for l in lib_guides %}
+        <li><a href="{{ l.guide_link_url }}">{{ l.guide_link_text }}</a></li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 
+  {% if self.reference_materials %}
+    <h2 class="clear-both">Reference materials</h2>
+    {{ self.reference_materials|richtext }}
+  {% endif %}
 
-                {% if lib_guides %}
-                    <h2>Research Guides</h2>
-                    <p>Find articles, online texts, and other resources.<br/>
-                        {% for l in lib_guides %}
-                            <a class="coll-access" href="{{ l.guide_link_url }}">{{ l.guide_link_text }}</a><br/>
-                        {% endfor %}
-                    </p>
-                {% endif %}
+  {% if self.circulating_materials %}
+    <h2 class="clear-both">Circulating materials</h2>
+    {{ self.circulating_materials|richtext }}
+  {% endif %}
 
+  {% if self.archival_link_url and self.archival_link_text %}
+    <h2 class="clear-both">Archival materials</h2>
+    <p><a href="{{ self.archival_link_url }}">{{ self.archival_link_text }}</a></p>
+  {% endif %}
 
-                {% if self.reference_materials %}
-                    <h2>Reference Materials</h2>
-                    {{ self.reference_materials|richtext }}
-                {% endif %}
-
-                {% if self.circulating_materials %}
-                    <h2>Circulating Materials</h2>
-                    {{ self.circulating_materials|richtext }}
-                {% endif %}
-
-                {% if self.archival_link_url and self.archival_link_text %}
-                    <h2>Archival Materials</h2>
-                    <p><a class="coll-access" href="{{ self.archival_link_url }}">{{ self.archival_link_text }}</a></p>
-                {% endif %}
-
-                {% if self.first_feature %}
-                    <div class="home-modwrapper">
-                        <h2>Featured Collections &amp; Exhibits</h2>
-                        <div class="news-wrap">
-                            {% for title, url, abstract, thumb in features %}
-                                <div class="newsblock col-xs-12 col-sm-6 col-md-3">
-
-                                    {% if thumb %}
-                                        <figure class="embed">
-                                            <div class="figure-wrap">
-                                                <a href="{{url}}">
-                                                    {% if thumb %}
-                                                        {% image thumb width-200 class="img-responsive" %}
-                                                    {% endif %}
-                                                </a>
-                                            </div>
-                                        </figure>
-                                    {% endif %}
-                                    <a href="{{url}}"><h3>{{title}}</h3></a>
-                                    <p>{{abstract}}</p>
-                                </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                {% endif %}
-
-                {% if self.supplementary_header and self.supplementary_text %}
-                    <h2>{{ self.supplementary_header }}</h2>
-                    <p>{{ self.supplementary_text|richtext }}</p>
-                {% endif %}
-
-
-                {% if regional_collections %}
-                    <h2>Other Local Collections</h2>
-                    <p>
-                        {% for coll in regional_collections %}
-                            <p><a href="{{ coll.regional_collection_url }}">{{ coll.regional_collection_name }}</a><br/>{{ coll.regional_collection_description }}</p>
-                        {% endfor %}
-                    </p>
-                {% endif %}
+  {% if self.first_feature %}
+    <h2 class="clear-both">Featured collections and exhibits</h2>
+    <ul class="row row-cols-1 row-cols-sm-2 g-4 list-unstyled mb-4" data-ga-subcategory="Featured Collections & Exhibits">
+      {% for title, url, abstract, thumb in features %}
+        <li class="col">
+          <div class="card h-100">
+            {% if thumb %}
+              {% picture thumb format-{avif,jpeg} fill-{400x267,800x533} sizes="(min-width: 576px) 50vw, 100vw" class="card-img-top h-auto" alt="" %}
+            {% endif %}
+            <div class="card-body">
+              <p class="h5 card-title"><a class="stretched-link" href="{{ url }}" data-ga-label="{{ title }}">{{ title }}</a></p>
+              {% if abstract %}<p class="card-text small mb-0">{{ abstract }}</p>{% endif %}
             </div>
-        </div><!--/.row-->
-    </article>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% if self.supplementary_header and self.supplementary_text %}
+    <h2 class="clear-both">{{ self.supplementary_header }}</h2>
+    {{ self.supplementary_text|richtext }}
+  {% endif %}
+
+  {% if regional_collections %}
+    <h2 class="clear-both">Other local collections</h2>
+    <ul class="list-unstyled">
+      {% for coll in regional_collections %}
+        <li class="mb-3"><a href="{{ coll.regional_collection_url }}">{{ coll.regional_collection_name }}</a>{% if coll.regional_collection_description %}<br>{{ coll.regional_collection_description }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 {% endblock %}
 
 {% block right_sidebar %}
-    {% if self.collection_location %}
-        <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-            <h2>Access Location</h2>
-            <p><a href="{{ self.collection_location.url }}">{{ self.collection_location.title }}</a></p>
-        </div>
-    {% endif %}
+  {% if self.collection_location %}
+    <section data-ga-subcategory="Access Location">
+      <h2 class="h5">Access location</h2>
+      <p class="mb-0"><a href="{{ self.collection_location.url }}">{{ self.collection_location.title }}</a></p>
+    </section>
+  {% endif %}
 
-    {% if related_subject_specialists %}
-        <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-            {% for staff_title, staff_position_title, staff_url, staff_email, phone_and_fac, staff_thumb in related_subject_specialists %}
-                <h2>Subject Specialist</h2>
-                <p>
-                    {% if staff_url and staff_title%}
-                        <a href="{{ staff_url }}">{{ staff_title }}</a>
-                    {% else %}
-                        {{ staff_title }}
-                    {% endif %}
+  {% if related_subject_specialists %}
+    <section data-ga-subcategory="Subject Specialist">
+      <h2 class="h5">Subject specialist{{ related_subject_specialists|length|pluralize }}</h2>
+      {% for staff_title, staff_position_title, staff_url, staff_email, phone_and_fac, staff_thumb in related_subject_specialists %}
+        <p class="{% if forloop.last %}mb-0{% endif %}">
+          {% if staff_url and staff_title %}<a href="{{ staff_url }}">{{ staff_title }}</a>{% else %}{{ staff_title }}{% endif %}
+          {% if staff_position_title %}<br><em>{{ staff_position_title }}</em>{% endif %}
+          {% if staff_email %}<br><a href="mailto:{{ staff_email }}">{{ staff_email }}</a>{% endif %}
+          {% for staff_phone, staff_fac in phone_and_fac %}
+            {% if staff_phone %}<br>{{ staff_phone }}{% endif %}
+            {% if staff_fac %}<br>{{ staff_fac }}{% endif %}
+          {% endfor %}
+        </p>
+      {% endfor %}
+    </section>
+  {% endif %}
 
-                    {% if staff_position_title %}
-                        <br/><em>{{ staff_position_title }}</em><br/>
-                    {% endif %}
+  {% if self.related_collecting_areas.all %}
+    <section data-ga-subcategory="Related Collecting Area">
+      <h2 class="h5">Related collecting areas</h2>
+      <ul class="list-unstyled mb-0">
+        {% for rca in self.related_collecting_areas.all %}
+          <li><a href="{% pageurl rca.related_collecting_area %}">{{ rca.related_collecting_area.title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 
-                    {% if staff_email %}
-                        <a href="mailto:{{ staff_email }}">{{ staff_email }}</a><br/>
-                    {% endif %}
+  {% if related_collections %}
+    <section data-ga-subcategory="Related Collections">
+      <h2 class="h5">Related collections</h2>
+      <ul class="list-unstyled mb-0">
+        {% for title, href in related_collections %}
+          <li><a href="{{ href }}">{{ title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 
-                    {% for staff_phone, staff_fac in phone_and_fac %}
-
-                        {% if staff_phone %}
-                            {{ staff_phone }}<br/>
-                        {% endif %}
-
-                        {% if staff_facu %}
-                            {{ staff_fac }}
-                        {% endif %}
-
-                    {% endfor %}
-                </p>
-            {% endfor %}
-        </div>
-    {% endif %}
-
-
-    {% if self.related_collecting_areas.all %}
-        <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-            <h2>Related Collecting Area</h2>
-            {% for rca in self.related_collecting_areas.all %}
-                <p><a href="{% pageurl rca.related_collecting_area %}">{{ rca.related_collecting_area.title }}</a></p>
-            {% endfor %}
-        </div>
-    {% endif %}
-
-
-    {% if related_collections %}
-        <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-            <h2>Related Collections</h2>
-            <ul>
-                {% for title, href in related_collections %}
-                    <li><a href="{{href}}">{{title}}</a></li>
-                {% endfor %}
-            </ul>
-        </div>
-    {% endif %}
-
-    {% if related_exhibits %}
-        <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-            <h2>Related Exhibits</h2>
-            <ul>
-                {% for title, href in related_exhibits %}
-                    <li><a href="{{href}}">{{title}}</a></li>
-                {% endfor %}
-            </ul>
-        </div>
-    {% endif %}
+  {% if related_exhibits %}
+    <section data-ga-subcategory="Related Exhibits">
+      <h2 class="h5">Related exhibits</h2>
+      <ul class="list-unstyled mb-0">
+        {% for title, href in related_exhibits %}
+          <li><a href="{{ href }}">{{ title }}</a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
 {% endblock %}
-
-{% block right_sidebar_classes %}coll-rightside{% endblock %}
-
