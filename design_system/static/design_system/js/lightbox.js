@@ -7,6 +7,10 @@
 //     <img src="small.jpg" alt="…">
 //   </a>
 //
+// The modal shows the image's caption under it: the content of the
+// <figcaption> in the link's <figure>, without any element marked
+// data-ucl-lightbox-skip (the caption's title, already the modal's heading).
+//
 // Without JavaScript, or with a modifier key held, the link opens the image
 // itself. Needs Bootstrap's bundle (bootstrap.bundle.min.js). Documented under
 // Components › Images; the image class is in scss/components/_images.scss.
@@ -28,11 +32,9 @@
       '<h2 class="modal-title h5" id="ucl-lightbox-title"></h2>' +
       '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>' +
       '</div>' +
-      '<div class="modal-body text-center">' +
-      '<img class="lightbox__image img-fluid" alt="">' +
-      '</div>' +
-      '<div class="modal-footer justify-content-start">' +
-      '<a data-ucl-lightbox-original href="">View the image on its own</a>' +
+      '<div class="modal-body">' +
+      '<div class="text-center"><img class="lightbox__image img-fluid" alt=""></div>' +
+      '<div class="figure-caption mt-3" data-ucl-lightbox-caption hidden></div>' +
       '</div>' +
       '</div>' +
       '</div>';
@@ -68,9 +70,21 @@
       link.getAttribute('data-ucl-lightbox') || alt || 'Image';
     image.setAttribute('src', link.getAttribute('href'));
     image.setAttribute('alt', alt || '');
-    modal
-      .querySelector('[data-ucl-lightbox-original]')
-      .setAttribute('href', link.getAttribute('href'));
+    // The caption, citation and source from the image's figure.
+    var caption = modal.querySelector('[data-ucl-lightbox-caption]');
+    var figure = link.closest('figure');
+    var source = figure ? figure.querySelector('figcaption') : null;
+    caption.innerHTML = '';
+    if (source) {
+      var copy = source.cloneNode(true);
+      copy.querySelectorAll('[data-ucl-lightbox-skip]').forEach(function (el) {
+        el.remove();
+      });
+      while (copy.firstChild) {
+        caption.appendChild(copy.firstChild);
+      }
+    }
+    caption.hidden = !caption.textContent.trim();
     bootstrap.Modal.getOrCreateInstance(modal).show();
   });
 })();
