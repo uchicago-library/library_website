@@ -4,8 +4,8 @@
   (Components › Images). Each opens larger in the lightbox. Alt text falls
   back to the image's title, as before.
 
-  Context: value (image_one, image_two: each image, citation, caption,
-  alt_text).
+  Context: value (image_one, image_two: each image, title, caption,
+  citation, alt_text).
 {% endcomment %}
 <div class="row row-cols-1 row-cols-sm-2 g-4 mb-3 clear-both">
   {% include "base/blocks/duo_img_item.html" with value=value.image_one only %}

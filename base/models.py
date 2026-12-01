@@ -4,6 +4,7 @@ import re
 import urllib
 import uuid
 from datetime import datetime
+from functools import cached_property
 
 import pandas as pd
 from django import forms
@@ -29,6 +30,7 @@ from wagtail.admin.panels import (
     PageChooserPanel,
     TabbedInterface,
 )
+from wagtail.admin.staticfiles import versioned_static
 from wagtail.api import APIField
 from wagtail.blocks import (
     BooleanBlock,
@@ -46,7 +48,7 @@ from wagtail.blocks import (
     TimeBlock,
     URLBlock,
 )
-from wagtail.blocks.struct_block import StructBlockValidationError
+from wagtail.blocks.struct_block import StructBlockAdapter, StructBlockValidationError
 from wagtail.contrib.table_block.blocks import TableBlock
 from wagtail.documents.blocks import DocumentChooserBlock
 from wagtail.embeds import embeds
@@ -56,6 +58,7 @@ from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Page, Site
 from wagtail.search import index
 from wagtail.snippets.blocks import SnippetChooserBlock
+from wagtail.telepath import register as register_telepath
 from wagtailmarkdown.blocks import MarkdownBlock
 from wagtailmedia.blocks import AbstractMediaChooserBlock
 from wagtailmedia.models import ALLOWED_EXTENSIONS_THUMBNAIL, AbstractMedia
@@ -851,9 +854,59 @@ class ReusableContentBlock(StructBlock):
         icon = "folder-inverse"
         template = "base/blocks/reusable_content.html"
         description = (
-            "A snippet of content shared between pages, so a change to it "
-            "reaches every page that uses it."
+            "Content shared between pages: edit it once, it changes everywhere."
         )
+
+
+class ShortLabelStructBlock(StructBlock):
+    """
+    A struct block whose label, when collapsed in the editor, is short: the
+    first of label_fields that has a value, cut to 40 characters, after
+    label_prefix. Long labels pushed the block's icon aside. The editor side
+    is base/static/base/js/admin/short_block_labels.js.
+    """
+
+    label_fields = ()
+    label_prefix = ""
+
+
+class ShortLabelStructBlockAdapter(StructBlockAdapter):
+    js_constructor = "base.blocks.ShortLabelStructBlock"
+
+    def js_args(self, block):
+        name, children, meta = super().js_args(block)
+        meta.pop("labelFormat", None)
+        meta["labelFields"] = list(block.label_fields)
+        meta["labelPrefix"] = block.label_prefix
+        return [name, children, meta]
+
+    @cached_property
+    def media(self):
+        return forms.Media(
+            js=[
+                versioned_static("wagtailadmin/js/telepath/blocks.js"),
+                versioned_static("base/js/admin/short_block_labels.js"),
+            ]
+        )
+
+
+register_telepath(ShortLabelStructBlockAdapter(), ShortLabelStructBlock)
+
+
+def preview_image():
+    """
+    An image for block previews in the editor's block picker: the newest of
+    the last few whose file exists, if any.
+    """
+    from wagtail.images import get_image_model
+
+    for image in get_image_model().objects.order_by("-created_at")[:25]:
+        try:
+            if image.file.storage.exists(image.file.name):
+                return image
+        except Exception:  # noqa: BLE001 - a broken storage shouldn't break the picker
+            continue
+    return None
 
 
 class ImageFormatChoiceBlock(FieldBlock):
@@ -863,95 +916,156 @@ class ImageFormatChoiceBlock(FieldBlock):
 
     field = forms.ChoiceField(
         choices=(
-            ("pull-left", "Wrap left"),
-            ("pull-right", "Wrap right"),
             ("fullwidth", "Full width"),
+            ("pull-left", "Left, text beside"),
+            ("pull-right", "Right, text beside"),
         )
     )
 
 
-class ImageBlock(StructBlock):
+class ImageBlock(ShortLabelStructBlock):
     """
-    Image streamfield block.
+    An image with an optional title, caption, citation and source, full
+    width or beside the text.
     """
 
     image = ImageChooserBlock()
     title = CharBlock(required=False)
-    citation = CharBlock(
-        required=False,
-        help_text="Photographer, artist, or creator of image",
-    )
-    caption = TextBlock(
-        required=False,
-        help_text="Details about or description of image",
-    )
+    caption = TextBlock(required=False)
+    citation = CharBlock(required=False, help_text="Who made the image.")
     alt_text = CharBlock(
         required=True,
-        help_text="Required for ADA compliance",
+        help_text="What the image shows, for people who can't see it.",
     )
     alignment = ImageFormatChoiceBlock()
     source = URLBlock(
-        required=False,
-        help_text="Link to image source (needed for Creative Commons)",
+        required=False, help_text="Where the image comes from, if credited."
     )
     lightbox = BooleanBlock(
-        default=False,
-        required=False,
-        help_text="Link to a larger version of the image",
+        default=False, required=False, help_text="Let visitors open it larger."
     )
+
+    label_fields = ("title", "caption", "alt_text", "citation", "image")
+    label_prefix = "Img: "
+
+    def get_preview_value(self):
+        image = preview_image()
+        if not image:
+            return super().get_preview_value()
+        return self.to_python(
+            {
+                "image": image.pk,
+                "title": image.title,
+                "caption": "A caption says what the image shows.",
+                "citation": "Photographer's name",
+                "alt_text": image.title,
+                "alignment": "fullwidth",
+            }
+        )
 
     class Meta:
         icon = "image"
         template = "base/blocks/img.html"
-        label_format = "Image: {alt_text}"
-        description = (
-            "One image with an optional title, caption and credit, at the "
-            "column's width or beside the text. Turn on the lightbox to let "
-            "visitors open it larger."
-        )
+        description = "An image, full width or beside the text."
 
 
-class SoloImage(StructBlock):
+class ColumnImageBlock(ShortLabelStructBlock):
+    """
+    An image in a column of the columns block: the column's width, left
+    aligned, so it has no alignment choice. Otherwise the image block.
+    """
+
+    image = ImageChooserBlock()
+    title = CharBlock(required=False)
+    caption = TextBlock(required=False)
+    citation = CharBlock(required=False, help_text="Who made the image.")
+    alt_text = CharBlock(
+        required=True,
+        help_text="What the image shows, for people who can't see it.",
+    )
+    source = URLBlock(
+        required=False, help_text="Where the image comes from, if credited."
+    )
+    lightbox = BooleanBlock(
+        default=False, required=False, help_text="Let visitors open it larger."
+    )
+
+    label_fields = ("title", "caption", "alt_text", "citation", "image")
+    label_prefix = "Img: "
+
+    class Meta:
+        icon = "image"
+        label = "Image"
+        template = "base/blocks/img.html"
+
+
+class SoloImage(ShortLabelStructBlock):
     """
     Normal image for web exhibits.
     """
 
     image = ImageChooserBlock()
-    citation = RichTextBlock(blank=True, null=True, required=False)
+    title = CharBlock(
+        required=False, help_text="Leave blank to use the image's own title."
+    )
     caption = RichTextBlock(blank=True, null=True, required=False)
+    citation = RichTextBlock(
+        blank=True, null=True, required=False, help_text="Who made the image."
+    )
     alt_text = CharBlock(
         required=False,
-        help_text="Required for ADA compliance if no caption or citation is provided",
+        help_text="What the image shows, for people who can't see it.",
     )
 
+    label_fields = ("title", "caption", "alt_text", "citation", "image")
+    label_prefix = "Img: "
+
+    def get_preview_value(self):
+        image = preview_image()
+        if not image:
+            return super().get_preview_value()
+        return self.to_python(
+            {
+                "image": image.pk,
+                "title": image.title,
+                "caption": "<p>A caption says what the image shows.</p>",
+                "citation": "<p>Photographer's name</p>",
+                "alt_text": image.title,
+            }
+        )
+
     class Meta:
         icon = "image"
+        label = "Image with text beside"
         template = "base/blocks/solo_img.html"
-        label_format = "Exhibit image: {alt_text}"
         description = (
-            "An exhibit image with its title, citation and caption beside it. "
-            "Visitors can open the image larger."
+            "An image with its caption beside it. Visitors can open it larger."
         )
 
 
-class DuoImage(StructBlock):
+class DuoImage(ShortLabelStructBlock):
     """
-    Panel of two images stacked side
-    by side. Used in web exhibits.
+    Two images side by side, each with its caption below. Made for web
+    exhibits.
     """
 
-    image_one = SoloImage(help_text="First of two images displayed \
-            side by side")
-    image_two = SoloImage(help_text="Second of two images displayed \
-            side by side")
+    image_one = SoloImage(label="Left image")
+    image_two = SoloImage(label="Right image")
+
+    label_fields = ("image_one", "image_two")
+
+    def get_preview_value(self):
+        image = preview_image()
+        if not image:
+            return super().get_preview_value()
+        one = {"image": image.pk, "title": image.title, "alt_text": image.title}
+        return self.to_python({"image_one": one, "image_two": one})
 
     class Meta:
         icon = "image"
+        label = "Two images"
         template = "base/blocks/duo_img.html"
-        description = (
-            "Two exhibit images side by side, each with its caption below. "
-            "They stack on a phone."
-        )
+        description = "Two images side by side, each with its caption below."
 
 
 class BlockQuoteBlock(StructBlock):
@@ -965,8 +1079,8 @@ class BlockQuoteBlock(StructBlock):
     quote = RichTextBlock(help_text="The words quoted, without quotation marks.")
     attribution = CharBlock(
         required=False,
-        help_text="Who said or wrote it, and where, such as "
-        '"Hanna Holborn Gray, Searching for Utopia".',
+        help_text='Who said it, and where: "Hanna Holborn Gray, Searching for '
+        'Utopia".',
     )
 
     class Meta:
@@ -974,10 +1088,7 @@ class BlockQuoteBlock(StructBlock):
         label = "Quote"
         label_format = "Quote: {attribution}"
         template = "base/blocks/blockquote.html"
-        description = (
-            "A quotation set apart from the text, with who said it. Use it "
-            "for words from elsewhere, not to repeat the page's own text."
-        )
+        description = "A quotation set apart from the text, with who said it."
         preview_value = {
             "quote": "<p>The reading room was full every evening, and nobody "
             "spoke above a whisper.</p>",
@@ -1006,8 +1117,7 @@ class ButtonLinkBlock(StructBlock):
 
     text = CharBlock(
         max_length=40,
-        help_text="What the button does or where it goes, in a few words, such "
-        'as "Book a room". Avoid "Click here" and "Learn more".',
+        help_text='Where it goes or what it does: "Book a room", not "Click ' 'here".',
     )
     link_page = PageChooserBlock(required=False, label="Page")
     link_external = URLBlock(required=False, label="Or an external link")
@@ -1046,8 +1156,8 @@ class ButtonGroupBlock(StructBlock):
         required=False,
         default=False,
         label="Highlight the first button",
-        help_text="Makes the first button the page's main action. A page should "
-        "have one main action at most, so use this on one group only.",
+        help_text="Makes the first button the page's main action. Use it on one"
+        " group per page.",
     )
     buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=3, label="Buttons")
 
@@ -1056,11 +1166,7 @@ class ButtonGroupBlock(StructBlock):
         label = "Buttons"
         label_format = "Buttons: {buttons}"
         template = "base/blocks/button_group.html"
-        description = (
-            "One to three buttons side by side, for the actions a visitor is "
-            "most likely to take next. Use a link in a paragraph for anything "
-            "else."
-        )
+        description = "One to three buttons for the next likely actions."
         preview_value = {
             "highlight_first": True,
             "buttons": [
@@ -1085,11 +1191,12 @@ def page_has_sidebar(parent_context):
 
 class ColumnBlock(StreamBlock):
     """
-    One column of the columns block: rich text and at most one button group,
-    in the order the editor wants.
+    One column of the columns block: rich text, images and at most one
+    button group, in the order the editor wants.
     """
 
     text = RichTextBlock(icon="pilcrow", required=False)
+    image = ColumnImageBlock()
     buttons = ButtonGroupBlock()
 
     class Meta:
@@ -1128,9 +1235,7 @@ class ColumnsBlock(StreamBlock):
         min_num = 1
         max_num = 4
         description = (
-            "Two to four short pieces side by side, such as services each with "
-            "a sentence and a button. They stack on a phone, and go two across "
-            "at most beside a sidebar."
+            "Two to four columns of text, images and buttons. They stack on a " "phone."
         )
         preview_value = [
             (
@@ -1183,20 +1288,17 @@ class SectionBlock(StructBlock):
     theme = ChoiceBlock(
         choices=SECTION_THEMES,
         default="light",
-        help_text="The background of the plain and image-beside-the-text "
-        "layouts. Text over an image is always white on the darkened image.",
+        help_text="The background, for the plain and image-beside layouts.",
     )
     image = ImageChooserBlock(
         required=False,
-        help_text="Needed for the image layouts. Set the image's focal point "
-        "in the image library, so its subject stays in view at every width.",
+        help_text="For the image layouts. Set its focal point in the image " "library.",
     )
     image_alt = CharBlock(
         required=False,
         label="Image description",
-        help_text="Only for an image beside the text: describe it if it shows "
-        "something the text doesn't say; leave blank if it's decorative. An "
-        "image behind text is always treated as decorative.",
+        help_text="For an image beside the text only. Leave blank if it's "
+        "decorative.",
     )
     heading = CharBlock(
         max_length=80,
@@ -1206,8 +1308,7 @@ class SectionBlock(StructBlock):
     text = RichTextBlock(
         required=False,
         features=["bold", "italic", "link"],
-        help_text="A sentence or two. A section is for one message and the "
-        "actions that follow from it.",
+        help_text="A sentence or two: one message.",
     )
     buttons = OptionalButtonGroupBlock(required=False)
 
@@ -1275,12 +1376,7 @@ class SectionBlock(StructBlock):
         label = "Section"
         label_format = "Section: {heading}"
         template = "base/blocks/section.html"
-        description = (
-            "A band that sets one part of the page apart, for a call to "
-            "action or a landing page: a heading, a sentence or two and up to "
-            "three buttons, on a plain background, over an image or beside "
-            "one. Use one or two per page, not for ordinary text."
-        )
+        description = "A band for a call to action: a heading, short text and buttons."
         preview_value = {
             "layout": "plain",
             "theme": "dark",
@@ -1340,10 +1436,7 @@ class AnchorTargetBlock(StructBlock):
         template = "base/blocks/anchor_target.html"
         label = "Anchor link target"
         label_format = "#{anchor_id_name}"
-        description = (
-            "An invisible point that an anchor link elsewhere on the page "
-            "can jump to."
-        )
+        description = "An invisible point a link can jump to."
 
 
 class ClearBlock(StructBlock):
@@ -1355,50 +1448,56 @@ class ClearBlock(StructBlock):
         icon = "minus"
         template = "base/blocks/clear.html"
         label = "Clear formatting"
-        description = (
-            "Makes what follows start below an image placed beside the text, "
-            "instead of wrapping round it."
-        )
+        description = "Starts what follows below an image beside the text."
 
 
-class HeadingBlock(StructBlock):
+class HeadingBlock(ShortLabelStructBlock):
     """
     A section heading in the page body, at the level the page's outline
     needs (Typography › Headings). Replaces the h2–h5 CharBlocks (#1113).
     """
 
-    text = CharBlock(help_text="The heading's text, short and descriptive.")
+    text = CharBlock()
     level = ChoiceBlock(
         choices=[
-            ("h2", "Heading 2: a main section"),
-            ("h3", "Heading 3: within a heading 2"),
-            ("h4", "Heading 4: within a heading 3"),
-            ("h5", "Heading 5: within a heading 4"),
+            ("h2", "Heading 2: section"),
+            ("h3", "Heading 3: sub-section"),
+            ("h4", "Heading 4"),
+            ("h5", "Heading 5"),
         ],
         default="h2",
-        help_text="Choose the level from the page's outline, never for its "
-        "size: a heading 3 belongs under a heading 2, and no level is skipped.",
+        help_text="Use levels to give the page a logical structure, not to "
+        "change the size.",
     )
+    anchor = CharBlock(
+        required=False,
+        max_length=50,
+        validators=[
+            RegexValidator(
+                r"^[A-Za-z][\w-]*$",
+                "Letters, digits, hyphens and underscores, starting with a letter.",
+            )
+        ],
+        help_text="Optional. A name links can jump to, such as hours for #hours.",
+    )
+
+    label_fields = ("text",)
 
     class Meta:
         icon = "title"
         label = "Heading"
-        label_format = "{text}"
         template = "base/blocks/heading.html"
-        description = (
-            "A heading that starts a section of the page. Screen reader users "
-            "move through a page by its headings, so pick the level from the "
-            "outline, not the size."
-        )
-        preview_value = {"text": "Plan your visit", "level": "h2"}
+        description = "A heading that starts a section of the page."
 
 
-class ParagraphBlock(StructBlock):
+class ParagraphBlock(ShortLabelStructBlock):
     """
     Paragraph streamfield block.
     """
 
     paragraph = RichTextBlock()
+
+    label_fields = ("paragraph",)
 
     class Meta:
         icon = "pilcrow"
@@ -1431,10 +1530,7 @@ class CodeBlock(StructBlock):
     class Meta:
         icon = "code"
         label = "Code"
-        description = (
-            "Code shown as text, with its syntax highlighted, for tutorials "
-            "and documentation."
-        )
+        description = "Code shown as text, with its syntax highlighted."
 
     def render(self, value, context=None):
         src = value["code"].strip("\n")
@@ -1459,17 +1555,11 @@ class MermaidBlock(StructBlock):
 
     source = TextBlock(
         label="Mermaid source",
-        help_text=(
-            "Diagram definition in Mermaid syntax (flowchart, sequence, "
-            "class, gantt, etc.). Validate at https://mermaid.live if needed."
-        ),
+        help_text=("The diagram in Mermaid syntax. Check it at mermaid.live."),
     )
     description = TextBlock(
         required=True,
-        help_text=(
-            "Required text alternative describing the diagram for "
-            "accessibility (ADA)."
-        ),
+        help_text=("What the diagram shows, for people who can't see it."),
     )
     title = CharBlock(
         required=False,
@@ -1509,24 +1599,19 @@ class AgendaItemFields(StructBlock):
     session_title = CharBlock(
         required=False,
         icon="title",
-        help_text="Title of the session. \
-            Can be used as title of the talk in some situations.",
+        help_text="The session's title, or a talk's.",
     )
     event = ListBlock(
         AgendaInnerBlock(),
         icon="edit",
-        help_text="A talk or event with a title, presenter \
-            room number, and description",
+        help_text="A talk with its title, presenters, room and description.",
         label=" ",
     )
 
     class Meta:
         label = "Agenda item"
         label_format = "{start_time} {session_title}"
-        description = (
-            "One session of a conference schedule: its time, then each talk "
-            "with its presenters, room and description."
-        )
+        description = "One session of a conference schedule: its time and its talks."
 
 
 class LinkBlock(StructBlock):
@@ -1604,14 +1689,12 @@ class PageListingBlock(StructBlock):
     )
     root_page = PageChooserBlock(
         required=False,
-        help_text="Section to list pages from. Leave this blank to list the \
-pages underneath the current page.",
+        help_text="Leave blank to list the pages below this one.",
     )
     depth = ChoiceBlock(
         choices=[(str(n), str(n)) for n in range(1, PAGE_LISTING_MAX_DEPTH + 1)],
         default="1",
-        help_text="How many levels of child pages to display. Choose 1 for \
-immediate children only.",
+        help_text="How many levels to show. 1 shows only the pages directly " "below.",
     )
 
     def get_context(self, value, parent_context=None):
@@ -1637,7 +1720,7 @@ immediate children only.",
 
     class Meta:
         icon = "list-ul"
-        label = "Page Listing"
+        label = "Page listing"
         template = "base/blocks/page_listing.html"
         label_format = "Page listing: {heading}"
         description = "A list of the pages in a section, kept up to date automatically."
@@ -1660,13 +1743,25 @@ class StaffListingFields(StructBlock):
         default=False, required=False, help_text="Show subject specialties."
     )
 
+    def get_preview_value(self):
+        from staff.models import StaffPage
+
+        pages = StaffPage.objects.live().order_by("title")[:2]
+        return self.to_python(
+            {
+                "staff_listing": [page.pk for page in pages],
+                "show_photos": True,
+                "show_contact_info": True,
+                "show_subject_specialties": False,
+            }
+        )
+
     class Meta:
         template = "blocks/staff_listing_block.html"
         icon = "form"
-        label = "Staff Listing"
+        label = "Staff listing"
         description = (
-            "Staff members with their titles, and optionally their photos, "
-            "contact details and subject specialties."
+            "Staff with titles, and optional photos, contacts and specialties."
         )
 
 
@@ -1687,14 +1782,13 @@ class LinkCardBlock(StructBlock):
     )
     image = ImageChooserBlock(
         required=False,
-        help_text="Optional. Cropped to a 3:2 landscape round its focal point. "
-        "It's treated as decorative: the title names the link.",
+        help_text="Optional. Cropped to 3:2 round its focal point. Decorative.",
     )
     icon = CharBlock(
         required=False,
         max_length=40,
         help_text="Instead of an image, a Font Awesome icon name, such as "
-        '"book-open" (see fontawesome.com/icons).',
+        '"book-open".',
     )
     link_page = PageChooserBlock(required=False, label="Page")
     link_external = URLBlock(required=False, label="Or an external link")
@@ -1750,9 +1844,7 @@ class LinkCardsBlock(StructBlock):
         label_format = "Cards: {cards}"
         template = "base/blocks/link_cards.html"
         description = (
-            "One to six cards side by side, each a link to a page or resource "
-            "with an image or an icon, for pointing visitors to the next places "
-            "they might go."
+            "One to six cards, each linking to a page, with an image or an " "icon."
         )
         preview_value = {
             "cards": [
@@ -1872,10 +1964,7 @@ class LocalMediaBlock(AbstractMediaChooserBlock):
     class Meta:
         icon = "media"
         template = "base/blocks/local_media.html"
-        description = (
-            "Audio or video uploaded to Wagtail, with its captions and text "
-            "alternative."
-        )
+        description = "Uploaded video or audio, with captions and a text alternative."
 
 
 class VideoEmbedBlock(StructBlock):
@@ -1888,7 +1977,7 @@ class VideoEmbedBlock(StructBlock):
     title = CharBlock(
         required=True,
         max_length=255,
-        help_text='Descriptive title for screen readers (e.g., "Introduction to Python Programming")',
+        help_text='What the video is, for screen readers: "Introduction to ' 'Python".',
     )
 
     def get_context(self, value, parent_context=None):
@@ -1927,10 +2016,7 @@ class VideoEmbedBlock(StructBlock):
         icon = "media"
         template = "base/blocks/video_embed.html"
         label_format = "Video: {title}"
-        description = (
-            "A YouTube or Vimeo video with a title for screen readers. Prefer "
-            "it to a video embedded in a paragraph, which can't have a title."
-        )
+        description = "A YouTube or Vimeo video, with a title for screen readers."
 
 
 class DefaultBodyFields(StreamBlock):
@@ -1939,41 +2025,54 @@ class DefaultBodyFields(StreamBlock):
     across content types.
     """
 
-    paragraph = ParagraphBlock(group="Format and Text")
-    heading = HeadingBlock(group="Format and Text")
-    columns_block = ColumnsBlock(group="Landing page")
-    blockquote = BlockQuoteBlock(group="Format and Text")
-    reusable_content = ReusableContentBlock(group="Format and Text")
-    image = ImageBlock(label="Image", group="Images and Media")
-    solo_image = SoloImage(
-        help_text="Single image with caption on the right", group="Images and Media"
+    # The block picker's groups, in this order (Wagtail sorts them by name).
+    GROUP_ORDER = ("Text", "Images and media", "Links", "Layout", "Data", "Advanced")
+
+    def sorted_child_blocks(self):
+        order = {group: i for i, group in enumerate(self.GROUP_ORDER)}
+        return sorted(
+            self.child_blocks.values(),
+            key=lambda block: order.get(block.meta.group, len(order)),
+        )
+
+    paragraph = ParagraphBlock(group="Text")
+    heading = HeadingBlock(group="Text")
+    blockquote = BlockQuoteBlock(group="Text")
+    agenda_item = AgendaItemFields(
+        icon="date", template="base/blocks/agenda.html", group="Text"
     )
-    duo_image = DuoImage(
-        help_text="Two images side by side with captions below",
-        group="Images and Media",
-    )
+    image = ImageBlock(label="Image", group="Images and media")
+    solo_image = SoloImage(group="Images and media")
+    duo_image = DuoImage(group="Images and media")
     local_media = LocalMediaBlock(
-        label="Video or Audio",
-        help_text="Audio or video files that have been uploaded into Wagtail",
-        group="Images and Media",
+        label="Video or audio",
+        help_text="A video or audio file uploaded to Wagtail.",
+        group="Images and media",
     )
     video_with_title = VideoEmbedBlock(
         icon="media",
-        label="External Video with Title",
-        group="Images and Media",
+        label="External video",
+        group="Images and media",
     )
     button_group = ButtonGroupBlock(group="Links")
-    link_cards = LinkCardsBlock(group="Landing page")
     staff_listing = StaffListingFields(
         icon="group",
         template="base/blocks/staff_listing.html",
-        help_text="Automatically displays selected staff with title, contact, and link to staff profile page",
         group="Links",
     )
     anchor_target = AnchorTargetBlock(
-        help_text="A point a link can jump to. Give it a short name, then in a "
-        "paragraph link to it as an anchor link with exactly the same name.",
+        help_text="A point links can jump to. A heading's anchor does the same.",
         group="Links",
+    )
+    columns_block = ColumnsBlock(group="Layout")
+    link_cards = LinkCardsBlock(group="Layout")
+    page_listing = PageListingBlock(
+        help_text="An automatic index of the pages below this one.",
+        group="Layout",
+    )
+    clear = ClearBlock(
+        label="Clear formatting",
+        group="Layout",
     )
 
     # Begin TableBlock Setup
@@ -1998,33 +2097,20 @@ class DefaultBodyFields(StreamBlock):
     table = TableBlock(
         table_options=options,
         template="base/blocks/table.html",
-        help_text='Right + click in a table cell for more options. \
+        help_text='Right-click a cell for more options. \
 Use <em>text</em> for italics, <strong>text</strong> for bold, and \
 <a href="https://duckduckgo.com">text</a> for links.',
-        group="Layout and Data",
+        group="Data",
     )
-    agenda_item = AgendaItemFields(
-        icon="date", template="base/blocks/agenda.html", group="Layout and Data"
-    )
-    clear = ClearBlock(
-        lable="Clear Formatting",
-        help_text="Resets layout before or after floated images.",
-        group="Layout and Data",
-    )
-    code = CodeBlock(group="Layout and Data")
-    mermaid = MermaidBlock(group="Layout and Data")
-    page_listing = PageListingBlock(
-        help_text="A nested, automatically generated index of child pages",
-        group="Layout and Data",
-    )
+    # The advanced blocks come last, so their group is the picker's last.
+    code = CodeBlock(group="Advanced")
+    mermaid = MermaidBlock(group="Advanced")
+    markdown = MarkdownBlock(icon="code", label="Markdown", group="Advanced")
+    reusable_content = ReusableContentBlock(group="Advanced")
     html = RawHTMLBlock(
-        help_text="HTML added to the page exactly as written, for embeds no "
-        "other block can make. It isn't checked or styled for you, so use it "
-        "only when no other block can do the job. To show code as text, use "
-        "the code block.",
-        group="Layout and Data",
+        help_text="HTML added as written, for embeds no other block can make.",
+        group="Advanced",
     )
-    markdown = MarkdownBlock(icon="code", label="Markdown", group="Layout and Data")
 
     class Meta:
         required = False
@@ -2036,7 +2122,7 @@ class StandardBodyFields(DefaultBodyFields):
     landing pages (#1123).
     """
 
-    section = SectionBlock(group="Landing page")
+    section = SectionBlock(group="Layout")
 
     class Meta:
         required = False

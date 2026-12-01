@@ -1,22 +1,23 @@
 {% load wagtailimages_tags %}
 {% comment %}
-  Web exhibit image with its caption beside it from md, below it on phones
-  (Components › Images). The image opens larger in the lightbox. Alt text
-  falls back to the image's title, as before.
+  Image with text beside it: the image and its caption in two equal columns
+  from md, the caption below on phones (Components › Images). The image
+  opens larger in the lightbox, with the caption. Alt text falls back to the
+  image's title, as before.
 
-  Context: value (image, citation, caption, alt_text).
+  Context: value (image, title, caption, citation, alt_text).
 {% endcomment %}
 {% image value.image max-2000x2000 as large %}
 <figure class="figure d-block clear-both">
   <div class="row g-4">
-    <div class="col-md-7">
-      <a href="{{ large.url }}" data-ucl-lightbox="{{ value.image.title }}">
+    <div class="col-md-6">
+      <a href="{{ large.url }}" data-ucl-lightbox="{% firstof value.title value.image.title %}">
         {% firstof value.alt_text value.image.title as alt %}
-        {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 450px, (min-width: 768px) 55vw, 100vw" class="figure-img img-fluid mb-0" alt=alt %}
+        {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 380px, (min-width: 768px) 45vw, 100vw" class="figure-img img-fluid mb-0" alt=alt %}
         <span class="visually-hidden">View larger</span>
       </a>
     </div>
-    <div class="col-md-5">
+    <div class="col-md-6">
       {% include "base/blocks/exhibit_figure_caption.html" with value=value only %}
     </div>
   </div>

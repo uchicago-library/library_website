@@ -1,11 +1,13 @@
 {% comment %}
-  The caption of a web exhibit image (solo_image, duo_image): the image's
-  title, then the citation and the caption, both rich text.
+  The caption of the image-with-text-beside and two-images blocks
+  (solo_image, duo_image), in the order the image block uses: the title (the
+  image's own title when the block has none), the caption, the citation.
+  The lightbox shows the caption without the title, which is its heading.
 
-  Context: value (image, citation, caption).
+  Context: value (image, title, caption, citation).
 {% endcomment %}
 <figcaption class="figure-caption">
-  <span class="d-block fw-semibold text-body">{{ value.image.title }}</span>
-  {% if value.citation %}{{ value.citation }}{% endif %}
+  <span class="d-block fw-semibold text-body" data-ucl-lightbox-skip>{% firstof value.title value.image.title %}</span>
   {% if value.caption %}{{ value.caption }}{% endif %}
+  {% if value.citation %}{{ value.citation }}{% endif %}
 </figcaption>

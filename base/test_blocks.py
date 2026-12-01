@@ -95,7 +95,42 @@ class ImageBlocksTestCase(TestCase):
         )
         self.assertIn('alt="One"', html)
         self.assertIn('alt="Two"', html)
-        self.assertEqual(html.count("data-ucl-lightbox"), 2)
+        self.assertEqual(html.count('data-ucl-lightbox="'), 2)
+
+    def test_exhibit_images_fall_back_to_the_images_own_title(self):
+        solo = SoloImage()
+        html = solo.render(solo.to_python({"image": self.image.pk, "alt_text": "x"}))
+        self.assertIn('data-ucl-lightbox="Reading Room"', html)
+        self.assertIn("col-md-6", html)
+        titled = solo.render(
+            solo.to_python(
+                {"image": self.image.pk, "alt_text": "x", "title": "The hall"}
+            )
+        )
+        self.assertIn('data-ucl-lightbox="The hall"', titled)
+        self.assertIn("data-ucl-lightbox-skip>The hall</span>", titled)
+
+    def test_a_column_can_hold_an_image_at_its_width(self):
+        block = ColumnsBlock()
+        html = block.render(
+            block.to_python(
+                [
+                    {
+                        "type": "new_column",
+                        "value": [
+                            {
+                                "type": "image",
+                                "value": {"image": self.image.pk, "alt_text": "Hall"},
+                            }
+                        ],
+                    }
+                ]
+            )
+        )
+        self.assertIn('alt="Hall"', html)
+        self.assertIn("figure d-block", html)
+        self.assertNotIn("figure-start", html)
+        self.assertNotIn("figure-end", html)
 
 
 class VideoEmbedBlockTestCase(TestCase):
@@ -424,3 +459,29 @@ class FontAwesomeIconTestCase(TestCase):
         ]:
             with self.subTest(stored=stored):
                 self.assertEqual(fa_icon(stored), expected)
+
+
+class HeadingAnchorTestCase(TestCase):
+    def test_a_heading_takes_its_anchor_as_its_id(self):
+        block = HeadingBlock()
+        html = block.render(
+            block.to_python({"text": "Hours", "level": "h3", "anchor": "hours"})
+        )
+        self.assertEqual(html.strip(), '<h3 id="hours">Hours</h3>')
+        plain = block.render(block.to_python({"text": "Hours", "level": "h2"}))
+        self.assertEqual(plain.strip(), "<h2>Hours</h2>")
+
+    def test_an_anchor_must_be_a_plain_name(self):
+        block = HeadingBlock()
+        with self.assertRaises(StructBlockValidationError):
+            block.clean(
+                block.to_python({"text": "Hours", "level": "h2", "anchor": "#a b"})
+            )
+
+
+class BlockPickerTestCase(TestCase):
+    def test_blocks_are_grouped_with_advanced_last(self):
+        groups = [name for name, _ in DefaultBodyFields().grouped_child_blocks()]
+        self.assertEqual(
+            groups, ["Text", "Images and media", "Links", "Layout", "Data", "Advanced"]
+        )

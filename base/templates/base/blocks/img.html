@@ -1,15 +1,18 @@
 {% load wagtailimages_tags %}
 {% comment %}
-  Image block: a figure, full width or beside the text (Components › Images).
-  The stored alignment values are Bootstrap 3 class names, kept as data:
-  pull-left and pull-right become .figure-start and .figure-end, which float
-  from md; fullwidth takes the column. "Lightbox" links the image to a larger
-  rendition, which lightbox.js opens in a modal.
+  Image block, and the image in a column: a figure, full width or beside
+  the text (Components › Images). The stored alignment values are Bootstrap
+  3 class names, kept as data: pull-left and pull-right become .figure-start
+  and .figure-end, which float from md; fullwidth, or no alignment (an image
+  in a column), takes the column. "Lightbox" links the image to a larger
+  rendition, which lightbox.js opens in a modal with the caption.
+  The caption reads title, caption, citation, source, as in the other image
+  blocks (exhibit_figure_caption.html).
 
   Alt text falls back to the image's title, as before.
 
-  Context: value (image, title, citation, caption, alt_text, alignment,
-  source, lightbox).
+  Context: value (image, title, caption, citation, alt_text, alignment
+  (not in a column), source, lightbox).
 {% endcomment %}
 {% firstof value.alt_text value.image.title as alt %}
 <figure class="figure {% if value.alignment == "pull-left" %}figure-start{% elif value.alignment == "pull-right" %}figure-end{% else %}d-block clear-both{% endif %}">
@@ -27,7 +30,7 @@
   {% endif %}
   {% if value.title or value.citation or value.caption or value.source %}
     <figcaption class="figure-caption">
-      {% if value.title %}<span class="d-block fw-semibold text-body">{{ value.title }}</span>{% endif %}
+      {% if value.title %}<span class="d-block fw-semibold text-body" data-ucl-lightbox-skip>{{ value.title }}</span>{% endif %}
       {% if value.caption %}<span class="d-block">{{ value.caption }}</span>{% endif %}
       {% if value.citation %}<span class="d-block">{{ value.citation }}</span>{% endif %}
       {% if value.source %}<a href="{{ value.source }}">Image source</a>{% endif %}
