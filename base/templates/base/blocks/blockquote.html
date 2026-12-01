@@ -2,9 +2,9 @@
   Quote block: a figure holding the quotation and, when given, its
   attribution (Components › Quotes).
 
-  Context: value (quote: rich text, attribution).
+  Context: value (quote: rich text, attribution, style: standard or pull).
 {% endcomment %}
-<figure class="mb-4">
+<figure class="quote{% if value.style == 'pull' %} quote--pull{% endif %} mb-4">
   <blockquote class="blockquote">
     {{ value.quote }}
   </blockquote>

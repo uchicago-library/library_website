@@ -1,15 +1,15 @@
 {% comment %}
-  Button group: one to three buttons side by side, wrapping on a narrow
-  screen (Components › Buttons). Only the first can be the main action.
+  Button group: up to six buttons side by side, wrapping on a narrow
+  screen (Components › Buttons). One of them can be the main action.
   On a dark or image surface (on_dark, set by the section block) the buttons
   are .btn-light and .btn-outline-white.
 
-  Context: value (highlight_first, buttons: text, link_page, link_external,
-  link_document), on_dark (optional).
+  Context: value (buttons: text, link_page, link_external, link_document,
+  primary), on_dark (optional).
 {% endcomment %}
 <div class="d-flex flex-wrap gap-2 mb-3" data-ga-subcategory="Buttons">
   {% for button in value.buttons %}
-    {% if forloop.first and value.highlight_first %}
+    {% if button.primary %}
       {% if on_dark %}{% firstof "btn-light" as style %}{% else %}{% firstof "btn-primary" as style %}{% endif %}
     {% else %}
       {% if on_dark %}{% firstof "btn-outline-white" as style %}{% else %}{% firstof "btn-default" as style %}{% endif %}

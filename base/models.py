@@ -48,6 +48,7 @@ from wagtail.blocks import (
     TimeBlock,
     URLBlock,
 )
+from wagtail.blocks.stream_block import StreamBlockAdapter
 from wagtail.blocks.struct_block import StructBlockAdapter, StructBlockValidationError
 from wagtail.contrib.table_block.blocks import TableBlock
 from wagtail.documents.blocks import DocumentChooserBlock
@@ -893,6 +894,46 @@ class ShortLabelStructBlockAdapter(StructBlockAdapter):
 register_telepath(ShortLabelStructBlockAdapter(), ShortLabelStructBlock)
 
 
+class PickerStreamBlock(StreamBlock):
+    """
+    A stream block whose block picker shows its groups in GROUP_ORDER, not
+    Wagtail's alphabetical order, and leaves out RETIRED_BLOCKS. Retired
+    blocks already stored still render, and editors can still edit, move or
+    delete them. The editor side is base/static/base/js/admin/body_blocks.js.
+    """
+
+    GROUP_ORDER = ()
+    RETIRED_BLOCKS = ()
+
+    def sorted_child_blocks(self):
+        order = {group: i for i, group in enumerate(self.GROUP_ORDER)}
+        return sorted(
+            self.child_blocks.values(),
+            key=lambda block: order.get(block.meta.group, len(order)),
+        )
+
+
+class PickerStreamBlockAdapter(StreamBlockAdapter):
+    js_constructor = "base.blocks.PickerStreamBlock"
+
+    def js_args(self, block):
+        name, groups, states, meta = super().js_args(block)
+        meta["retiredBlocks"] = list(block.RETIRED_BLOCKS)
+        return [name, groups, states, meta]
+
+    @cached_property
+    def media(self):
+        return forms.Media(
+            js=[
+                versioned_static("wagtailadmin/js/telepath/blocks.js"),
+                versioned_static("base/js/admin/body_blocks.js"),
+            ]
+        )
+
+
+register_telepath(PickerStreamBlockAdapter(), PickerStreamBlock)
+
+
 def preview_image():
     """
     An image for block previews in the editor's block picker: the newest of
@@ -1071,7 +1112,8 @@ class DuoImage(ShortLabelStructBlock):
 class BlockQuoteBlock(StructBlock):
     """
     A quotation with its attribution (Components › Quotes). Since #1113 it
-    also holds what the pull quote block did: the quote is rich text.
+    also holds what the pull quote block did: the quote is rich text. Since
+    review round 2 it can also be centered under a large quotation mark.
     """
 
     # Wagtail's default features: the merged pull quotes were written with
@@ -1081,6 +1123,15 @@ class BlockQuoteBlock(StructBlock):
         required=False,
         help_text='Who said it, and where: "Hanna Holborn Gray, Searching for '
         'Utopia".',
+    )
+    style = ChoiceBlock(
+        choices=[
+            ("standard", "Beside a line"),
+            ("pull", "Centered, with a large quotation mark"),
+        ],
+        default="standard",
+        required=False,
+        help_text="Centered suits a short quote that stands on its own.",
     )
 
     class Meta:
@@ -1122,6 +1173,12 @@ class ButtonLinkBlock(StructBlock):
     link_page = PageChooserBlock(required=False, label="Page")
     link_external = URLBlock(required=False, label="Or an external link")
     link_document = DocumentChooserBlock(required=False, label="Or a document")
+    primary = BooleanBlock(
+        required=False,
+        default=False,
+        label="Main action",
+        help_text="Highlights this button. One per group, and ideally one per " "page.",
+    )
 
     def clean(self, value):
         value = super().clean(value)
@@ -1147,30 +1204,66 @@ class ButtonLinkBlock(StructBlock):
 
 class ButtonGroupBlock(StructBlock):
     """
-    One to three buttons side by side, wrapping on a narrow screen
-    (Components › Buttons). Replaces the single button block (#1123): only
-    the first button can be the page's main action.
+    One to six buttons side by side, wrapping on a narrow screen
+    (Components › Buttons). Replaces the single button block (#1123). Any
+    one of them can be the main action (review round 2); before that only
+    the first could, through highlight_first, which upgrade() reads.
     """
 
-    highlight_first = BooleanBlock(
-        required=False,
-        default=False,
-        label="Highlight the first button",
-        help_text="Makes the first button the page's main action. Use it on one"
-        " group per page.",
-    )
-    buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=3, label="Buttons")
+    buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=6, label="Buttons")
+
+    @staticmethod
+    def upgrade(value):
+        """
+        A stored group from before review round 2: highlight_first becomes
+        the first button's primary. Read here rather than by a data
+        migration, so stored content and old revisions need no change.
+        """
+        if not isinstance(value, dict) or "highlight_first" not in value:
+            return value
+        value = dict(value)
+        buttons = list(value.get("buttons") or [])
+        if value.pop("highlight_first") and buttons and isinstance(buttons[0], dict):
+            first = buttons[0]
+            if first.get("type") == "item" and isinstance(first.get("value"), dict):
+                buttons[0] = {**first, "value": {**first["value"], "primary": True}}
+            else:
+                buttons[0] = {**first, "primary": True}
+        value["buttons"] = buttons
+        return value
+
+    def to_python(self, value):
+        return super().to_python(self.upgrade(value))
+
+    def bulk_to_python(self, values):
+        return super().bulk_to_python([self.upgrade(value) for value in values])
+
+    def clean(self, value):
+        value = super().clean(value)
+        if sum(1 for button in value.get("buttons") or [] if button.get("primary")) > 1:
+            raise StructBlockValidationError(
+                block_errors={
+                    "buttons": ValidationError(
+                        "Choose one main action: only one button in a group can "
+                        "be highlighted."
+                    )
+                }
+            )
+        return value
 
     class Meta:
         icon = "link"
         label = "Buttons"
         label_format = "Buttons: {buttons}"
         template = "base/blocks/button_group.html"
-        description = "One to three buttons for the next likely actions."
+        description = "Up to six buttons for the next likely actions."
         preview_value = {
-            "highlight_first": True,
             "buttons": [
-                {"text": "Book a room", "link_external": "https://example.com/"},
+                {
+                    "text": "Book a room",
+                    "link_external": "https://example.com/",
+                    "primary": True,
+                },
                 {"text": "See study spaces", "link_external": "https://example.com/"},
             ],
         }
@@ -1187,70 +1280,6 @@ def page_has_sidebar(parent_context):
         return True
     right = getattr(parent_context.get("page"), "has_right_sidebar", False)
     return bool(right() if callable(right) else right)
-
-
-class ColumnBlock(StreamBlock):
-    """
-    One column of the columns block: rich text, images and at most one
-    button group, in the order the editor wants.
-    """
-
-    text = RichTextBlock(icon="pilcrow", required=False)
-    image = ColumnImageBlock()
-    buttons = ButtonGroupBlock()
-
-    class Meta:
-        icon = "arrow-right"
-        label = "Column"
-        block_counts = {"buttons": {"max_num": 1}}
-
-
-class ColumnsBlock(StreamBlock):
-    """
-    Two to four columns side by side (Layouts › Columns inside the content).
-    Each column holds rich text and a button group (#1123); its stored rich
-    text was moved into the new structure by a data migration.
-    """
-
-    new_column = ColumnBlock()
-
-    def get_context(self, value, parent_context=None):
-        context = super().get_context(value, parent_context=parent_context)
-        sidebar = page_has_sidebar(parent_context)
-        count = len(value)
-        if sidebar or count <= 2:
-            grid = "row-cols-md-2"
-        elif count == 3:
-            grid = "row-cols-lg-3"
-        else:
-            grid = "row-cols-md-2 row-cols-lg-4"
-        context["grid_classes"] = grid
-        return context
-
-    class Meta:
-        template = "base/blocks/columns_block.html"
-        icon = "form"
-        label = "Columns"
-        # One column is allowed: some stored blocks have one.
-        min_num = 1
-        max_num = 4
-        description = (
-            "Two to four columns of text, images and buttons. They stack on a " "phone."
-        )
-        preview_value = [
-            (
-                "new_column",
-                [
-                    ("text", "<h3>Borrow</h3><p>Request books we don't own.</p>"),
-                ],
-            ),
-            (
-                "new_column",
-                [
-                    ("text", "<h3>Scan</h3><p>Get a chapter sent as a PDF.</p>"),
-                ],
-            ),
-        ]
 
 
 class OptionalButtonGroupBlock(ButtonGroupBlock):
@@ -1349,12 +1378,12 @@ class SectionBlock(StructBlock):
                 classes.append("section--split-end")
         if bleed:
             classes.append("section--bleed")
-        # The image spans the viewport, or half of it beside the text from lg;
+        # The image spans the viewport, or half of it beside the text from md;
         # in a column beside a sidebar it spans the column (sections stack).
         if not bleed:
             sizes = "(min-width: 1200px) 760px, (min-width: 992px) 620px, 100vw"
         elif split:
-            sizes = "(min-width: 992px) 50vw, 100vw"
+            sizes = "(min-width: 768px) 50vw, 100vw"
         else:
             sizes = "100vw"
         context.update(
@@ -1384,9 +1413,12 @@ class SectionBlock(StructBlock):
             "text": "<p>Gifts fund collections, spaces and the people who care "
             "for them.</p>",
             "buttons": {
-                "highlight_first": True,
                 "buttons": [
-                    {"text": "Make a gift", "link_external": "https://example.com/"},
+                    {
+                        "text": "Make a gift",
+                        "link_external": "https://example.com/",
+                        "primary": True,
+                    },
                     {
                         "text": "Other ways to give",
                         "link_external": "https://example.com/",
@@ -1447,8 +1479,8 @@ class ClearBlock(StructBlock):
     class Meta:
         icon = "minus"
         template = "base/blocks/clear.html"
-        label = "Clear formatting"
-        description = "Starts what follows below an image beside the text."
+        label = "End text wrap"
+        description = "Starts what follows below an image the text wraps beside."
 
 
 class HeadingBlock(ShortLabelStructBlock):
@@ -1782,13 +1814,17 @@ class LinkCardBlock(StructBlock):
     )
     image = ImageChooserBlock(
         required=False,
-        help_text="Optional. Cropped to 3:2 round its focal point. Decorative.",
+        help_text="Optional. Shown instead of the icon. Cropped to 3:2 round its "
+        "focal point. Decorative.",
     )
     icon = CharBlock(
         required=False,
         max_length=40,
-        help_text="Instead of an image, a Font Awesome icon name, such as "
-        '"book-open".',
+        help_text=mark_safe(
+            "Shown only when there's no image. A free icon's name, such as "
+            '"book-open", from <a href="https://fontawesome.com/search?ic=free" '
+            'target="_blank" rel="noopener">Font Awesome</a>.'
+        ),
     )
     link_page = PageChooserBlock(required=False, label="Page")
     link_external = URLBlock(required=False, label="Or an external link")
@@ -2019,28 +2055,91 @@ class VideoEmbedBlock(StructBlock):
         description = "A YouTube or Vimeo video, with a title for screen readers."
 
 
-class DefaultBodyFields(StreamBlock):
+class ColumnBlock(StreamBlock):
+    """
+    One column of the columns block: rich text, headings, quotes, images,
+    video and at most one button group, in the order the editor wants.
+    """
+
+    text = RichTextBlock(icon="pilcrow", required=False)
+    heading = HeadingBlock()
+    blockquote = BlockQuoteBlock()
+    image = ColumnImageBlock()
+    local_media = LocalMediaBlock(label="Video or audio")
+    video_with_title = VideoEmbedBlock(icon="media", label="External video")
+    buttons = ButtonGroupBlock()
+
+    class Meta:
+        icon = "arrow-right"
+        label = "Column"
+        block_counts = {"buttons": {"max_num": 1}}
+
+
+class ColumnsBlock(StreamBlock):
+    """
+    Two to four columns side by side (Layouts › Columns inside the content).
+    Each column is a small stream (#1123); its stored rich text was moved
+    into the new structure by a data migration.
+    """
+
+    new_column = ColumnBlock()
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        sidebar = page_has_sidebar(parent_context)
+        count = len(value)
+        if sidebar or count <= 2:
+            grid = "row-cols-md-2"
+        elif count == 3:
+            grid = "row-cols-lg-3"
+        else:
+            grid = "row-cols-md-2 row-cols-lg-4"
+        context["grid_classes"] = grid
+        return context
+
+    class Meta:
+        template = "base/blocks/columns_block.html"
+        icon = "form"
+        label = "Columns"
+        # One column is allowed: some stored blocks have one.
+        min_num = 1
+        max_num = 4
+        help_text = "Divide content into 2–4 responsive columns."
+        description = (
+            "Two to four columns of text, images and buttons. They stack on a " "phone."
+        )
+        preview_value = [
+            (
+                "new_column",
+                [
+                    ("text", "<h3>Borrow</h3><p>Request books we don't own.</p>"),
+                ],
+            ),
+            (
+                "new_column",
+                [
+                    ("text", "<h3>Scan</h3><p>Get a chapter sent as a PDF.</p>"),
+                ],
+            ),
+        ]
+
+
+class DefaultBodyFields(PickerStreamBlock):
     """
     Standard default streamfield options to be shared
     across content types.
     """
 
-    # The block picker's groups, in this order (Wagtail sorts them by name).
     GROUP_ORDER = ("Text", "Images and media", "Links", "Layout", "Data", "Advanced")
-
-    def sorted_child_blocks(self):
-        order = {group: i for i, group in enumerate(self.GROUP_ORDER)}
-        return sorted(
-            self.child_blocks.values(),
-            key=lambda block: order.get(block.meta.group, len(order)),
-        )
+    # duo_image: retired in review round 2 (#1123) in favour of columns with
+    # an image in each. Future work: migrate stored ones into columns, then
+    # remove the block.
+    RETIRED_BLOCKS = ("duo_image",)
 
     paragraph = ParagraphBlock(group="Text")
     heading = HeadingBlock(group="Text")
     blockquote = BlockQuoteBlock(group="Text")
-    agenda_item = AgendaItemFields(
-        icon="date", template="base/blocks/agenda.html", group="Text"
-    )
+    clear = ClearBlock(group="Text")
     image = ImageBlock(label="Image", group="Images and media")
     solo_image = SoloImage(group="Images and media")
     duo_image = DuoImage(group="Images and media")
@@ -2055,6 +2154,7 @@ class DefaultBodyFields(StreamBlock):
         group="Images and media",
     )
     button_group = ButtonGroupBlock(group="Links")
+    link_cards = LinkCardsBlock(group="Links")
     staff_listing = StaffListingFields(
         icon="group",
         template="base/blocks/staff_listing.html",
@@ -2065,13 +2165,11 @@ class DefaultBodyFields(StreamBlock):
         group="Links",
     )
     columns_block = ColumnsBlock(group="Layout")
-    link_cards = LinkCardsBlock(group="Layout")
+    agenda_item = AgendaItemFields(
+        icon="date", template="base/blocks/agenda.html", group="Layout"
+    )
     page_listing = PageListingBlock(
         help_text="An automatic index of the pages below this one.",
-        group="Layout",
-    )
-    clear = ClearBlock(
-        label="Clear formatting",
         group="Layout",
     )
 

@@ -257,7 +257,31 @@ class ButtonGroupBlockTestCase(TestCase):
         )
         return block.render(value, context)
 
-    def test_only_the_first_button_can_be_the_main_action(self):
+    def test_any_one_button_can_be_the_main_action(self):
+        block = ButtonGroupBlock()
+        value = block.to_python(
+            {
+                "buttons": [
+                    {"text": "Book a room", "link_external": "https://a.example/"},
+                    {
+                        "text": "See spaces",
+                        "link_external": "https://b.example/",
+                        "primary": True,
+                    },
+                ],
+            }
+        )
+        html = block.render(block.clean(value))
+        self.assertIn('class="btn btn-default" href="https://a.example/"', html)
+        self.assertIn('class="btn btn-primary" href="https://b.example/"', html)
+
+    def test_a_group_has_one_main_action_at_most(self):
+        block = ButtonGroupBlock()
+        button = {"text": "Go", "link_external": "https://a.example/", "primary": True}
+        with self.assertRaises(StructBlockValidationError):
+            block.clean(block.to_python({"buttons": [button, button]}))
+
+    def test_a_stored_highlight_makes_the_first_button_the_main_action(self):
         html = self.render(True)
         self.assertIn('class="btn btn-primary" href="https://a.example/"', html)
         self.assertIn('class="btn btn-default" href="https://b.example/"', html)

@@ -87,8 +87,9 @@
     {% include "base/includes/bs5/header.html" %}
 
     {% block banner %}
+      {% if not has_left_sidebar and not self.has_right_sidebar %}{% firstof "yes" as single_column %}{% endif %}
       {% if has_banner %}
-        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature title=banner_title subtitle=banner_subtitle url=banner_url exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location current_url=request.path only %}
+        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature title=banner_title subtitle=banner_subtitle url=banner_url exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location current_url=request.path single_column=single_column only %}
       {% endif %}
     {% endblock %}
 

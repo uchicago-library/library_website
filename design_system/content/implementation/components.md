@@ -9,7 +9,7 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 
 - **One `.btn-primary` per view**, for its single main action. Every other action is `.btn-default`, which is complete on its own: do not add `.btn-outline-secondary` beside it.
 - **On a dark or image background**, use `.btn-outline-white`, and `.btn-light` for the view's one main action.
-- **Buttons side by side** (a button group, at most three) sit in `.d-flex.flex-wrap.gap-2`, so they wrap onto a new line on a narrow screen instead of shrinking. Only the first may be the main action. Bootstrap's `.btn-group` is something else: it joins buttons into one control, such as a toolbar.
+- **Buttons side by side** (a button group, at most six) sit in `.d-flex.flex-wrap.gap-2`, so they wrap onto a new line on a narrow screen instead of shrinking. At most one of them is the main action, in any position. Bootstrap's `.btn-group` is something else: it joins buttons into one control, such as a toolbar.
 - **A button's label says where it goes or what it does** ("Book a room", not "Click here"), in a few words, so it makes sense read on its own.
 - **An action that loses data** is `.btn-danger-x`, with `<i class="fa-solid fa-exclamation me-2" aria-hidden="true"></i>` before its label. Do not use a filled `.btn-danger`.
 - **Size.** The default size suits every standard context: forms, modals, cards, toolbars. `.btn-sm` is for dense UI where space is short, such as tables and inline actions, and never for emphasis. `.btn-lg` is only for the main call to action in a hero or an empty state.
@@ -79,7 +79,7 @@ A section sets one part of a page apart as a band, for a call to action or the p
 - **Text over a photograph stays readable whatever the image.** `$ucl-scrim` (Greystone Black at 65%) darkens it, keeping white text at least 5.18:1 even over a white image, and the focus outline turns white. Don't lighten it to show more of the photograph. A photograph behind text is decorative, `alt=""`, since the text carries the message.
 - **Crop round the focal point.** `.section__image` fills its area with `object-fit: cover`, positioned by `--section-focus` (an `object-position`, such as `30% 40%`), so the subject stays in view at every width. Serve it in several sizes with `srcset`.
 - **A photograph beside the text may carry meaning.** Give it alt text, or `alt=""` when it is decorative.
-- **On a phone** the image layout keeps its text over the photograph, and the split layout puts the image above the text, whichever side it takes from `lg`. The split layout stacks the same way in a column beside a sidebar, where halves would be too narrow to read; its halves sit side by side only on a page with no sidebar.
+- **On a phone** the image layout keeps its text over the photograph, and the split layout puts the image above the text, whichever side it takes from `md`. Side by side, the text stays within the site header's container (`.container-lg`), however wide the screen. The split layout stacks the same way in a column beside a sidebar, where halves would be too narrow to read; its halves sit side by side only on a page with no sidebar.
 - **Headings.** The section's heading is an `<h2>`: a section is one of the page's main parts. Name the section with `aria-labelledby` pointing at it.
 - **Width.** On a page with no sidebar, add `.section--bleed`: the band spans the viewport, and its content sits in the page's single column (`.container-md > .row > .col-lg-10.mx-auto`, as in [Layouts](/design/implementation/layouts/#single-column)), so it lines up with the text above and below. On a page with a sidebar, leave it off: the section stays a rounded panel at the column's width. Breaking out of a column with a sidebar beside it would cover the sidebar.
 - **Buttons** on the dark theme and on a photograph are `.btn-light` for the main action and `.btn-outline-white` for the rest.
@@ -124,16 +124,23 @@ A web exhibit or a conference can have its own display font and accent colour, t
 
 ## Quotes
 
-- **A quotation is a figure**, so its attribution stays tied to it: `figure > blockquote.blockquote` for the words, and `figcaption.blockquote-footer` for who said them. Put the title of a work in `<cite>`.
-- **One quote style.** The system has no separate pull quote. A quotation repeated from the page's own text adds nothing for a screen reader user, who hears it twice, so pull a quote only when it comes from somewhere else.
-- **No decoration.** Bootstrap's larger type sets the quote apart. Don't add a border, a background or large quotation marks: [Grouping Content](/design/guidelines/grouping-content/) keeps those for components.
+- **A quotation is a figure**, so its attribution stays tied to it: `figure.quote > blockquote.blockquote` for the words, and `figcaption.blockquote-footer` for who said them. Put the title of a work in `<cite>`.
+- **A line at its start** (`.quote`) sets the quotation apart, so it can't be read as a paragraph of the page's own text.
+- **Centered, under a large quotation mark** (`.quote.quote--pull`), for a short quotation that stands on its own, such as a reader's words on a landing page. The mark is generated by CSS and hidden from screen readers. Use it for a quotation from somewhere else: one repeated from the page's own text adds nothing for a screen reader user, who hears it twice.
 
 ```html
-<figure>
+<figure class="quote">
   <blockquote class="blockquote">
     <p>A library is not a luxury but one of the necessities of life.</p>
   </blockquote>
   <figcaption class="blockquote-footer">Henry Ward Beecher, <cite>Star Papers</cite></figcaption>
+</figure>
+
+<figure class="quote quote--pull">
+  <blockquote class="blockquote">
+    <p>The reading room was full every evening.</p>
+  </blockquote>
+  <figcaption class="blockquote-footer">A student, 1932</figcaption>
 </figure>
 ```
 

@@ -217,6 +217,17 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         Page.content_panels
         + [
             FieldPanel("body"),
+            # Review round 2: the banner moved here from the Widgets tab,
+            # since it's the page's content. Collapsed, as most pages
+            # inherit their section's banner.
+            MultiFieldPanel(
+                [
+                    FieldPanel("banner_image"),
+                    FieldPanel("banner_title"),
+                ],
+                heading="Styling",
+                classname="collapsed",
+            ),
         ]
         + PublicBasePage.content_panels
     )
@@ -245,13 +256,6 @@ class StandardPage(PublicBasePage, SocialMediaFields):
                 FieldPanel("display_hours_in_right_sidebar"),
             ],
             heading="Granular hours",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("banner_image"),
-                FieldPanel("banner_title"),
-            ],
-            heading="Banner",
         ),
         MultiFieldPanel(
             [

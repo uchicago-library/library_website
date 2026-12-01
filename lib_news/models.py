@@ -162,18 +162,22 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
         + [
             FieldPanel("fallback_image"),
             FieldPanel("navigation"),
+            # Review round 2: the banner moved here from the Widgets tab,
+            # since it's the page's content. Collapsed, as most pages
+            # inherit their section's banner.
+            MultiFieldPanel(
+                [
+                    FieldPanel("banner_image"),
+                    FieldPanel("banner_title"),
+                ],
+                heading="Styling",
+                classname="collapsed",
+            ),
         ]
         + PublicBasePage.content_panels
     )
 
     widget_content_panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("banner_image"),
-                FieldPanel("banner_title"),
-            ],
-            heading="Banner",
-        ),
         MultiFieldPanel(
             [
                 FieldPanel("events_feed_url"),

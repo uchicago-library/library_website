@@ -6,13 +6,18 @@
   the title isn't a link, and the base hides the page's h1 visually, since
   the banner shows the page's name; elsewhere the page's h1 follows.
 
+  Its content lines up with the page's body: the single column
+  (container-md, col-lg-10) on a page with no sidebar, else container-lg.
+
   Context: image, feature, title, subtitle, url, current_url (the request
-  path), exhibit_open_date, exhibit_close_date, exhibit_location.
+  path), exhibit_open_date, exhibit_close_date, exhibit_location,
+  single_column (set when the page has no sidebar).
 {% endcomment %}
 <div class="section section--image section--bleed section--header" data-ga-category="Banner">
   {% picture image format-{avif,jpeg} width-{960,1440,1920} sizes="100vw" alt="" class="section__image" style=image|section_focus %}
   <div class="section__inner">
-    <div class="container-lg">
+    <div class="{% if single_column %}container-md{% else %}container-lg{% endif %}">
+      {% if single_column %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
       <div class="d-flex align-items-center gap-4">
         {% if feature %}
           {# d-none on a wrapper: {% picture %} puts classes on the <img>, and an empty <picture> would still take the gap on phones. #}
@@ -39,6 +44,7 @@
           {% endif %}
         </div>
       </div>
+      {% if single_column %}</div></div>{% endif %}
     </div>
   </div>
 </div>

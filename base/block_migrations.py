@@ -192,7 +192,11 @@ class ButtonGroupToButtonOperation(ButtonToButtonGroupOperation):
             value = child["value"] or {}
             for index, item in enumerate(value.get("buttons") or []):
                 button = item.get("value", item) if isinstance(item, dict) else {}
-                primary = index == 0 and value.get("highlight_first")
+                # Before review round 2 only the first could be the main
+                # action (highlight_first); since then any button can.
+                primary = button.get("primary") or (
+                    index == 0 and value.get("highlight_first")
+                )
                 mapped.append(
                     {
                         "type": "button",

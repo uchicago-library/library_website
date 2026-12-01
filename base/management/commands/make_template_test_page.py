@@ -131,7 +131,6 @@ def body(image, staff, snippet):
                         {
                             "type": "buttons",
                             "value": {
-                                "highlight_first": False,
                                 "buttons": [
                                     {"text": f"Column {n}", "link_external": LIBRARY}
                                 ],
@@ -153,9 +152,12 @@ def body(image, staff, snippet):
             {
                 "type": "button_group",
                 "value": {
-                    "highlight_first": highlight,
                     "buttons": [
-                        {"text": f"Button {n + 1}", "link_external": LIBRARY}
+                        {
+                            "text": f"Button {n + 1}",
+                            "link_external": LIBRARY,
+                            "primary": highlight and n == 1,
+                        }
                         for n in range(count)
                     ],
                 },
@@ -247,9 +249,8 @@ def landing_blocks(image):
     only the plain layouts, which need none.
     """
     buttons = {
-        "highlight_first": True,
         "buttons": [
-            {"text": "Main action", "link_external": LIBRARY},
+            {"text": "Main action", "link_external": LIBRARY, "primary": True},
             {"text": "Second action", "link_external": LIBRARY},
         ],
     }
@@ -425,9 +426,8 @@ class Command(BaseCommand):
 
         # Banner. The carousel is no longer shown (#1114): clear old items.
         if image:
-            page.banner_image = page.banner_feature = image
+            page.banner_image = image
             page.banner_title = "Banner title"
-            page.banner_subtitle = "Banner subtitle"
         page.carousel_items = []
 
         # Left section navigation
