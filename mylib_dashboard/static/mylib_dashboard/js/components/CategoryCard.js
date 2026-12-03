@@ -14,20 +14,27 @@ import React, { useId, useState } from 'react'
 
 function CardLoadingState() {
   return (
-    <div className="mylib-card__loading">
-      <div className="mylib-card__loading-item" />
-      <div className="mylib-card__loading-item" />
-      <div className="mylib-card__loading-item" />
+    <div className="placeholder-glow">
+      <span className="visually-hidden">Loading</span>
+      <span className="placeholder col-12 mb-2" aria-hidden="true" />
+      <span className="placeholder col-10 mb-2" aria-hidden="true" />
+      <span className="placeholder col-8" aria-hidden="true" />
     </div>
   )
 }
 
 function CardErrorState({ message = 'Unable to load data', onRetry = null }) {
   return (
-    <div className="mylib-card__error">
-      <p>{message || 'Unable to load data'}</p>
+    <div className="alert alert-warning small mb-0">
+      <p className={onRetry ? 'mb-2' : 'mb-0'}>
+        {message || 'Unable to load data'}
+      </p>
       {onRetry && (
-        <button type="button" onClick={onRetry} className="mylib-card__retry">
+        <button
+          type="button"
+          onClick={onRetry}
+          className="btn btn-default btn-sm"
+        >
           Try again
         </button>
       )}
@@ -47,12 +54,12 @@ function CardEmptyState({ message = 'No items' }) {
   if (typeof text === 'string') {
     return (
       <div
-        className="mylib-card__empty"
+        className="small text-muted"
         dangerouslySetInnerHTML={{ __html: text }}
       />
     )
   }
-  return <div className="mylib-card__empty">{text}</div>
+  return <div className="small text-muted">{text}</div>
 }
 
 CardEmptyState.propTypes = {
@@ -112,61 +119,75 @@ function CategoryCard({
   }
 
   return (
-    <div className="mylib-card" data-ga-subcategory={`${title} Card`}>
-      <div className="mylib-card__header">
-        {!isLoading && !error && count !== undefined && (
-          <span className="mylib-card__count">{count}</span>
-        )}
-        {isLoading && (
-          <span className="mylib-card__count mylib-card__count--loading" />
-        )}
-        <h3 className="mylib-card__title">{title}</h3>
-        {hasItems && (
-          <button
-            type="button"
-            className="mylib-card__help-button"
-            aria-expanded={isHelpExpanded}
-            aria-controls={helpId}
-            aria-label={`About ${title}`}
-            onClick={handleHelpToggle}
-          >
-            ?
-          </button>
-        )}
-      </div>
-      <div className="mylib-card__body">
-        {isEmpty && <CardEmptyState message={emptyMessage} />}
-        {hasItems && (
-          <div id={helpId} hidden={!isHelpExpanded}>
-            <CardEmptyState message={emptyMessage} />
-          </div>
-        )}
-        <div className="mylib-card__content">{content}</div>
-        {!isLoading && !error && !isEmpty && hasMore && (
-          <button
-            type="button"
-            className="mylib-card__show-more"
-            onClick={handleShowMore}
-            data-ga-label="Show more items"
-          >
-            + Show {Math.min(remainingItems, 10)} more item
-            {Math.min(remainingItems, 10) !== 1 ? 's' : ''}
-          </button>
-        )}
-        {manageUrl && (
-          <a
-            href={manageUrl}
-            className="mylib-card__manage-link mylib-card__manage-link--bottom"
-            target={isExternal ? '_blank' : undefined}
-            rel={isExternal ? 'noopener noreferrer' : undefined}
-            data-ga-label={`${manageLabel} bottom`}
-          >
-            {manageLabel}{' '}
-            {isExternal && (
-              <i className="fa fa-external-link" aria-hidden="true" />
+    <div className="col">
+      <div className="card h-100" data-ga-subcategory={`${title} Card`}>
+        <div className="card-body d-flex flex-column">
+          <div className="d-flex align-items-center gap-2 mb-2">
+            <h3 className="h5 card-title my-0">{title}</h3>
+            {!isLoading && !error && count !== undefined && (
+              <span className="badge rounded-pill text-bg-light">{count}</span>
             )}
-          </a>
-        )}
+            {isLoading && (
+              <span className="placeholder-glow" aria-hidden="true">
+                <span className="placeholder rounded-pill px-2" />
+              </span>
+            )}
+            {hasItems && (
+              <button
+                type="button"
+                className="btn btn-default btn-sm ms-auto"
+                aria-expanded={isHelpExpanded}
+                aria-controls={helpId}
+                aria-label={`About ${title}`}
+                onClick={handleHelpToggle}
+              >
+                <i className="fa-solid fa-circle-question" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {isEmpty && <CardEmptyState message={emptyMessage} />}
+          {hasItems && (
+            <div id={helpId} hidden={!isHelpExpanded} className="mb-2">
+              <CardEmptyState message={emptyMessage} />
+            </div>
+          )}
+          {hasItems ? (
+            <div className="list-group list-group-flush">{content}</div>
+          ) : (
+            content
+          )}
+          {!isLoading && !error && !isEmpty && hasMore && (
+            <button
+              type="button"
+              className="btn btn-default btn-sm align-self-start mt-2"
+              onClick={handleShowMore}
+              data-ga-label="Show more items"
+            >
+              + Show {Math.min(remainingItems, 10)} more item
+              {Math.min(remainingItems, 10) !== 1 ? 's' : ''}
+            </button>
+          )}
+          {manageUrl && (
+            <a
+              href={manageUrl}
+              className="d-inline-block mt-auto pt-3"
+              target={isExternal ? '_blank' : undefined}
+              rel={isExternal ? 'noopener noreferrer' : undefined}
+              data-ga-label={`${manageLabel} bottom`}
+            >
+              {manageLabel}{' '}
+              {isExternal && (
+                <>
+                  <i
+                    className="fa-solid fa-arrow-up-right-from-square fa-xs"
+                    aria-hidden="true"
+                  />
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </>
+              )}
+            </a>
+          )}
+        </div>
       </div>
     </div>
   )

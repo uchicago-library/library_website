@@ -1,0 +1,13 @@
+{% comment %}
+  A space's features, each linking to the spaces browse filtered by it, with
+  its icon (decorative, beside the label).
+
+  Context: features (LocationPage.feature_list).
+{% endcomment %}
+{% if features %}
+  <ul class="list-unstyled mb-0">
+    {% for feature in features %}
+      <li class="mb-1"><a href="/spaces/?space_type=None&amp;feature={{ feature.field|urlencode }}" data-ga-label="{{ feature.label }}"><i class="{{ feature.icon }} fa-fw me-1" aria-hidden="true"></i>{{ feature.label }}</a></li>
+    {% endfor %}
+  </ul>
+{% endif %}

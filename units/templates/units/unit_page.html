@@ -1,21 +1,27 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A unit on Loop (/units/): its name and contact details (location, phone
+  numbers, email). The old template also printed self.telephone and
+  self.body, which UnitPage doesn't have, so its "Staff" heading was always
+  empty; both are gone. Its email link had the address and "mailto:" the
+  wrong way round.
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-  <article>
-    <h1>{{ self.title }}</h1>
-
-    <h2>Department Contact</h2>
-    <p>{{ self.location }}</p>
-    <p>{{ self.telephone }} | <a href="{{ self.email }}">mailto:{{ self.email }}</a></p>
-
-    <h2>Staff</h2>
-
-    {% for block in self.body %}
-      {{ block }}
-    {% endfor %}
-  </article>
+  <h1>{{ self.title }}</h1>
+  {% with phones=self.unit_page_phone_number.all %}
+    {% if self.location or phones or self.email %}
+      <h2>Department contact</h2>
+      <ul class="list-unstyled">
+        {% if self.location %}<li><i class="fa-solid fa-location-dot fa-fw me-2 text-muted" aria-hidden="true"></i>{{ self.location.title }}</li>{% endif %}
+        {% for phone in phones %}
+          {% if phone.phone_number %}<li><i class="fa-solid fa-phone fa-fw me-2 text-muted" aria-hidden="true"></i>{% if phone.phone_label %}{{ phone.phone_label }}: {% endif %}{{ phone.phone_number }}</li>{% endif %}
+        {% endfor %}
+        {% if self.email %}<li><i class="fa-solid fa-envelope fa-fw me-2 text-muted" aria-hidden="true"></i><a href="mailto:{{ self.email }}">{{ self.email }}</a></li>{% endif %}
+      </ul>
+    {% endif %}
+  {% endwith %}
 {% endblock %}
-

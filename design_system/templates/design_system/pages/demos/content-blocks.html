@@ -1,0 +1,336 @@
+{% extends "design_system/base.html" %}
+{% load static %}
+{% comment %}
+  The patterns that make up a page's body, in the main column of a page with
+  a sidebar, as the library website's content blocks render them. The rules
+  are in content/implementation/components.md; this page shows them in place,
+  and its annotations point at the ones that are easy to miss.
+
+  The images are generated placeholders (static/design_system/img/demo/).
+{% endcomment %}
+
+{% block main %}
+  <div class="row">
+    <div class="col-lg-10 mx-auto">
+      <h1>{{ page.title }}</h1>
+      <p class="lead">{{ page.description }}</p>
+      <p>The rules for each pattern are in <a href="/design/implementation/components/">Components</a>.</p>
+    </div>
+  </div>
+
+  <hr class="my-5">
+
+  <div class="row g-4">
+    <main class="col-lg-8" aria-label="Example page content">
+      <h2>Images</h2>
+
+      <div class="element-with-label mt-4" id="demo-figure-end">
+        <figure class="figure figure-end">
+          <a href="{% static 'design_system/img/demo/portrait.jpg' %}" data-ucl-lightbox="A reader by the window">
+            <img src="{% static 'design_system/img/demo/portrait.jpg' %}" class="figure-img img-fluid" width="800" height="1000" alt="A reader seated by a tall window, in warm afternoon light">
+            <span class="visually-hidden">View larger</span>
+          </a>
+          <figcaption class="figure-caption">
+            <span class="d-block fw-semibold text-body" data-ucl-lightbox-skip>A reader by the window</span>
+            Photograph by the Library's Digital Services, 2024.
+          </figcaption>
+        </figure>
+        <span class="element-label badge">.figure.figure-end</span>
+      </div>
+
+      <p>An image beside the text floats from the <code>md</code> breakpoint, at most 40% of the column, and the text wraps round it. On a phone it takes the full width, above the text it accompanies, so no column of text is left a few words wide.</p>
+      <p>The caption adds what the image alone cannot say: a title, a credit, a date. It does not replace the alt text, which says what the image shows. Select the image to see it larger: the lightbox opens on the page, keeps focus inside it, closes with Escape and returns focus to the image.</p>
+      <p>Paragraphs keep the running text measure of about 75 characters a line, so on a wide column the figure can sit beside the text without it wrapping at all.</p>
+
+      <div class="element-with-label mt-4" id="demo-figure-full">
+        <figure class="figure d-block clear-both">
+          <img src="{% static 'design_system/img/demo/landscape.jpg' %}" class="figure-img img-fluid" width="1600" height="1000" alt="A long reading room with rows of tables and tall windows">
+          <figcaption class="figure-caption">The reading room seen from the gallery.</figcaption>
+        </figure>
+        <span class="element-label badge">.figure.d-block · .clear-both</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-figure-pair">
+        <div class="row row-cols-1 row-cols-sm-2 g-4">
+          <figure class="figure col mb-0">
+            <img src="{% static 'design_system/img/demo/portrait.jpg' %}" class="figure-img img-fluid" width="800" height="1000" alt="A reader seated by a tall window">
+            <figcaption class="figure-caption">Two images side by side, each with its own caption.</figcaption>
+          </figure>
+          <figure class="figure col mb-0">
+            <img src="{% static 'design_system/img/demo/landscape.jpg' %}" class="figure-img img-fluid" width="1600" height="1000" alt="Rows of tables under tall windows">
+            <figcaption class="figure-caption">They stack below the <code>sm</code> breakpoint.</figcaption>
+          </figure>
+        </div>
+        <span class="element-label badge">.row-cols-sm-2 <span class="element-label badge">.row.row-cols-sm-2 &gt; figure.figure.col</span>gt; .figure.col</span>
+      </div>
+
+      <h2 class="mt-5">Buttons</h2>
+      <div class="element-with-label mt-4" id="demo-button-group">
+        <div class="d-flex flex-wrap gap-2" data-ga-subcategory="Button group">
+          <a class="btn btn-primary" href="#" data-ga-label="Book a room">Book a room</a>
+          <a class="btn btn-default" href="#" data-ga-label="See all study spaces">See all study spaces</a>
+          <a class="btn btn-default" href="#" data-ga-label="Ask a librarian">Ask a librarian</a>
+        </div>
+        <span class="element-label badge">.d-flex.flex-wrap.gap-2 &gt; .btn</span>
+      </div>
+
+      <h2 class="mt-5">Quotes</h2>
+      <div class="element-with-label mt-4" id="demo-quote">
+        <figure class="quote">
+          <blockquote class="blockquote">
+            <p>The reading room was full every evening, and nobody spoke above a whisper.</p>
+          </blockquote>
+          <figcaption class="blockquote-footer">A student, in <cite>The Maroon</cite>, 1932</figcaption>
+        </figure>
+        <span class="element-label badge">.quote</span>
+      </div>
+      <div class="element-with-label mt-4" id="demo-quote-pull">
+        <figure class="quote quote--pull">
+          <blockquote class="blockquote">
+            <p>The reading room was full every evening.</p>
+          </blockquote>
+          <figcaption class="blockquote-footer">A student, 1932</figcaption>
+        </figure>
+        <span class="element-label badge">.quote.quote--pull</span>
+      </div>
+
+      <h2 class="mt-5">Link cards</h2>
+      <div class="element-with-label mt-4" id="demo-link-cards">
+        <ul class="row row-cols-1 row-cols-sm-2 g-4 list-unstyled" data-ga-subcategory="Link cards">
+          <li class="col">
+            <div class="card h-100">
+              <img class="card-img-top h-auto" src="{% static 'design_system/img/demo/landscape.jpg' %}" width="1600" height="1000" alt="">
+              <div class="card-body">
+                <p class="h5 card-title mb-1"><a class="stretched-link" href="#" data-ga-label="Study spaces">Study spaces</a></p>
+                <p class="card-text small mb-0">Quiet floors, group rooms and carrels in every library.</p>
+              </div>
+            </div>
+          </li>
+          <li class="col">
+            <div class="card h-100">
+              <div class="card-body">
+                <i class="fa-solid fa-book-open fa-2x text-info mb-3" aria-hidden="true"></i>
+                <p class="h5 card-title mb-1"><a class="stretched-link" href="#" data-ga-label="Course reserves">Course reserves</a></p>
+                <p class="card-text small mb-0">Readings your instructors have set aside for your class.</p>
+              </div>
+            </div>
+          </li>
+        </ul>
+        <span class="element-label badge">ul.row.list-unstyled &gt; li.col &gt; .card</span>
+      </div>
+
+      <h2 class="mt-5">Columns</h2>
+      <div class="element-with-label mt-4" id="demo-columns">
+        <div class="row row-cols-1 row-cols-md-2 g-4">
+          <div class="col">
+            <h3 class="h5">Borrow from other libraries</h3>
+            <p>Request books and articles we don't own, delivered to the library you choose.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-default" href="#">Request an item</a>
+            </div>
+          </div>
+          <div class="col">
+            <h3 class="h5">Scan and deliver</h3>
+            <p>Ask for a chapter or an article from our print collections, sent to you as a PDF.</p>
+            <div class="d-flex flex-wrap gap-2">
+              <a class="btn btn-default" href="#">Request a scan</a>
+            </div>
+          </div>
+        </div>
+        <span class="element-label badge">.row.row-cols-md-2.g-4 &gt; .col</span>
+      </div>
+
+      <h2 class="mt-5">Sections</h2>
+      <p>Inside a column beside a sidebar, a section is a rounded panel at the column's width.</p>
+
+      <div class="element-with-label mt-4" id="demo-section-light">
+        <section class="section section--light" aria-labelledby="demo-section-light-heading">
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-light-heading">Ask a librarian</h2>
+              <p>Chat, email or meet with a librarian about your research, any day of the week.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-primary" href="#">Start a chat</a>
+                <a class="btn btn-default" href="#">Book a consultation</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section.section--light</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-section-dark">
+        <section class="section section--dark" aria-labelledby="demo-section-dark-heading">
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-dark-heading">Support the Library</h2>
+              <p>Gifts fund collections, spaces and the people who care for them. <a href="#">Read about our donors</a>.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light" href="#">Make a gift</a>
+                <a class="btn btn-outline-white" href="#">Other ways to give</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section.section--dark</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-section-split">
+        <section class="section section--split section--light" aria-labelledby="demo-section-split-heading">
+          <div class="section__media">
+            <img class="section__image" src="{% static 'design_system/img/demo/portrait.jpg' %}" alt="A reader seated by a tall window" style="--section-focus: 50% 30%">
+          </div>
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-split-heading">Quiet study</h2>
+              <p>Silent floors and carrels in every library, open to everyone with a UChicago ID.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-default" href="#">Find a study space</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section--split.section--light</span>
+      </div>
+
+      <div class="element-with-label mt-4" id="demo-section-image">
+        <section class="section section--image" aria-labelledby="demo-section-image-heading">
+          <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 60%">
+          <div class="section__inner">
+            <div class="section__content">
+              <h2 id="demo-section-image-heading">Visit the reading room</h2>
+              <p>Anyone can use the collections. Request what you would like to see before you come.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-light" href="#">Plan your visit</a>
+                <a class="btn btn-outline-white" href="#">See the hours</a>
+              </div>
+            </div>
+          </div>
+        </section>
+        <span class="element-label badge">.section.section--image</span>
+      </div>
+
+      <h2 class="mt-5">Video</h2>
+      <div class="element-with-label mt-4" id="demo-video">
+        <div class="ratio ratio-16x9 bg-body-tertiary">
+          <div class="d-flex align-items-center justify-content-center text-muted">An &lt;iframe&gt; with a title goes here</div>
+        </div>
+        <span class="element-label badge">.ratio.ratio-16x9</span>
+      </div>
+    </main>
+
+    <aside class="col-lg-4" aria-label="Example sidebar">
+      <div class="sidebar p-4 rounded">
+        <h2 class="h5">Sidebar</h2>
+        <p class="mb-0">The patterns on this page sit in the main column beside a sidebar, the narrowest column they meet on the site.</p>
+      </div>
+    </aside>
+  </div>
+
+  <div class="mt-5" id="demo-section-bleed">
+    <div class="row">
+      <div class="col-lg-10 mx-auto">
+        <h2>Sections on a page with no sidebar</h2>
+        <p>With <code>.section--bleed</code>, a section spans the viewport and its content lines up with the page.</p>
+      </div>
+    </div>
+    <div class="section section--image section--bleed section--header mb-5" id="demo-section-header">
+      <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 40%">
+      <div class="section__inner">
+        <div class="container-lg">
+          <div class="d-flex align-items-center gap-4">
+            <img class="section__feature d-none d-md-block" src="{% static 'design_system/img/demo/portrait.jpg' %}" alt="">
+            <div class="section__content">
+              <p class="h2 mb-0"><a href="#">Special Collections Research Center</a></p>
+              <p class="lead mb-0 mt-2">A page header, as a page's banner</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <section class="section section--image section--bleed" aria-labelledby="demo-bleed-image-heading">
+      <img class="section__image" src="{% static 'design_system/img/demo/landscape.jpg' %}" alt="" style="--section-focus: 50% 60%">
+      <div class="section__inner">
+        <div class="container-md">
+          <div class="row">
+            <div class="col-lg-10 mx-auto">
+              <div class="section__content">
+                <h2 id="demo-bleed-image-heading">A history of the book</h2>
+                <p>Five centuries of printing, binding and reading, in a new exhibition at the Special Collections Research Center.</p>
+                <div class="d-flex flex-wrap gap-2">
+                  <a class="btn btn-light" href="#">See the exhibition</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="section section--split section--split-end section--dark section--bleed" aria-labelledby="demo-bleed-split-heading">
+      <div class="section__media">
+        <img class="section__image" src="{% static 'design_system/img/demo/portrait.jpg' %}" alt="" style="--section-focus: 50% 30%">
+      </div>
+      <div class="section__inner">
+        <div class="section__content">
+          <h2 id="demo-bleed-split-heading">Workshops for graduate students</h2>
+          <p>Citation management, data visualisation and writing a literature review, every week of the quarter.</p>
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-light" href="#">See this week's workshops</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <template class="ds-annotations-template">
+    <div data-target="#demo-figure-end" data-category="a11y" data-title="Alt text and caption">
+      The alt text says what the image shows; the caption adds the title and credit. Screen readers read both, so they should not repeat each other.
+    </div>
+    <div data-target="#demo-figure-end" data-category="behavior" data-title="Lightbox">
+      The link goes to the full-size image, so it works without JavaScript. <code>lightbox.js</code> opens it in a Bootstrap modal instead, and returns focus to the link on close. The hidden "View larger" text names the link's purpose.
+    </div>
+    <div data-target="#demo-figure-end" data-category="responsive" data-title="Floats from md">
+      Below <code>md</code> the figure takes the full width. A float beside the text on a phone would leave a strip a few words wide.
+    </div>
+    <div data-target="#demo-figure-full" data-category="behavior" data-title="Clearing a float">
+      <code>.clear-both</code> starts this figure below the floated one, instead of beside it.
+    </div>
+    <div data-target="#demo-button-group" data-category="behavior" data-title="One main action">
+      At most three buttons, and only the first may be <code>.btn-primary</code>. They wrap onto a new line on a narrow screen.
+    </div>
+    <div data-target="#demo-button-group" data-category="tracking" data-title="Tracking">
+      The group names its <code>data-ga-subcategory</code>, and each button its <code>data-ga-label</code>.
+    </div>
+    <div data-target="#demo-link-cards" data-category="a11y" data-title="One link per card">
+      The title's link stretches over the card, so each card is one tab stop named by its title. The image is decorative, and the icon is hidden from screen readers.
+    </div>
+    <div data-target="#demo-columns" data-category="responsive" data-title="Two across beside a sidebar">
+      Beside a sidebar, columns go two across at most; they stack below <code>md</code>.
+    </div>
+    <div data-target="#demo-section-image" data-category="a11y" data-title="Contrast over any image">
+      The scrim (<code>$ucl-scrim</code>, Greystone Black at 65%) keeps white text at least 5.18:1 even over a white image, and the focus outline turns white. The photograph is decorative, so <code>alt=""</code>.
+    </div>
+    <div data-target="#demo-section-split" data-category="responsive" data-title="Stacking">
+      Below <code>lg</code> the image sits above the text, whichever side it takes from <code>lg</code>.
+    </div>
+    <div data-target="#demo-section-light" data-category="a11y" data-title="Heading">
+      A section's heading is an <code>&lt;h2&gt;</code>, and names the section through <code>aria-labelledby</code>.
+    </div>
+    <div data-target="#demo-section-header" data-category="info" data-title="Page header">
+      A page's banner, flush under the site header. Its title names and links to the banner's section; the page's own <code>&lt;h1&gt;</code> follows below.
+    </div>
+    <div data-target="#demo-section-bleed" data-category="behavior" data-title="Full width only without a sidebar">
+      <code>.section--bleed</code> breaks out of the column, so it is only for pages with no sidebar. Beside a sidebar, the section stays a rounded panel.
+    </div>
+    <div data-target="#demo-quote" data-category="a11y" data-title="Attribution">
+      The <code>figcaption</code> ties the attribution to the quote, and <code>&lt;cite&gt;</code> marks the title of the work.
+    </div>
+    <div data-target="#demo-video" data-category="a11y" data-title="Frame title">
+      An embedded video's <code>&lt;iframe&gt;</code> needs a <code>title</code> naming the video, so a screen reader can tell what the frame holds.
+    </div>
+  </template>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{% static 'design_system/js/lightbox.js' %}"></script>
+{% endblock %}

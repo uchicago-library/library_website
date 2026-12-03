@@ -25,7 +25,7 @@ $(document).ready(function() {
     /* Update the title of the directory listing if we're not on the main page. */
     if (params['path'] && params['path'] != '.') {
 		    var length = data['title'].length;	
-		    $('#dirbrowsetitle').html(data['title'][length - 1]['pretty']);
+		    $('#dirbrowsetitle').html(data['title'][length - 1]['pretty']).prop('hidden', false);
     }
 
     var links = new Array();

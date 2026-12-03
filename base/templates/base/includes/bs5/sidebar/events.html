@@ -1,11 +1,15 @@
 {% comment %}
-  Workshops & Events. A placeholder until the LiveWhale change (#1140)
-  reaches the feature branch and replaces the old jQuery timeline
-  (res-timeline.js); for now it links to the full calendar.
+  Workshops & Events, from the page's LiveWhale JSON feed. library_website.js
+  (renderEvents, with events_feed.js) replaces #events-target with the
+  upcoming events, or with "There are no upcoming events." The full calendar
+  link stays whatever the feed does.
 
-  Context: none.
+  Context: feed_url (the page's events_feed_url).
 {% endcomment %}
 <section data-ga-subcategory="Workshops & Events Widget">
   <h2 class="h5">Workshops &amp; Events</h2>
+  <div id="events" data-events-feed="{{ feed_url }}" aria-live="polite">
+    <p id="events-target" class="text-muted">Loading events…</p>
+  </div>
   <p class="mb-0"><a href="/about/news-events/events/" data-ga-label="View full calendar">View full calendar</a></p>
 </section>

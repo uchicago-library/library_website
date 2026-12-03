@@ -1,35 +1,42 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load render_bundle from webpack_loader %}
 {% load compress static %}
 {% load wagtailcore_tags %}
+{% comment %}
+  The CGIMail form editor on Loop: the title, the intro, and the editor (the
+  CGIMailEditor React bundle, with its layout in cgimail-editor.scss,
+  compiled by django-compressor) mounted on #cgimail-editor.
+
+  Context: surrogate_api_url, generate_api_url, fetch_docs_api_url,
+  ai_model, template_description, system_prompt, csrf_token.
+{% endcomment %}
 
 {% block extra_css %}
-    {% compress css %}
-        <link href="{% static 'cgimail_editor/css/cgimail-editor.scss' %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
+  {% compress css %}
+    <link href="{% static 'cgimail_editor/css/cgimail-editor.scss' %}" rel="stylesheet" type="text/x-scss">
+  {% endcompress %}
 {% endblock %}
 
-{% block content %}
-    <div class="cgimail-editor-page">
-        <h1>{{ self.title }}</h1>
-
-        {% if self.intro %}
-            <div class="intro">
-                {{ self.intro|richtext }}
-            </div>
-        {% endif %}
-
-        <div
-            id="cgimail-editor"
-            data-surrogate-api="{{ surrogate_api_url }}"
-            data-generate-api="{{ generate_api_url }}"
-            data-fetch-docs-api="{{ fetch_docs_api_url }}"
-            data-ai-model="{{ ai_model }}"
-            data-template="{{ template_description }}"
-            data-system-prompt="{{ system_prompt }}"
-            data-csrf-token="{{ csrf_token }}"
-        ></div>
-
-        {% render_bundle 'CGIMailEditor' %}
-    </div>
+{% block layout %}
+  {# The editor and its preview sit side by side, so the page is wide. #}
+  <div class="container-lg py-4">
+    {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+    <main id="content" tabindex="-1" class="cgimail-editor-page" data-ga-category="Main">
+      <h1>{{ self.title }}</h1>
+      {% if self.intro %}
+        <div class="intro">{{ self.intro|richtext }}</div>
+      {% endif %}
+      <div
+        id="cgimail-editor"
+        data-surrogate-api="{{ surrogate_api_url }}"
+        data-generate-api="{{ generate_api_url }}"
+        data-fetch-docs-api="{{ fetch_docs_api_url }}"
+        data-ai-model="{{ ai_model }}"
+        data-template="{{ template_description }}"
+        data-system-prompt="{{ system_prompt }}"
+        data-csrf-token="{{ csrf_token }}"
+      ></div>
+    </main>
+  </div>
+  {% render_bundle 'CGIMailEditor' %}
 {% endblock %}

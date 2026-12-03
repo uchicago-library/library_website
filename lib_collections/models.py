@@ -28,6 +28,7 @@ from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
 from base.models import DefaultBodyFields, PublicBasePage
+from base.page_theme import page_theme_style
 from library_website.settings import (
     COLLECTION_OBJECT_TRUNCATE,
     CRERAR_BUILDING_ID,
@@ -40,6 +41,15 @@ from staff.models import StaffPage
 
 from .marklogic import get_record_for_display, get_record_no_parsing
 from .utils import CBrowseURL, CitationInfo, DisplayBrowse, IIIFDisplay, LBrowseURL
+
+
+def exhibit_theme_style(exhibit):
+    """
+    A web exhibit's page theme (Components › Page Themes): its font and its
+    branding colour.
+    """
+    return page_theme_style(exhibit.font_family, exhibit.branding_color)
+
 
 DEFAULT_WEB_EXHIBIT_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif'
 
@@ -1053,6 +1063,9 @@ class CollectionPage(RoutablePageMixin, PublicBasePage):
             # default to subject browses if no browse type is specified in
             # route
             default_browse = all_browse_types.first()
+            if default_browse is None:
+                # A collection with no cluster browses has nothing to list.
+                raise Http404
             default = default_browse.label.lower()
             browse_type = default
             browse_title = unslugify_browse(browse_type)
@@ -2051,8 +2064,8 @@ class ExhibitPage(PublicBasePage):
                 FieldPanel("branding_color"),
                 FieldPanel("google_font_link"),
                 FieldPanel("font_family"),
-                FieldPanel("font_scaler"),
-                FieldPanel("font_kerning"),
+                # font_scaler and font_kerning are no longer used (the page
+                # header has one size, D18 of #1109); their data stays.
             ],
             heading="Custom color and fonts",
         ),
@@ -2352,9 +2365,12 @@ class ExhibitPage(PublicBasePage):
         context["has_exhibit_footer"] = not (not footer_img)
         context["is_web_exhibit"] = self.is_web_exhibit()
         context["related_collections"] = self.get_related_collections(request)
+        context["exhibit"] = self
+        context["exhibit_theme_style"] = exhibit_theme_style(self)
         context["exhibit_open_date"] = self.exhibit_open_date
         context["exhibit_close_date"] = self.exhibit_close_date
-        context["exhibit_close_date"] = self.exhibit_location
+        # This overwrote exhibit_close_date before #1115.
+        context["exhibit_location"] = self.exhibit_location
         context["unit_contact"] = self.unit_contact
         context["unit_title"] = unit_title
         context["unit_url"] = unit_url
@@ -2413,7 +2429,10 @@ class ExhibitChildPage(PublicBasePage):
         context["has_exhibit_footer"] = not (not footer_img)
         context["is_web_exhibit"] = True
         context["related_collections"] = exhibit.get_related_collections(request)
+        context["exhibit"] = exhibit
+        context["exhibit_theme_style"] = exhibit_theme_style(exhibit)
         context["exhibit_open_date"] = exhibit.exhibit_open_date
         context["exhibit_close_date"] = exhibit.exhibit_close_date
-        context["exhibit_close_date"] = exhibit.exhibit_location
+        # This overwrote exhibit_close_date before #1115.
+        context["exhibit_location"] = exhibit.exhibit_location
         return context

@@ -1,10 +1,16 @@
-{# Renders one level of a Page Listing block and includes itself for the next. #}
-<ul class="index-list">
+{% comment %}
+  One level of a nested list of pages, including itself for the next level.
+  Used by the Page Listing block and by the new base's automatic index of
+  child pages.
+
+  Context: nodes (dicts with title, url and children).
+{% endcomment %}
+<ul>
     {% for node in nodes %}
         <li>
             <a href="{{ node.url }}">{{ node.title }}</a>
             {% if node.children %}
-                {% include "base/blocks/page_listing_nodes.html" with nodes=node.children %}
+                {% include "base/blocks/page_listing_nodes.html" with nodes=node.children only %}
             {% endif %}
         </li>
     {% endfor %}

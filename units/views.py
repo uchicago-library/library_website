@@ -200,7 +200,7 @@ def units(request):
             "subjects": subjects[0],
             "subject": subject,
             "view": view,
-            "self": {"title": title},
+            "self": {"title": title, "has_right_sidebar": True},
             "page_unit": str(unit),
             "page_location": location,
             "address": location_and_hours["address"],

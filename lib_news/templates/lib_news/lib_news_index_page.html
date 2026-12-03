@@ -1,84 +1,56 @@
-{% extends "base/public_base.html" %}
+{% extends "base/public_base_bs5.html" %}
 {% load render_bundle from webpack_loader %}
-{% load compress static %}
-{% load compile_static %}
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
-{% load show_exhibit_listing_tags %}
+{% load wagtailcore_tags wagtailimages_tags show_exhibit_listing_tags %}
+{% comment %}
+  Library News: the news navigation, the featured story on the front page,
+  and the story feed, which the NewsFeed React bundle draws into #news-feed
+  as design system cards (lib_news/js/NewsFeed.js). A category or a search
+  replaces the page's h1.
+{% endcomment %}
 
-
-{# Styles #}
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "base/css/lib_news.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
-
-{# News Navbar #}
 {% block above_main_content %}
-    {% include 'lib_news/lib_news_top_nav.html' %}
+  {% include "lib_news/lib_news_top_nav.html" %}
 {% endblock %}
 
-{% block under_h1 %}
-    <div class="row visible-xs visible-sm toggle-side"> <!-- Off-Canvas Toggle Button -->
-        <p>
-            <button type="button" class="btn btn-sidebar law btn-xs" data-toggle="offcanvas" aria-label="Toggle secondary menu">
-                <i class="fa fa-caret-square-o-right fa-lg" title="Toggle secondary menu"></i>
-            </button>
-        </p>
-    </div>
+{% block page_heading %}
+  {% if self.category %}
+    <h1>{{ self.category }}</h1>
+  {% elif self.search_query %}
+    <h1>Results for “{{ self.search_query }}”</h1>
+  {% elif not has_banner %}
+    {# As in the base: where a banner shows, it holds the h1. #}
+    <h1>{{ self.title }}</h1>
+  {% endif %}
 {% endblock %}
 
-{# Content #}
 {% block content %}
-    {# Feature Story #}
-    {% if self.is_unrouted %}
-        {% if feature %}
-            <section class="featured-news">
-                <article>
-                    <span class="title-object">
-                        <a href="{{feature.url}}">
-                            <h2>{{ feature.title }}</h2>
-                        </a>
-                        {% if feature.short_description %}
-                            <p>
-                                {{ feature.short_description|richtext }}
-                            </p>
-                        {% endif %}
-                        <a href="{{feature.url}}" class="read-more">Read More</a>
-                    </span>
-                    {% if feature.thumbnail %}
-                        <span class="img-object">
-                            <a href="{{feature.url}}">
-                                {% image feature.thumbnail width-1000 class="article-img" alt=feature.title %}
-                            </a>
-                        </span>
-                    {% endif %}
-                </article>
-            </section>
+  {% if self.is_unrouted and feature %}
+    <article class="card mb-4" data-ga-subcategory="Featured Story">
+      <div class="row g-0">
+        {% if feature.thumbnail %}
+          <div class="col-md-7">
+            {% picture feature.thumbnail format-{avif,jpeg} fill-{600x400,1200x800} sizes="(min-width: 768px) 50vw, 100vw" class="img-fluid rounded-start h-100 object-fit-cover" alt="" %}
+          </div>
         {% endif %}
-    {% endif %}
+        <div class="{% if feature.thumbnail %}col-md-5{% else %}col-12{% endif %}">
+          <div class="card-body">
+            <h2 class="h4 card-title"><a class="stretched-link" href="{{ feature.url }}" data-ga-label="Featured story">{{ feature.title }}</a></h2>
+            {% if feature.short_description %}
+              <div class="card-text">{{ feature.short_description|richtext }}</div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </article>
+  {% endif %}
 
-    {# News Feed #}
-    {% if self.category %}
-        <h1>
-            {{ self.category }}
-        </h1>
-        <br/>
-    {% elif self.search_query %}
-        <h1>Search results for: {{ self.search_query }}</h1>
-        <br/>
-    {% endif %}
-    {# Fallback image for stories without a thumbnail #}
-    {% image fallback_image fill-500x425-c50 as fallback_img %}
-    {# Empty div used by React #}
-    <div id="news-feed" data-default-visible="{{default_visible}}" data-increment-visible="{{increment_by}}" data-api-url="{{ news_feed_api }}" data-category="{{ self.category }}" data-fallback-img='{{ fallback_img.url }}' data-first-feature-id={{feature_id}}></div>
-    {% render_bundle 'NewsFeed' %}
+  {% image fallback_image fill-500x425-c50 as fallback_img %}
+  <div id="news-feed" data-default-visible="{{ default_visible }}" data-increment-visible="{{ increment_by }}" data-api-url="{{ news_feed_api }}" data-category="{{ self.category }}" data-fallback-img="{{ fallback_img.url }}" data-first-feature-id="{{ feature_id }}"></div>
+  {% render_bundle 'NewsFeed' %}
 {% endblock %}
 
-{# Right sidebar #}
 {% block right_sidebar %}
-    {% if display_current_web_exhibits %}
-        {% show_exhibits current_exhibits 'Current Exhibits' %}
-    {% endif %}
+  {% if display_current_web_exhibits %}
+    {% show_exhibits current_exhibits 'Current exhibits' %}
+  {% endif %}
 {% endblock %}

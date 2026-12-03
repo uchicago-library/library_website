@@ -1,0 +1,49 @@
+{% load static %}
+{% comment %}
+  Loop's header on the design system: the Site Chrome header
+  (/design/implementation/site-chrome/) with the Loop logo, Loop's sections
+  in the global navbar, and the Loop search at its end. Below lg the
+  sections and the search are behind the menu toggle. The navbar has no
+  id="global-navbar": that id attributes the public site's navigation in
+  analytics, and Loop's sections are tracked by data-ga-* instead. It
+  collapses below lg, not md: five sections and the search don't fit at md.
+
+  Context: search_query (on the search results page), settings (Wagtail's
+  settings context processor, for the Main navigation setting), request
+  (so page links stay relative).
+{% endcomment %}
+<header role="banner" data-ga-category="Global Navbar">
+  <div class="logo-bar bg-white">
+    <div class="container-lg">
+      <div class="d-flex justify-content-between align-items-center py-2">
+        <a class="navbar-brand m-0" href="/" data-ga-subcategory="Logo and Menu Toggle" data-ga-label="Logo">
+          <img src="{% static "base/images/loop-logo.png" %}" alt="Loop home" height="50">
+        </a>
+        <button class="navbar-toggler d-lg-none border-0" type="button" data-bs-toggle="collapse" data-bs-target="#loop-navbar-collapse" aria-controls="loop-navbar-collapse" aria-expanded="false" aria-label="Toggle navigation" data-ga-subcategory="Logo and Menu Toggle">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <nav class="navbar navbar-expand-lg navbar-dark global-navbar global-navbar--loop p-0" aria-label="Main navigation">
+    <div class="container-lg">
+      <div class="collapse navbar-collapse" id="loop-navbar-collapse">
+        <ul class="navbar-nav flex-grow-1" role="list" data-ga-subcategory="Sections">
+          {# Loop's sections come from Settings › Main navigation on the Loop site (#1131). #}
+          {% include "base/includes/bs5/main_nav.html" with items=settings.site_settings.MainNavigation.items request=request only %}
+        </ul>
+        {# The Site Chrome's navbar search (.global-navbar-search). #}
+        <form action="{% url 'search' %}" method="get" role="search" class="global-navbar-search ms-lg-auto py-2 py-lg-0" data-ga-subcategory="Search">
+          <label class="visually-hidden" for="loop-search">Search Loop</label>
+          <div class="global-navbar-search-field">
+            <input type="search" name="query" id="loop-search" class="form-control form-control-sm" placeholder="Search"{% if search_query %} value="{{ search_query }}"{% endif %}>
+            <button class="global-navbar-search-button" type="submit" aria-label="Search" data-ga-label="Search">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </nav>
+</header>

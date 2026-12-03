@@ -1,10 +1,8 @@
-import datetime
 import json
-import urllib.parse
+import re
 
 from bs4 import BeautifulSoup
-from dateutil.relativedelta import relativedelta
-from django.http import HttpResponse, JsonResponse
+from django.http import HttpResponse, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import render
 from wagtail.models import Site
 
@@ -19,8 +17,7 @@ from base.utils import (
     get_hours_and_location,
     get_json_hours_by_id,
 )
-from events.utils import flatten_events, get_events
-from library_website.settings import PUBLIC_HOMEPAGE, UC_EVENTS_FEED
+from library_website.settings import PUBLIC_HOMEPAGE
 from public.models import StandardPage
 from units.utils import get_default_unit
 
@@ -70,29 +67,6 @@ def json_hours(request):
         return JsonResponse({})
 
 
-def json_events(request):
-    """
-    View for rendering events feed data as json.
-
-    Parameters:
-        request: e.g., request.GET['feed'] = 'http://www3.lib.uchicago.edu/tt-rss/public.php?op=rss&id=library&key=oxj4em577573f09bc56'
-    """
-    if request.method == "GET":
-        encoded_url = request.GET.get("feed", "")
-        ttrss_url = urllib.parse.unquote(encoded_url)
-
-        n = datetime.datetime.now()
-        return JsonResponse(
-            {
-                "events": flatten_events(
-                    get_events(
-                        UC_EVENTS_FEED, ttrss_url, n, n + relativedelta(years=1), False
-                    )
-                )
-            }
-        )
-
-
 def chat_status(request):
     """
     View for retreiving the chat status for
@@ -109,13 +83,77 @@ def chat_status(request):
         )
 
 
+# The site chrome served to other sites (#1130). Contract: the design
+# system's Site Chrome page (design_system/content/implementation/
+# site-chrome.md). Version 1, the default, is frozen: the Bootstrap 3 chrome
+# that existing consumers load. Version 2 (?v=2) is the design system's.
+
+CALLBACK_RE = re.compile(r"[A-Za-z_$][A-Za-z0-9_$.]{0,99}", re.ASCII)
+
+EXTERNAL_INCLUDES = {
+    "1": {
+        "css": "base/includes/css.html",
+        "js": "base/includes/js.html",
+        "header": "base/includes/header.html",
+        "footer": "base/includes/footer.html",
+    },
+    "2": {
+        "css": "base/includes/bs5/external_css.html",
+        "js": "base/includes/bs5/external_js.html",
+        "header": "base/includes/bs5/header.html",
+        "footer": "base/includes/bs5/footer.html",
+    },
+}
+
+
+def valid_callback(callback):
+    """
+    Whether a JSONP callback is a plain function name (dots allowed), so a
+    request can't make this domain serve script of its choosing.
+    """
+    return bool(callback and CALLBACK_RE.fullmatch(callback))
+
+
+def chrome_response(request, html, callback):
+    """
+    The chrome as JSONP when there's a callback, or as HTML. A callback that
+    isn't a plain function name gets a 400. Which sites may fetch the HTML
+    with CORS is django-cors-headers' allowlist (CORS_ALLOWED_ORIGINS).
+    """
+    if callback:
+        if not valid_callback(callback):
+            return HttpResponseBadRequest(
+                "callback must be a function name.", content_type="text/plain"
+            )
+        return HttpResponse(
+            "{}({});".format(callback, json.dumps(html)),
+            "application/javascript",
+        )
+    return HttpResponse(html)
+
+
 def external_include(request):
     """
-    CSS, headers and footers for external sites like guides.lib or sfx.lib.
-    Make hrefs absolute.
+    CSS, headers and footers for external sites like guides.lib or sfx.lib,
+    with links made absolute. ?include= picks css, js, header or footer;
+    ?v=2 gives the design system's chrome (version 1, the default, is
+    frozen); ?callback= gives JSONP. A missing or unknown include, version
+    or callback is a 400.
     """
-    callback = request.GET.get("callback", None)
+    # An empty callback means none, as it did before.
+    callback = request.GET.get("callback") or None
     include = request.GET.get("include", None)
+    version = request.GET.get("v", "1")
+    templates = EXTERNAL_INCLUDES.get(version)
+    if not templates or include not in templates:
+        return HttpResponseBadRequest(
+            "include must be css, js, header or footer; v must be 1 or 2.",
+            content_type="text/plain",
+        )
+    if callback is not None and not valid_callback(callback):
+        return HttpResponseBadRequest(
+            "callback must be a function name.", content_type="text/plain"
+        )
 
     # Variables to use in context
     home_page = StandardPage.objects.live().get(id=PUBLIC_HOMEPAGE)
@@ -124,37 +162,45 @@ def external_include(request):
     location = str(location_and_hours["page_location"])
     unit = location_and_hours["page_unit"]
 
-    if include in ("css", "js", "header", "footer"):
-        response = render(
-            request,
-            "base/includes/{}.html".format(include),
-            {
-                "prefix": "{}://{}".format(request.scheme, request.get_host),
-                "address": location_and_hours["address"],
-                "chat_url": get_unit_chat_link(unit, request),
-                "chat_status": get_chat_status("uofc-ask"),
-                "chat_status_css": get_chat_status_css("uofc-ask"),
-                "hours_page_url": home_page.get_hours_page(request),
-                "libcalid": llid,
-                "page_unit": str(location_and_hours["page_unit"]),
-                "page_location": location,
-                "site_url": request.scheme + "://" + request.get_host(),
-            },
-        )
+    context = {
+        "address": location_and_hours["address"],
+        "chat_url": get_unit_chat_link(unit, request),
+        "chat_status": get_chat_status("uofc-ask"),
+        "chat_status_css": get_chat_status_css("uofc-ask"),
+        "hours_page_url": home_page.get_hours_page(request),
+        "libcalid": llid,
+        "page_unit": str(location_and_hours["page_unit"]),
+        "page_location": location,
+        "site_url": request.scheme + "://" + request.get_host(),
+    }
+    if version == "2":
+        # The header's "Ask a ... Librarian" uses the page's friendly name.
+        context["self"] = home_page
+    response = render(request, templates[include], context)
 
-        def absolute_url(href):
-            """
-            Helper function to make links absolute.
-            """
-            protocol = "{}://".format(request.scheme)
-            if href.startswith("http://") or href.startswith("https://"):
-                protocol = ""
-            domain = request.get_host()
-            if not href.startswith("/"):
-                domain = ""
-            return "{}{}{}".format(protocol, domain, href)
+    def absolute_url(href):
+        """
+        Helper function to make links absolute.
+        """
+        protocol = "{}://".format(request.scheme)
+        if href.startswith("http://") or href.startswith("https://"):
+            protocol = ""
+        domain = request.get_host()
+        if not href.startswith("/"):
+            domain = ""
+        return "{}{}{}".format(protocol, domain, href)
 
-        soup = BeautifulSoup(response.content, "html.parser")
+    def absolute_url_v2(href):
+        """
+        Version 2: make paths absolute, and leave full URLs, anchors,
+        mailto: and tel: links alone (version 1 turned "#" into "https://#").
+        """
+        if href.startswith("/") and not href.startswith("//"):
+            return "{}://{}{}".format(request.scheme, request.get_host(), href)
+        return href
+
+    soup = BeautifulSoup(response.content, "html.parser")
+    if version == "1":
         for a in soup.find_all("a"):
             a["href"] = absolute_url(a["href"])
         for img in soup.find_all("img"):
@@ -163,15 +209,15 @@ def external_include(request):
             link["href"] = absolute_url(link["href"])
         for sc in soup.find_all("script"):
             sc["src"] = absolute_url(sc["src"])
-        response.content = str(soup)
-        if callback:
-            return HttpResponse(
-                "{}({});".format(
-                    callback, json.dumps(response.content.decode("utf-8"))
-                ),
-                "application/javascript",
-            )
-        else:
-            return response
     else:
-        raise ValueError
+        for tag, attr in (("a", "href"), ("img", "src"), ("link", "href")):
+            for el in soup.find_all(tag, attrs={attr: True}):
+                el[attr] = absolute_url_v2(el[attr])
+        for el in soup.find_all("script", src=True):
+            el["src"] = absolute_url_v2(el["src"])
+    html = str(soup)
+    if callback is None:
+        # As before: the rendered response.
+        response.content = html
+        return response
+    return chrome_response(request, html, callback)

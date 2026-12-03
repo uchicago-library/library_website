@@ -1,5 +1,14 @@
 {% load wagtailcore_tags %}
+{% comment %}
+  Reusable content snippet in the page body. Its styling choice maps to the
+  same callouts as the sidebar copy (base/includes/bs5/sidebar/
+  reusable_content.html): General is plain, Informative and Alert are subtle
+  info and danger backgrounds.
 
-<div class="{{value.content.style_type}}">
-    {{value.content.content|richtext}}
-</div>
+  Context: value (content: a ReusableContent).
+{% endcomment %}
+{% with style=value.content.style_type %}
+  <div class="{% if style == "info-box" %}bg-info-subtle p-3 rounded mb-3{% elif style == "alert-box" %}bg-danger-subtle p-3 rounded mb-3{% endif %}">
+    {{ value.content.content|richtext }}
+  </div>
+{% endwith %}

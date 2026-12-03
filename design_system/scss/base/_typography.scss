@@ -21,19 +21,18 @@ code {
 }
 
 // Heading styles
-// Consistent typography across all heading levels with proper hierarchy and spacing
+// Sizes are Bootstrap's, which shrink with the viewport below xl (RFS); these
+// rules set weight, line height and spacing. <h6> keeps its own small,
+// uppercase style.
 
 h1 {
-  font-size: 2.5rem;
   font-weight: 700;
   line-height: 1.2;
   margin-top: $spacer * 2;
   margin-bottom: $spacer * 1;
-  color: $primary;
 }
 
 h2 {
-  font-size: 2rem;
   font-weight: 700;
   line-height: 1.25;
   margin-top: $spacer * 2;
@@ -41,7 +40,6 @@ h2 {
 }
 
 h3 {
-  font-size: 1.5rem;
   font-weight: 600;
   line-height: 1.3;
   margin-top: $spacer * 1.5;
@@ -49,7 +47,6 @@ h3 {
 }
 
 h4 {
-  font-size: 1.25rem;
   font-weight: 600;
   line-height: 1.35;
   margin-top: $spacer * 1.25;
@@ -57,7 +54,6 @@ h4 {
 }
 
 h5 {
-  font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
   margin-top: $spacer * 1;
@@ -75,19 +71,44 @@ h6 {
   color: $body-secondary-color;
 }
 
+/// Larger h1 and h2 for document pages: pages of running text, without the
+/// search box, carousel or widgets of a landing page. The base template puts
+/// it on `#content`. Like Bootstrap's sizes, these shrink below xl. Headings
+/// with another class, such as a sidebar's `h2.h5`, keep their size.
+.content-document {
+  :is(h1:not([class]), .h1) {
+    @include font-size($ucl-document-h1-font-size);
+  }
+
+  :is(h2:not([class]), .h2) {
+    @include font-size($ucl-document-h2-font-size);
+  }
+}
+
+/// Cuts text to three lines with an ellipsis, like Bootstrap's one-line
+/// `.text-truncate`. For previews, such as a news card's excerpt, whose full
+/// text is one click away. The full text stays in the page for screen readers.
+.text-truncate-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
 // Line length
-// Running text in <main> stops at $ucl-measure, whatever the column width;
+// Running text in <main> stops at $ucl-text-max-width, whatever the column width;
 // tables, images, cards and components keep the full column. Lists and
 // description lists count only when they carry no class, so .nav, .list-group,
 // .pagination and the like are untouched. :where() keeps the specificity at
 // zero, so any class overrides it. Centred text centres its block too.
 :root {
-  --ucl-measure: #{$ucl-measure};
+  --ucl-text-max-width: #{$ucl-text-max-width};
 }
 
 :where(main)
   :where(p, blockquote, ul:not([class]), ol:not([class]), dl:not([class])) {
-  max-width: var(--ucl-measure);
+  max-width: var(--ucl-text-max-width);
 }
 
 :where(main) :where(.text-center p, p.text-center, .text-center blockquote) {

@@ -1,0 +1,13 @@
+{% comment %}
+  The caption of the image-with-text-beside and two-images blocks
+  (solo_image, duo_image), in the order the image block uses: the title (the
+  image's own title when the block has none), the caption, the citation.
+  The lightbox shows the caption without the title, which is its heading.
+
+  Context: value (image, title, caption, citation).
+{% endcomment %}
+<figcaption class="figure-caption">
+  <span class="d-block fw-semibold text-body" data-ucl-lightbox-skip>{% firstof value.title value.image.title %}</span>
+  {% if value.caption %}{{ value.caption }}{% endif %}
+  {% if value.citation %}{{ value.citation }}{% endif %}
+</figcaption>

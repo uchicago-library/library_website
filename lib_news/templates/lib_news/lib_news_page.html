@@ -1,188 +1,160 @@
 {% extends "lib_news/lib_news_index_page.html" %}
-{% load compress static %}
-{% load compile_static %}
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
-{% load public_tags %}
-{% load lib_news_tags %}
-{% load show_exhibit_listing_tags %}
+{% load wagtailcore_tags wagtailimages_tags public_tags lib_news_tags show_exhibit_listing_tags %}
+{% comment %}
+  A news story: its byline under the title, the body, how to visit a
+  current exhibit it's about, its categories and share links, and more
+  news as cards. The sidebar holds its related exhibits, its quick links
+  and the current exhibits.
+{% endcomment %}
 
 
 {% block js %}{% endblock %}
 
 {% block meta %}
-    {% if self.thumbnail and self.excerpt %}
+  {% if self.thumbnail and self.excerpt %}
         {# Twitter Card and Facebook OpenGraph #}
-        {% image self.thumbnail fill-900x471 as t_thumb %}
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:site" content="@UChicagoLibrary" />
-        <meta name="twitter:creator" content="@UChicagoLibrary" />
-        <meta property="og:url" content="{{self.url}}" />
-        <meta property="og:title" content="{{self.title}}" />
-        <meta property="og:type" content="article" />
-        <meta property="og:description" content="{{self.excerpt|richtext|striptags}}" />
-        <meta property="og:image" content="{{self.get_site.root_url}}{{t_thumb.url}}" />
-    {% endif %}
+    {% image self.thumbnail fill-900x471 as t_thumb %}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@UChicagoLibrary" />
+    <meta name="twitter:creator" content="@UChicagoLibrary" />
+    <meta property="og:url" content="{{self.url}}" />
+    <meta property="og:title" content="{{self.title}}" />
+    <meta property="og:type" content="article" />
+    <meta property="og:description" content="{{self.excerpt|richtext|striptags}}" />
+    <meta property="og:image" content="{{self.get_site.root_url}}{{t_thumb.url}}" />
+  {% endif %}
 
-    <script type="application/ld+json">
-        {
-            "@context": "https://schema.org",
-            "@type": "NewsArticle",
-            "mainEntityOfPage": {
-                "@type": "WebPage",
-                "@id": "{{self.url}}"
-            },
-            "headline": "{{self.title|escapejs}}",
-            {% if self.thumbnail %}
-                {% image self.thumbnail fill-800x800-c75 as img_1 %}
-                {% image self.thumbnail fill-1000x750-c75 as img_2 %}
-                {% image self.thumbnail fill-1920x1080-c75 as img_3 %}
-                "image": [
-                    "{{self.get_site.root_url}}{{img_1.url}}",
-                    "{{self.get_site.root_url}}{{img_2.url}}",
-                    "{{self.get_site.root_url}}{{img_3.url}}"
-                ],
-            {% endif %}
-            "datePublished": "{{self.first_published_at}}",
-            "dateModified": "{{self.last_published_at}}",
-            "author": {
-                "@type": "Person",
-                "name": "{% spaceless %}{% get_author self.by_staff_or_unit self.custom_author_byline self.page_maintainer %}{% endspaceless %}"
-            },
-            "publisher": {
-                "@type": "Organization",
-                "name": "The University of Chicago Library",
-                "logo": {
-                    "@type": "ImageObject",
-                    "url": "https://www.lib.uchicago.edu/static/base/images/color-logo.png"
-                }
-            },
-            "description": "{{self.excerpt|richtext|striptags|escapejs}}"
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "NewsArticle",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "{{self.url}}"
+      },
+      "headline": "{{self.title|escapejs}}",
+      {% if self.thumbnail %}
+        {% image self.thumbnail fill-800x800-c75 as img_1 %}
+        {% image self.thumbnail fill-1000x750-c75 as img_2 %}
+        {% image self.thumbnail fill-1920x1080-c75 as img_3 %}
+        "image": [
+          "{{self.get_site.root_url}}{{img_1.url}}",
+          "{{self.get_site.root_url}}{{img_2.url}}",
+          "{{self.get_site.root_url}}{{img_3.url}}"
+        ],
+      {% endif %}
+      "datePublished": "{{self.first_published_at}}",
+      "dateModified": "{{self.last_published_at}}",
+      "author": {
+        "@type": "Person",
+        "name": "{% spaceless %}{% get_author self.by_staff_or_unit self.custom_author_byline self.page_maintainer %}{% endspaceless %}"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "The University of Chicago Library",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://www.lib.uchicago.edu/static/base/images/color-logo.png"
         }
-    </script>
+      },
+      "description": "{{self.excerpt|richtext|striptags|escapejs}}"
+    }
+  </script>
+{% endblock %}
+
+{% block page_heading %}
+  {# Where a banner shows, it holds the h1 (public_base_bs5.html). #}
+  {% if not has_banner %}
+    <h1>{{ self.title }}</h1>
+  {% endif %}
+{% endblock %}
+
+{% block under_h1 %}
+  {% if not self.treat_as_webpage %}
+    <p class="text-muted mb-4">Posted on {{ self.published_at|date:"M j, Y" }} by {% get_author self.by_staff_or_unit self.custom_author_byline self.page_maintainer %}</p>
+  {% endif %}
 {% endblock %}
 
 {% block content %}
-    <section class="story-page">
-        <article>
-            <h1>{{self.title}}</h1>
-            {% if not self.treat_as_webpage %}
-                <span class="news-byline">
-                    Posted on {{self.published_at|date:"M d, Y,"}} by {% get_author self.by_staff_or_unit self.custom_author_byline self.page_maintainer %}
-                </span>
+  {% include_block self.body %}
+
+  {% if self.related_exhibits and self.related_exhibits.0.value.exhibit.is_current_exhibit %}
+    {% for ex in self.related_exhibits %}
+      {% with e=ex.value.exhibit %}
+        {% if e.is_physical_exhibit and e.exhibit_open_date or e.is_physical_exhibit and e.exhibit_close_date %}
+          <section class="clear-both mt-4" aria-labelledby="visit-exhibit-{{ forloop.counter }}">
+            <h2 id="visit-exhibit-{{ forloop.counter }}">Visit the exhibit</h2>
+            <p class="fw-semibold mb-2">
+              {% if self.related_exhibits|length > 1 %}{{ e.title }} on view{% else %}Exhibit on view{% endif %}
+              {% if e.exhibit_open_date %}{{ e.exhibit_open_date }}{% endif %}{% if e.exhibit_open_date and e.exhibit_close_date %}–{% endif %}{% if e.exhibit_close_date %}{{ e.exhibit_close_date }}{% endif %}
+              {% if e.exhibit_location %}at the <a href="{{ e.exhibit_location.url }}">{{ e.exhibit_location.title }}</a>{% endif %}
+            </p>
+            {% if self.exhibit_story_hours_override %}
+              {{ self.exhibit_story_hours_override|richtext }}
+            {% elif e.exhibit_location.title == 'Special Collections Research Center' %}
+              <p><a href="/libraries/libraries-hours/#special-collections-research-center">Hours</a>: Mondays through Fridays, 9 a.m. – 4:45 p.m., and, when University of Chicago classes are in session, Tuesdays and Wednesdays, 9 a.m. – 5:45 p.m. Visitors without a UChicago ID can enter to see the exhibit by obtaining a visitor pass from the <a href="http://ipo.uchicago.edu/">ID and Privileges Office</a> in Regenstein Library.</p>
+            {% elif e.exhibit_location.parent_building.title == 'The Joseph Regenstein Library' %}
+              <p>Visitors without a UChicago ID can enter to see the exhibit by obtaining a visitor pass from the <a href="http://ipo.uchicago.edu/">ID and Privileges Office</a> in Regenstein Library during its <a href="/libraries/libraries-hours/#the-joseph-regenstein-library">hours</a>.</p>
             {% endif %}
-            {% include_block self.body %}
-            <div style="clear:both;"></div>
-            {% if self.related_exhibits %}
-                <div class="media-use">
-
-                    {% if self.related_exhibits.0.value.exhibit.is_current_exhibit %}
-                        {% for ex in self.related_exhibits %}
-                            {% with e=ex.value.exhibit %}
-                                {% if e.is_physical_exhibit %}
-                                    <h2>Visit the Exhibit</h2>
-                                    {% if e.exhibit_open_date or e.exhibit_close_date %}
-                                        <strong>
-                                            {% if self.related_exhibits|length > 1 %}
-                                                {{e.title}} on view
-                                            {% else %}
-                                                Exhibit on view
-                                            {% endif %}
-
-                                            {% if e.exhibit_open_date %}{{ e.exhibit_open_date }}{% endif %}
-                                            {% if e.exhibit_open_date and e.exhibit_close_date %}&ndash;{% endif %}
-                                            {% if e.exhibit_close_date %}{{ e.exhibit_close_date }}{% endif %}
-
-                                            {% if e.exhibit_location %}
-                                                at the
-                                                <a href="{{ e.exhibit_location.url }}">{{ e.exhibit_location.title }}</a>
-                                            {% endif %}
-                                        </strong><br/>
-                                        {% if self.exhibit_story_hours_override %}
-                                            {{self.exhibit_story_hours_override|richtext}}
-                                        {% elif e.exhibit_location.title == 'Special Collections Research Center' %}
-                                            <a href="/libraries/libraries-hours/#special-collections-research-center">Hours</a>: Mondays through Fridays, 9 a.m. – 4:45 p.m., and, when University of Chicago classes are in session, Tuesdays and Wednesdays, 9 a.m. – 5:45 p.m. Visitors without a UChicago ID can enter to see the exhibit by obtaining a visitor pass from the <a href="http://ipo.uchicago.edu/">ID and Privileges Office</a> in Regenstein Library.
-                                        {% elif e.exhibit_location.parent_building.title == 'The Joseph Regenstein Library' %}
-                                            Visitors without a UChicago ID can enter to see the exhibit by obtaining a visitor pass from the <a href="http://ipo.uchicago.edu/">ID and Privileges Office</a> in Regenstein Library during its <a href="/libraries/libraries-hours/#the-joseph-regenstein-library">hours</a>.
-                                        {% endif %}
-                                    {% endif %}
-                                {% endif %}
-                            {% endwith %}
-                        {% endfor %}
-                    {% endif %}
-                </div>
-            {% endif %}
-        </article>
-    </section>
-
-    <section class="social-share">
-        {# Categories #}
-        {% if categories %}
-            {% if tagged %}
-                <h2 class="sr-only">Categories</h2>
-                <ul class="badges list-inline">
-                    {% for cat in tagged %}
-                        <li><a href="{{ category_url_base }}{{ cat|slugify }}" class="badge">{{cat}}</a></li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
+          </section>
         {% endif %}
+      {% endwith %}
+    {% endfor %}
+  {% endif %}
 
-        <div class="share-buttons">
-            <span class="share-title">Share this:</span>
-            {# Facebook #}
-            <a href="https://www.facebook.com/sharer/sharer.php?u={{self.url|urlencode}}" class="btn-floating" type="button" aria-label="share story on Facebook"><i aria-hidden="true" class="fa fa-facebook-f"></i></a>
-            {# Twitter #}
-            <a href="https://twitter.com/intent/tweet?url={{self.url|urlencode}}&text={{self.excerpt|striptags|urlencode|truncatechars:254}}" class="btn-floating" type="button" aria-label="Share story on Twitter"><i aria-hidden="true" class="fa fa-twitter"></i></a>
-            {# Linkedin #}
-            <a href="https://www.linkedin.com/shareArticle?mini=true&url={{self.url|urlencode}}&title={{self.title|urlencode}}&summary={{self.excerpt|striptags|urlencode}}&source=lib.uchicago.edu" class="btn-floating" type="button" aria-label="Share story on Linkedin"><i aria-hidden="true" class="fa fa-linkedin"></i></a>
-            {# Instagram #}
-            {# <a href="" class="btn-floating" type="button" aria-label="Share story on Instagram"><i aria-hidden="true" class="fa fa-instagram"></i></a> #}
-            {# Pinterest #}
-            {% if self.thumbnail %}
-                {% image self.thumbnail fill-1000x750-c75 as pin %}
-                <a href="https://pinterest.com/pin/create/button/?url={{self.url|urlencode}}&media={{self.get_site.root_url}}{{pin.url}}&description={{self.excerpt|striptags|urlencode}}" class="btn-floating" type="button" aria-label="Share story on Pinterest"><i aria-hidden="true" class="fa fa-pinterest"></i></a>
-            {% else %}
-                <a href="https://pinterest.com/pin/create/button/?url={{self.url|urlencode}}&description={{self.excerpt|striptags|urlencode}}" class="btn-floating" type="button" aria-label="Share story on Pinterest"><i aria-hidden="true" class="fa fa-pinterest"></i></a>
-            {% endif %}
-            {# Reddit #}
-            <a href="https://www.reddit.com/submit?url={{self.url|urlencode}}&title={{self.title|urlencode}}" class="btn-floating" type="button" aria-label="Share story on Reddit"><i aria-hidden="true" class="fa fa-reddit-alien"></i></a>
-        </div>
-    </section>
-
-    {# Recent news stories #}
-    {% if recent_stories %}
-        <section class="related-stories">
-            <h2>More News</h2>
-            {% for p in recent_stories %}
-                <div class="article">
-                    <span class="img-object">
-                        <a href="{% pageurl p %}">
-                            {% image p.thumbnail fill-358x200 as art_thumb %}
-                            <img src="{{art_thumb.url}}" width="{{art_thumb.width}}" height="{{art_thumb.height}}" alt="{{art_thumb.alt}} from {{p.title}}" class="article-img" />
-                        </a>
-                    </span>
-                    {% with first_category=p.get_categories|first %}
-                        <span class="news-category {{first_category|slugify}}">{{first_category}}</span>
-                    {% endwith %}
-                    <h3><a href="{% pageurl p %}">{{p.title}}</a></h3>
-                </div>
-            {% endfor %}
-        </section>
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 border-top pt-3 mt-4 clear-both" data-ga-subcategory="Story tools">
+    {% if categories and tagged %}
+      <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0" aria-label="Categories">
+        {% for cat in tagged %}
+          <li><a href="{{ category_url_base }}{{ cat|slugify }}" class="badge text-bg-{{ cat|badge_color }} text-decoration-none">{{ cat }}</a></li>
+        {% endfor %}
+      </ul>
     {% endif %}
+    <ul class="list-inline mb-0 small" aria-label="Share this story">
+      <li class="list-inline-item text-muted">Share:</li>
+      <li class="list-inline-item"><a href="https://www.facebook.com/sharer/sharer.php?u={{ self.full_url|urlencode }}" data-ga-label="Facebook"><i class="fa-brands fa-facebook-f me-1" aria-hidden="true"></i>Facebook</a></li>
+      <li class="list-inline-item"><a href="https://twitter.com/intent/tweet?url={{ self.full_url|urlencode }}&amp;text={{ self.excerpt|striptags|urlencode|truncatechars:254 }}" data-ga-label="X"><i class="fa-brands fa-x-twitter me-1" aria-hidden="true"></i>X</a></li>
+      <li class="list-inline-item"><a href="https://www.linkedin.com/shareArticle?mini=true&amp;url={{ self.full_url|urlencode }}&amp;title={{ self.title|urlencode }}&amp;source=lib.uchicago.edu" data-ga-label="LinkedIn"><i class="fa-brands fa-linkedin me-1" aria-hidden="true"></i>LinkedIn</a></li>
+      <li class="list-inline-item">
+        {% if self.thumbnail %}{% image self.thumbnail fill-1000x750-c75 as pin %}{% endif %}
+        <a href="https://pinterest.com/pin/create/button/?url={{ self.full_url|urlencode }}{% if pin %}&amp;media={{ self.get_site.root_url }}{{ pin.url }}{% endif %}&amp;description={{ self.excerpt|striptags|urlencode }}" data-ga-label="Pinterest"><i class="fa-brands fa-pinterest me-1" aria-hidden="true"></i>Pinterest</a>
+      </li>
+      <li class="list-inline-item"><a href="https://www.reddit.com/submit?url={{ self.full_url|urlencode }}&amp;title={{ self.title|urlencode }}" data-ga-label="Reddit"><i class="fa-brands fa-reddit-alien me-1" aria-hidden="true"></i>Reddit</a></li>
+    </ul>
+  </div>
+
+  {% if recent_stories %}
+    <section class="mt-5" aria-labelledby="more-news-heading" data-ga-subcategory="More News">
+      <h2 id="more-news-heading">More news</h2>
+      <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
+        {% for p in recent_stories %}
+          {% with first_category=p.get_categories|first %}
+            <div class="col">
+              <article class="card h-100">
+                {% if p.thumbnail %}
+                  {% picture p.thumbnail format-{avif,jpeg} fill-{358x200,716x400} sizes="(min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw" alt="" class="card-img-top h-auto" %}
+                {% endif %}
+                <div class="card-body">
+                  {% if first_category %}<span class="badge text-bg-{{ first_category|badge_color }} mb-2">{{ first_category }}</span>{% endif %}
+                  <h3 class="h5 card-title"><a class="stretched-link" href="{% pageurl p %}" data-ga-position="{{ forloop.counter }}">{{ p.title }}</a></h3>
+                </div>
+              </article>
+            </div>
+          {% endwith %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
 {% endblock %}
 
 {% block right_sidebar %}
-    {% if self.related_exhibits %}
-        {% get_related_exhibits self.related_exhibits %}
-    {% endif %}
-
-    {% if self.quicklinks %}
-        {# Quicklinks Widget A.K.A. Richtext Widget #}
-        {% include "base/includes/quicklinks.html" %}
-    {% endif %}
-
-    {% if display_current_web_exhibits %}
-        {% show_exhibits current_exhibits 'Current Exhibits' %}
-    {% endif %}
+  {% if self.related_exhibits %}
+    {% get_related_exhibits self.related_exhibits %}
+  {% endif %}
+  {% if self.quicklinks %}
+    {% include "base/includes/bs5/sidebar/quicklinks.html" with title=self.quicklinks_title body=self.quicklinks more_url=self.view_more_link more_label=self.view_more_link_label callout=self.change_to_callout only %}
+  {% endif %}
+  {% if display_current_web_exhibits %}
+    {% show_exhibits current_exhibits 'Current exhibits' %}
+  {% endif %}
 {% endblock %}

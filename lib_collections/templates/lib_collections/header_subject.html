@@ -1,36 +1,21 @@
-<div class="col-sm-6">
-  <div class="btn-group spaces-toggle">
-    <a class="btn btn-list-toggle" href="?view=collections"><span class="visually-hidden">Switch to</span> Collections</a>
-    <a class="btn btn-list-toggle" href="?view=exhibits"><span class="visually-hidden">Switch to</span> Exhibits</a>
-    <a class="btn btn-list-toggle active" href="?view=subjects"><span class="visually-hidden">Currently viewing</span> Subjects</a>
-  </div>
-</div>
+{% comment %}
+  The subjects view's tools: views and search, and the subject area filter.
 
-<div class="col-sm-6">
-  <form class="searchbox">
-    <input type="search" required="" onkeyup="buttonUp();" class="searchbox-input" name="search" aria-label="search subjects" placeholder="Search subjects"{% if search %} value="{{ search }}"{% endif %}/>
-    <input name="view" type="hidden" value="subjects"/>
-    <span class="searchbox-icon"><i title="search" class="fa fa-search"></i>
-      <input type="submit" style="background-color: transparent; color: transparent;" class="searchbox-submit"/>
-    </span>
-  </form>
-</div>
+  Context: search, subject, subjects_pulldown.
+{% endcomment %}
+{% include "lib_collections/collex_nav.html" with view="subjects" search=search placeholder="Search subjects" only %}
 
-<div class="col-xs-12 col-sm-7 coll-dropdown">
-  <span class="headline">Browse by</span>
-  <div class="btn-group">
-    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-textonly dropdown-toggle" type="button">
-      <span class="visually-hidden">Browse by</span> Subject Area{% if subject %}: {{ subject }}{% endif %} <span class="caret"></span>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-labelledby="collex-browse-label" data-ga-subcategory="Filters">
+  <span id="collex-browse-label" class="me-1">Browse by</span>
+  <div class="dropdown">
+    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      {% if subject %}<span class="visually-hidden">Subject area: </span>{{ subject }}{% else %}Subject area{% endif %}
     </button>
-    <ul id="listings-dropdown" class="dropdown-menu">
-      {% if subject %}<li><a href=".?view=subjects" class="dropdown-item">All Subject Areas</a></li>{% endif %}
-      {% for subject in subjects_pulldown %}
-        <li>
-          <a href=".?view=subjects&amp;subject={{ subject|urlencode }}" class="dropdown-item">{{ subject }}</a>
-        </li>
+    <ul class="dropdown-menu shadow">
+      {% if subject %}<li><a class="dropdown-item" href=".?view=subjects">All subject areas</a></li>{% endif %}
+      {% for s in subjects_pulldown %}
+        <li><a class="dropdown-item{% if s == subject %} active{% endif %}" href=".?view=subjects&amp;subject={{ s|urlencode }}"{% if s == subject %} aria-current="true"{% endif %}>{{ s }}</a></li>
       {% endfor %}
     </ul>
   </div>
 </div>
-
-

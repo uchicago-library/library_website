@@ -23,9 +23,9 @@ from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     Address,
     CarouselItem,
-    DefaultBodyFields,
     Email,
     IconLinkItem,
     LinkBlock,
@@ -35,6 +35,7 @@ from base.models import (
     RawHTMLBodyField,
     ReusableContentBlock,
     SocialMediaFields,
+    StandardBodyFields,
 )
 from base.utils import unfold
 from public.utils import get_features
@@ -145,7 +146,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
 
     # Page content
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
     )
 
@@ -217,6 +218,15 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         Page.content_panels
         + [
             FieldPanel("body"),
+            # The banner, on the Content tab since review round 2. Only its
+            # image since round 3: the banner shows the page's title. Stored
+            # banner titles still show on their own page, but can't be
+            # edited (report_banner_titles lists them).
+            MultiFieldPanel(
+                [FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP)],
+                heading="Banner image",
+                classname="collapsed",
+            ),
         ]
         + PublicBasePage.content_panels
     )
@@ -245,13 +255,6 @@ class StandardPage(PublicBasePage, SocialMediaFields):
                 FieldPanel("display_hours_in_right_sidebar"),
             ],
             heading="Granular hours",
-        ),
-        MultiFieldPanel(
-            [
-                FieldPanel("banner_image"),
-                FieldPanel("banner_title"),
-            ],
-            heading="Banner",
         ),
         MultiFieldPanel(
             [
@@ -291,7 +294,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="Rich Text",
         ),
-        InlinePanel("carousel_items", label="Carousel items"),
+        # The carousel is no longer offered or shown (#1114). Its items stay
+        # stored until after the release; REDESIGN_LOG.md lists the pages.
         MultiFieldPanel(
             [
                 FieldPanel("widget_title"),
@@ -797,38 +801,20 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         """
         return self.has_any_features()
 
-    def get_features_html(self):
-        """
-        Generate html for the display of "features"
-        on location pages.
-
-        Returns:
-            Html or an empty string
-        """
-        html = '<ul class="features-list">'
-        if self.has_any_features():
-            for item in get_features():
-                field = "self." + item[0]
-                if eval(field):
-                    html += (
-                        '<li><a href="/spaces/?space_type=None&feature=%s">%s %s</a></li>'
-                        % (item[0], item[2], item[1])
-                    )
-            html += "</ul>"
-            return html
-        else:
-            return ""
-
     @property
-    def features_html(self):
+    def feature_list(self):
         """
-        Convenience property to use in templates
-        and custom views.
+        The space's features, for public/includes/features.html: a list
+        of dicts with the field name, label and icon classes.
 
         Returns:
-            string, html
+            list
         """
-        return self.get_features_html()
+        return [
+            {"field": field, "label": label, "icon": icon}
+            for field, label, icon in get_features()
+            if getattr(self, field, False)
+        ]
 
     @property
     def has_right_sidebar(self):
@@ -843,7 +829,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         return (
             self.base_has_right_sidebar()
             or self.has_any_features()
-            or self.has_floorplans
+            or self.has_floorplans()
         )
 
     def has_floorplans(self):
@@ -870,7 +856,6 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         default_image = Image.objects.get(title="Default Placeholder Photo")
 
         context["default_image"] = default_image
-        context["features_html"] = self.get_features_html()
         context["has_floorplans"] = self.has_floorplans()
 
         return context
@@ -1082,6 +1067,10 @@ class StaffPublicPage(PublicBasePage):
                 "profile_picture": s.profile_picture,
                 "staff_page": s,
                 "subjects": get_subjects_html(s.staff_subject_placements.all()),
+                # For the new base, which escapes the names (#1114).
+                "subject_names": [
+                    str(p.subject) for p in s.staff_subject_placements.all()
+                ],
                 "positiontitle": s.position_title,
                 "parent_units": parent_units,
             }

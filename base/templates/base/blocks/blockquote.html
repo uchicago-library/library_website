@@ -1,8 +1,14 @@
-<blockquote>
-    <p>{{value.quote}}</p>
-</blockquote>
-{% if value.attribution %}
-    <p class="citation">
-        <cite>{{value.attribution}}</cite>
-    </p>
-{% endif %}
+{% comment %}
+  Quote block: a figure holding the quotation and, when given, its
+  attribution (Components › Quotes).
+
+  Context: value (quote: rich text, attribution, style: standard or pull).
+{% endcomment %}
+<figure class="quote{% if value.style == 'pull' %} quote--pull{% endif %} mb-4">
+  <blockquote class="blockquote">
+    {{ value.quote }}
+  </blockquote>
+  {% if value.attribution %}
+    <figcaption class="blockquote-footer">{{ value.attribution }}</figcaption>
+  {% endif %}
+</figure>

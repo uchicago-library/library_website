@@ -2,7 +2,9 @@ import logging
 import os
 import re
 import urllib
+import uuid
 from datetime import datetime
+from functools import cached_property
 
 import pandas as pd
 from django import forms
@@ -13,7 +15,7 @@ from django.core.validators import FileExtensionValidator, RegexValidator
 from django.db import models
 from django.forms.utils import ErrorList
 from django.utils import translation
-from django.utils.html import format_html, strip_tags
+from django.utils.html import escape, strip_tags
 from django.utils.safestring import mark_safe
 from localflavor.us.models import USStateField
 from localflavor.us.us_states import STATE_CHOICES
@@ -28,6 +30,7 @@ from wagtail.admin.panels import (
     PageChooserPanel,
     TabbedInterface,
 )
+from wagtail.admin.staticfiles import versioned_static
 from wagtail.api import APIField
 from wagtail.blocks import (
     BooleanBlock,
@@ -45,6 +48,8 @@ from wagtail.blocks import (
     TimeBlock,
     URLBlock,
 )
+from wagtail.blocks.stream_block import StreamBlockAdapter
+from wagtail.blocks.struct_block import StructBlockAdapter, StructBlockValidationError
 from wagtail.contrib.table_block.blocks import TableBlock
 from wagtail.documents.blocks import DocumentChooserBlock
 from wagtail.embeds import embeds
@@ -54,6 +59,7 @@ from wagtail.images.blocks import ImageChooserBlock
 from wagtail.models import Page, Site
 from wagtail.search import index
 from wagtail.snippets.blocks import SnippetChooserBlock
+from wagtail.telepath import register as register_telepath
 from wagtailmarkdown.blocks import MarkdownBlock
 from wagtailmedia.blocks import AbstractMediaChooserBlock
 from wagtailmedia.models import ALLOWED_EXTENSIONS_THUMBNAIL, AbstractMedia
@@ -61,6 +67,7 @@ from wagtailmedia.settings import wagtailmedia_settings
 
 from alerts.utils import get_alert
 from ask_a_librarian.utils import get_unit_chat_link
+from base.alt_text import image_block_alt_error, validate_richtext_images_alt_text
 from base.utils import get_hours_and_location
 from library_website.settings import (
     BASE_DIR,
@@ -848,6 +855,128 @@ class ReusableContentBlock(StructBlock):
     class Meta:
         icon = "folder-inverse"
         template = "base/blocks/reusable_content.html"
+        description = (
+            "Content shared between pages: edit it once, it changes everywhere."
+        )
+
+
+class CheckedRichTextBlock(RichTextBlock):
+    """
+    Rich text whose images need alt text that describes them, when they have
+    any (base/alt_text.py). Blank alt text marks an image decorative.
+    """
+
+    def clean(self, value):
+        value = super().clean(value)
+        validate_richtext_images_alt_text(value)
+        return value
+
+
+class AltTextMixin:
+    """
+    Alt text for an image block, as on the BMRC site: the block needs alt
+    text that describes the image, or to be marked decorative, or the image
+    needs a description in the image library to fall back to.
+    """
+
+    def clean(self, value):
+        value = super().clean(value)
+        error = image_block_alt_error(value)
+        if error:
+            raise StructBlockValidationError(block_errors={"alt_text": error})
+        return value
+
+
+# The banner's image: wide enough for a full-width banner on a large screen
+# (renditions go to 1920 pixels). Narrower images get a warning on save
+# (base/wagtail_hooks.py), not an error.
+BANNER_MIN_WIDTH = 1600
+BANNER_IMAGE_HELP = (
+    f"At least {BANNER_MIN_WIDTH} pixels wide. Shown under the page's title, "
+    "cropped round its focal point. Pages below this one show it too."
+)
+
+
+class ShortLabelStructBlock(StructBlock):
+    """
+    A struct block whose label, when collapsed in the editor, is short: the
+    first of label_fields that has a value, cut to 40 characters, after
+    label_prefix. Long labels pushed the block's icon aside. It can also fold
+    rarely used fields (collapsed_fields) into a closed group. The editor
+    side is base/static/base/js/admin/short_block_labels.js.
+    """
+
+    label_fields = ()
+    label_prefix = ""
+    # Fields the editor folds into a closed group under collapsed_label,
+    # open when one of them has a value.
+    collapsed_fields = ()
+    collapsed_label = ""
+
+
+class ShortLabelStructBlockAdapter(StructBlockAdapter):
+    js_constructor = "base.blocks.ShortLabelStructBlock"
+
+    def js_args(self, block):
+        name, children, meta = super().js_args(block)
+        meta.pop("labelFormat", None)
+        meta["labelFields"] = list(block.label_fields)
+        meta["labelPrefix"] = block.label_prefix
+        meta["collapsedFields"] = list(block.collapsed_fields)
+        meta["collapsedLabel"] = block.collapsed_label
+        return [name, children, meta]
+
+    @cached_property
+    def media(self):
+        return forms.Media(
+            js=[
+                versioned_static("wagtailadmin/js/telepath/blocks.js"),
+                versioned_static("base/js/admin/short_block_labels.js"),
+            ]
+        )
+
+
+register_telepath(ShortLabelStructBlockAdapter(), ShortLabelStructBlock)
+
+
+class PickerStreamBlock(StreamBlock):
+    """
+    A stream block whose block picker shows its groups in GROUP_ORDER, not
+    Wagtail's alphabetical order, and leaves out RETIRED_BLOCKS. Retired
+    blocks already stored still render, and editors can still edit, move or
+    delete them. The editor side is base/static/base/js/admin/body_blocks.js.
+    """
+
+    GROUP_ORDER = ()
+    RETIRED_BLOCKS = ()
+
+    def sorted_child_blocks(self):
+        order = {group: i for i, group in enumerate(self.GROUP_ORDER)}
+        return sorted(
+            self.child_blocks.values(),
+            key=lambda block: order.get(block.meta.group, len(order)),
+        )
+
+
+class PickerStreamBlockAdapter(StreamBlockAdapter):
+    js_constructor = "base.blocks.PickerStreamBlock"
+
+    def js_args(self, block):
+        name, groups, states, meta = super().js_args(block)
+        meta["retiredBlocks"] = list(block.RETIRED_BLOCKS)
+        return [name, groups, states, meta]
+
+    @cached_property
+    def media(self):
+        return forms.Media(
+            js=[
+                versioned_static("wagtailadmin/js/telepath/blocks.js"),
+                versioned_static("base/js/admin/body_blocks.js"),
+            ]
+        )
+
+
+register_telepath(PickerStreamBlockAdapter(), PickerStreamBlock)
 
 
 class ImageFormatChoiceBlock(FieldBlock):
@@ -857,124 +986,496 @@ class ImageFormatChoiceBlock(FieldBlock):
 
     field = forms.ChoiceField(
         choices=(
-            ("pull-left", "Wrap left"),
-            ("pull-right", "Wrap right"),
             ("fullwidth", "Full width"),
+            ("pull-left", "Left, text beside"),
+            ("pull-right", "Right, text beside"),
         )
     )
 
 
-class ImageBlock(StructBlock):
+class ImageBlock(AltTextMixin, ShortLabelStructBlock):
     """
-    Image streamfield block.
+    An image with an optional title, caption, citation and source, full
+    width or beside the text.
     """
 
     image = ImageChooserBlock()
     title = CharBlock(required=False)
-    citation = CharBlock(
-        required=False,
-        help_text="Photographer, artist, or creator of image",
-    )
-    caption = TextBlock(
-        required=False,
-        help_text="Details about or description of image",
-    )
+    caption = TextBlock(required=False)
+    citation = CharBlock(required=False, help_text="Who made the image.")
     alt_text = CharBlock(
-        required=True,
-        help_text="Required for ADA compliance",
+        required=False,
+        help_text="What the image shows, for people who can't see it. Leave "
+        "blank to use the image's description from the image library.",
+    )
+    decorative = BooleanBlock(
+        required=False,
+        default=False,
+        label="Decorative",
+        help_text="Adds nothing the text doesn't say: screen readers skip it.",
     )
     alignment = ImageFormatChoiceBlock()
     source = URLBlock(
-        required=False,
-        help_text="Link to image source (needed for Creative Commons)",
+        required=False, help_text="Where the image comes from, if credited."
     )
     lightbox = BooleanBlock(
-        default=False,
-        required=False,
-        help_text="Link to a larger version of the image",
+        default=False, required=False, help_text="Let visitors open it larger."
     )
+
+    label_fields = ("title", "caption", "alt_text", "citation", "image")
+    label_prefix = "Img: "
+
+    class Meta:
+        preview_template = "base/blocks/previews/image.html"
+        preview_value = {}
+        icon = "image"
+        template = "base/blocks/img.html"
+        description = "An image, full width or beside the text."
+
+
+class ColumnImageBlock(AltTextMixin, ShortLabelStructBlock):
+    """
+    An image in a column of the columns block: the column's width, left
+    aligned, so it has no alignment choice. Otherwise the image block.
+    """
+
+    image = ImageChooserBlock()
+    title = CharBlock(required=False)
+    caption = TextBlock(required=False)
+    citation = CharBlock(required=False, help_text="Who made the image.")
+    alt_text = CharBlock(
+        required=False,
+        help_text="What the image shows, for people who can't see it. Leave "
+        "blank to use the image's description from the image library.",
+    )
+    decorative = BooleanBlock(
+        required=False,
+        default=False,
+        label="Decorative",
+        help_text="Adds nothing the text doesn't say: screen readers skip it.",
+    )
+    source = URLBlock(
+        required=False, help_text="Where the image comes from, if credited."
+    )
+    lightbox = BooleanBlock(
+        default=False, required=False, help_text="Let visitors open it larger."
+    )
+
+    label_fields = ("title", "caption", "alt_text", "citation", "image")
+    label_prefix = "Img: "
 
     class Meta:
         icon = "image"
+        label = "Image"
         template = "base/blocks/img.html"
 
 
-class SoloImage(StructBlock):
+class SoloImage(AltTextMixin, ShortLabelStructBlock):
     """
     Normal image for web exhibits.
     """
 
     image = ImageChooserBlock()
-    citation = RichTextBlock(blank=True, null=True, required=False)
+    title = CharBlock(
+        required=False, help_text="Leave blank to use the image's own title."
+    )
     caption = RichTextBlock(blank=True, null=True, required=False)
+    citation = RichTextBlock(
+        blank=True, null=True, required=False, help_text="Who made the image."
+    )
     alt_text = CharBlock(
         required=False,
-        help_text="Required for ADA compliance if no caption or citation is provided",
+        help_text="What the image shows, for people who can't see it. Leave "
+        "blank to use the image's description from the image library.",
+    )
+    decorative = BooleanBlock(
+        required=False,
+        default=False,
+        label="Decorative",
+        help_text="Adds nothing the text doesn't say: screen readers skip it.",
     )
 
+    label_fields = ("title", "caption", "alt_text", "citation", "image")
+    label_prefix = "Img: "
+
     class Meta:
+        preview_template = "base/blocks/previews/solo_image.html"
+        preview_value = {}
         icon = "image"
+        label = "Image with text beside"
         template = "base/blocks/solo_img.html"
+        description = (
+            "An image with its caption beside it. Visitors can open it larger."
+        )
 
 
-class DuoImage(StructBlock):
+class DuoImage(ShortLabelStructBlock):
     """
-    Panel of two images stacked side
-    by side. Used in web exhibits.
+    Two images side by side, each with its caption below. Made for web
+    exhibits.
     """
 
-    image_one = SoloImage(help_text="First of two images displayed \
-            side by side")
-    image_two = SoloImage(help_text="Second of two images displayed \
-            side by side")
+    image_one = SoloImage(label="Left image")
+    image_two = SoloImage(label="Right image")
+
+    label_fields = ("image_one", "image_two")
 
     class Meta:
         icon = "image"
+        label = "Two images"
         template = "base/blocks/duo_img.html"
-
-
-class ColumnsBlock(StreamBlock):
-    """
-    Panel to add columns of rich text. Uses Flex box.
-    """
-
-    new_column = RichTextBlock(label="New Column", icon="arrow-right")
-
-    class Meta:
-        template = "base/blocks/columns_block.html"
-        icon = "form"
-        label = "Text Columns"
-        help_text = "Recommend 2-3 columns max"
+        description = "Two images side by side, each with its caption below."
 
 
 class BlockQuoteBlock(StructBlock):
     """
-    Blockquote streamfield block.
+    A quotation with its attribution (Components › Quotes). Since #1113 it
+    also holds what the pull quote block did: the quote is rich text. Since
+    review round 2 it can also be centered under a large quotation mark.
     """
 
-    quote = TextBlock("quote title")
-    attribution = CharBlock(required=False)
+    # Wagtail's default features: the merged pull quotes were written with
+    # them, and a narrower list would drop what they hold on the next save.
+    quote = RichTextBlock(help_text="The words quoted, without quotation marks.")
+    attribution = CharBlock(
+        required=False,
+        help_text='Who said it, and where: "Hanna Holborn Gray, Searching for '
+        'Utopia".',
+    )
+    style = ChoiceBlock(
+        choices=[
+            ("standard", "Beside a line"),
+            ("pull", "Centered, with a large quotation mark"),
+        ],
+        default="standard",
+        required=False,
+        help_text="Centered suits a short quote that stands on its own.",
+    )
 
     class Meta:
         icon = "openquote"
+        label = "Quote"
+        label_format = "Quote: {attribution}"
         template = "base/blocks/blockquote.html"
+        description = "A quotation set apart from the text, with who said it."
+        preview_value = {
+            "quote": "<p>The reading room was full every evening, and nobody "
+            "spoke above a whisper.</p>",
+            "attribution": "A student, 1932",
+        }
 
 
 class PullQuoteBlock(StructBlock):
     """
-    Pullquote streamfield block.
+    No longer offered: merged into BlockQuoteBlock in #1113. Kept because
+    old migrations refer to it.
     """
 
     quote = RichTextBlock()
 
     class Meta:
         icon = "arrow-left"
-        template = "base/blocks/pullquote.html"
+        template = "base/blocks/blockquote.html"
+
+
+class ButtonLinkBlock(ShortLabelStructBlock):
+    """
+    One button of a button group: its label and where it goes, which is a
+    page, an external URL or a document. The label can be left blank for a
+    page: the button then reads as the page's title (review round 3).
+    """
+
+    text = CharBlock(
+        required=False,
+        max_length=40,
+        help_text='Where it goes or what it does: "Book a room", not "Click '
+        "here\". Leave blank to use the page's title.",
+    )
+    link_page = PageChooserBlock(required=False, label="Page")
+    link_external = URLBlock(required=False, label="External link")
+    link_document = DocumentChooserBlock(required=False, label="Document")
+
+    label_fields = ("text", "link_page", "link_external")
+    collapsed_fields = ("link_external", "link_document")
+    collapsed_label = "Or link to a URL or a document"
+
+    def clean(self, value):
+        value = super().clean(value)
+        links = [value.get(n) for n in ("link_page", "link_external", "link_document")]
+        # At least one. Content migrated from the old blocks can hold
+        # several, and the template uses the first of page, URL, document.
+        if not any(links):
+            raise StructBlockValidationError(
+                block_errors={
+                    "link_page": ValidationError(
+                        "Choose where the button goes: a page, an external "
+                        "link or a document."
+                    )
+                }
+            )
+        if not value.get("text") and not value.get("link_page"):
+            raise StructBlockValidationError(
+                block_errors={
+                    "text": ValidationError(
+                        "Write the button's text: only a page link can use "
+                        "its title."
+                    )
+                }
+            )
+        return value
+
+    class Meta:
+        icon = "link"
+        label = "Button"
+
+
+class ButtonGroupBlock(StructBlock):
+    """
+    One to six buttons side by side, wrapping on a narrow screen
+    (Components › Buttons). Replaces the single button block (#1123). The
+    first or the last can be the main action (review round 3); before that
+    only the first could, through highlight_first, which upgrade() reads.
+    """
+
+    main_action = ChoiceBlock(
+        choices=[("first", "The first button"), ("last", "The last button")],
+        required=False,
+        label="Main action",
+        help_text="Highlights one button as the page's main action. Ideally one "
+        "per page.",
+    )
+    buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=6, label="Buttons")
+
+    @staticmethod
+    def upgrade(value):
+        """
+        A stored group from before review round 3: highlight_first becomes
+        main_action "first", and a button marked primary (round 2's
+        checkbox, briefly on dev) becomes "first" or "last" by its place; a
+        middle one can't be the main action any more. Read here rather than
+        by a data migration, so stored content and old revisions need no
+        change.
+        """
+        if not isinstance(value, dict) or "main_action" in value:
+            return value
+        value = dict(value)
+        buttons = list(value.get("buttons") or [])
+        items = [
+            b.get("value") if isinstance(b, dict) and "value" in b else b
+            for b in buttons
+        ]
+        flags = [bool(isinstance(i, dict) and i.get("primary")) for i in items]
+        main = ""
+        if value.pop("highlight_first", False) or (flags and flags[0]):
+            main = "first"
+        elif flags and flags[-1]:
+            main = "last"
+        value["main_action"] = main
+        return value
+
+    def to_python(self, value):
+        return super().to_python(self.upgrade(value))
+
+    def bulk_to_python(self, values):
+        return super().bulk_to_python([self.upgrade(value) for value in values])
+
+    class Meta:
+        icon = "link"
+        label = "Buttons"
+        label_format = "Buttons: {buttons}"
+        template = "base/blocks/button_group.html"
+        description = "Up to six buttons for the next likely actions."
+        preview_value = {
+            "main_action": "first",
+            "buttons": [
+                {"text": "Book a room", "link_external": "https://example.com/"},
+                {"text": "See study spaces", "link_external": "https://example.com/"},
+            ],
+        }
+
+
+def page_has_sidebar(parent_context):
+    """
+    Whether the page a block renders on has a sidebar beside its body: the
+    section navigation or the right sidebar. has_right_sidebar is a property
+    on most page types and a method on some, so both are handled.
+    """
+    parent_context = parent_context or {}
+    if parent_context.get("has_left_sidebar"):
+        return True
+    right = getattr(parent_context.get("page"), "has_right_sidebar", False)
+    return bool(right() if callable(right) else right)
+
+
+class OptionalButtonGroupBlock(ButtonGroupBlock):
+    """A button group that may be left empty, for the section block."""
+
+    # Empty by default: Wagtail's ListBlock otherwise starts with one empty
+    # button, whose required text stops a section without buttons saving.
+    buttons = ListBlock(
+        ButtonLinkBlock(), min_num=0, max_num=3, default=[], label="Buttons"
+    )
+
+
+SECTION_LAYOUTS = [
+    ("plain", "Plain background"),
+    ("image", "Text over an image"),
+    ("split-start", "Image beside the text, image first"),
+    ("split-end", "Image beside the text, text first"),
+]
+
+SECTION_THEMES = [("light", "Light grey"), ("dark", "Dark")]
+
+
+class SectionBlock(StructBlock):
+    """
+    A full-width band for a call to action or a landing page's parts: a
+    heading, a sentence or two and up to three buttons (Components ›
+    Sections, #1123). Each option maps to one of the component's variants.
+    """
+
+    layout = ChoiceBlock(
+        choices=SECTION_LAYOUTS,
+        default="plain",
+        help_text="On a phone, an image beside the text moves above it.",
+    )
+    theme = ChoiceBlock(
+        choices=SECTION_THEMES,
+        default="light",
+        help_text="The background, for the plain and image-beside layouts.",
+    )
+    image = ImageChooserBlock(
+        required=False,
+        help_text="For the image layouts. Set its focal point in the image " "library.",
+    )
+    image_alt = CharBlock(
+        required=False,
+        label="Image description",
+        help_text="For an image beside the text only. Leave blank if it's "
+        "decorative.",
+    )
+    heading = CharBlock(
+        max_length=80,
+        help_text="A short heading. It's one of the page's main headings "
+        "(heading 2).",
+    )
+    text = RichTextBlock(
+        required=False,
+        features=["bold", "italic", "link"],
+        help_text="A sentence or two: one message.",
+    )
+    buttons = OptionalButtonGroupBlock(required=False)
+
+    def clean(self, value):
+        value = super().clean(value)
+        if value.get("layout") != "plain" and not value.get("image"):
+            raise StructBlockValidationError(
+                block_errors={
+                    "image": ValidationError(
+                        "Choose an image for this layout, or change the layout "
+                        "to a plain background."
+                    )
+                }
+            )
+        return value
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        parent_context = parent_context or {}
+        image = value.get("image")
+        layout = value.get("layout") or "plain"
+        if layout != "plain" and not image:
+            layout = "plain"
+        theme = value.get("theme") or "light"
+        split = layout in ("split-start", "split-end")
+        # Full bleed where nothing sits beside the body column. Beside a
+        # sidebar, full bleed below lg, where the sidebars stack or collapse
+        # into a menu (review round 3).
+        on_page = bool(parent_context.get("page"))
+        has_sidebar = page_has_sidebar(parent_context)
+        bleed = on_page and not has_sidebar
+        bleed_below_lg = on_page and has_sidebar
+        classes = ["section"]
+        if layout == "image":
+            classes.append("section--image")
+        else:
+            classes.append(f"section--{theme}")
+        if split:
+            classes.append("section--split")
+            if layout == "split-end":
+                classes.append("section--split-end")
+        if bleed:
+            classes.append("section--bleed")
+        elif bleed_below_lg:
+            classes.append("section--bleed-below-lg")
+        # The image spans the viewport, or half of it beside the text from md;
+        # beside a sidebar it spans the column from lg, the viewport below.
+        if bleed_below_lg and split:
+            sizes = (
+                "(min-width: 1200px) 760px, (min-width: 992px) 620px, "
+                "(min-width: 768px) 50vw, 100vw"
+            )
+        elif not bleed:
+            sizes = "(min-width: 1200px) 760px, (min-width: 992px) 620px, 100vw"
+        elif split:
+            sizes = "(min-width: 768px) 50vw, 100vw"
+        else:
+            sizes = "100vw"
+        context.update(
+            {
+                "section_classes": " ".join(classes),
+                "layout": layout,
+                "split": split,
+                "bleed": bleed,
+                "on_dark": layout == "image" or theme == "dark",
+                "image_sizes": sizes,
+                "image_style": f"--section-focus: {focal_point(image)}",
+                "heading_id": f"section-{uuid.uuid4().hex[:8]}",
+            }
+        )
+        return context
+
+    class Meta:
+        icon = "pick"
+        label = "Section"
+        label_format = "Section: {heading}"
+        template = "base/blocks/section.html"
+        description = "A band for a call to action: a heading, short text and buttons."
+        preview_value = {
+            "layout": "plain",
+            "theme": "dark",
+            "heading": "Support the Library",
+            "text": "<p>Gifts fund collections, spaces and the people who care "
+            "for them.</p>",
+            "buttons": {
+                "main_action": "first",
+                "buttons": [
+                    {"text": "Make a gift", "link_external": "https://example.com/"},
+                    {
+                        "text": "Other ways to give",
+                        "link_external": "https://example.com/",
+                    },
+                ],
+            },
+        }
+
+
+def focal_point(image):
+    """
+    An image's focal point as a CSS object-position, such as "30% 40%", for
+    the section block; the centre when none is set.
+    """
+    if not image or image.focal_point_x is None or not image.width:
+        return "50% 50%"
+    x = round(image.focal_point_x / image.width * 100)
+    y = round(image.focal_point_y / image.height * 100)
+    return f"{x}% {y}%"
 
 
 class ButtonBlock(StructBlock):
     """
-    Button streamfield block.
+    No longer offered: replaced by ButtonGroupBlock in #1123. Kept because
+    old migrations refer to it.
     """
 
     button_type = ChoiceBlock(choices=BUTTON_CHOICES, default=BUTTON_CHOICES[0][0])
@@ -985,7 +1486,6 @@ class ButtonBlock(StructBlock):
 
     class Meta:
         icon = "plus-inverse"
-        template = "base/blocks/button.html"
 
 
 class AnchorTargetBlock(StructBlock):
@@ -999,6 +1499,8 @@ class AnchorTargetBlock(StructBlock):
         icon = "tag"
         template = "base/blocks/anchor_target.html"
         label = "Anchor link target"
+        label_format = "#{anchor_id_name}"
+        description = "An invisible point a link can jump to."
 
 
 class ClearBlock(StructBlock):
@@ -1007,16 +1509,59 @@ class ClearBlock(StructBlock):
     """
 
     class Meta:
-        icon = "horizontalrule"
+        icon = "minus"
         template = "base/blocks/clear.html"
+        label = "End text wrap"
+        description = "Starts what follows below an image the text wraps beside."
 
 
-class ParagraphBlock(StructBlock):
+class HeadingBlock(ShortLabelStructBlock):
+    """
+    A section heading in the page body, at the level the page's outline
+    needs (Typography › Headings). Replaces the h2–h5 CharBlocks (#1113).
+    """
+
+    text = CharBlock()
+    level = ChoiceBlock(
+        choices=[
+            ("h2", "Heading 2: section"),
+            ("h3", "Heading 3: sub-section"),
+            ("h4", "Heading 4"),
+            ("h5", "Heading 5"),
+        ],
+        default="h2",
+        help_text="Use levels to give the page a logical structure, not to "
+        "change the size.",
+    )
+    anchor = CharBlock(
+        required=False,
+        max_length=50,
+        validators=[
+            RegexValidator(
+                r"^[A-Za-z][\w-]*$",
+                "Letters, digits, hyphens and underscores, starting with a letter.",
+            )
+        ],
+        help_text="Optional. A name links can jump to, such as hours for #hours.",
+    )
+
+    label_fields = ("text",)
+
+    class Meta:
+        icon = "title"
+        label = "Heading"
+        template = "base/blocks/heading.html"
+        description = "A heading that starts a section of the page."
+
+
+class ParagraphBlock(ShortLabelStructBlock):
     """
     Paragraph streamfield block.
     """
 
-    paragraph = RichTextBlock()
+    paragraph = CheckedRichTextBlock()
+
+    label_fields = ("paragraph",)
 
     class Meta:
         icon = "pilcrow"
@@ -1047,8 +1592,9 @@ class CodeBlock(StructBlock):
     code = TextBlock()
 
     class Meta:
-        icon = "cog"
-        label = "_SRC"
+        icon = "code"
+        label = "Code"
+        description = "Code shown as text, with its syntax highlighted."
 
     def render(self, value, context=None):
         src = value["code"].strip("\n")
@@ -1073,17 +1619,11 @@ class MermaidBlock(StructBlock):
 
     source = TextBlock(
         label="Mermaid source",
-        help_text=(
-            "Diagram definition in Mermaid syntax (flowchart, sequence, "
-            "class, gantt, etc.). Validate at https://mermaid.live if needed."
-        ),
+        help_text=("The diagram in Mermaid syntax. Check it at mermaid.live."),
     )
     description = TextBlock(
         required=True,
-        help_text=(
-            "Required text alternative describing the diagram for "
-            "accessibility (ADA)."
-        ),
+        help_text=("What the diagram shows, for people who can't see it."),
     )
     title = CharBlock(
         required=False,
@@ -1123,16 +1663,19 @@ class AgendaItemFields(StructBlock):
     session_title = CharBlock(
         required=False,
         icon="title",
-        help_text="Title of the session. \
-            Can be used as title of the talk in some situations.",
+        help_text="The session's title, or a talk's.",
     )
     event = ListBlock(
         AgendaInnerBlock(),
         icon="edit",
-        help_text="A talk or event with a title, presenter \
-            room number, and description",
+        help_text="A talk with its title, presenters, room and description.",
         label=" ",
     )
+
+    class Meta:
+        label = "Agenda item"
+        label_format = "{start_time} {session_title}"
+        description = "One session of a conference schedule: its time and its talks."
 
 
 class LinkBlock(StructBlock):
@@ -1210,14 +1753,12 @@ class PageListingBlock(StructBlock):
     )
     root_page = PageChooserBlock(
         required=False,
-        help_text="Section to list pages from. Leave this blank to list the \
-pages underneath the current page.",
+        help_text="Leave blank to list the pages below this one.",
     )
     depth = ChoiceBlock(
         choices=[(str(n), str(n)) for n in range(1, PAGE_LISTING_MAX_DEPTH + 1)],
         default="1",
-        help_text="How many levels of child pages to display. Choose 1 for \
-immediate children only.",
+        help_text="How many levels to show. 1 shows only the pages directly " "below.",
     )
 
     def get_context(self, value, parent_context=None):
@@ -1243,8 +1784,10 @@ immediate children only.",
 
     class Meta:
         icon = "list-ul"
-        label = "Page Listing"
+        label = "Page listing"
         template = "base/blocks/page_listing.html"
+        label_format = "Page listing: {heading}"
+        description = "A list of the pages in a section, kept up to date automatically."
 
 
 class StaffListingFields(StructBlock):
@@ -1264,15 +1807,150 @@ class StaffListingFields(StructBlock):
         default=False, required=False, help_text="Show subject specialties."
     )
 
+    def get_preview_value(self):
+        from staff.models import StaffPage
+
+        pages = StaffPage.objects.live().order_by("title")[:2]
+        return self.to_python(
+            {
+                "staff_listing": [page.pk for page in pages],
+                "show_photos": True,
+                "show_contact_info": True,
+                "show_subject_specialties": False,
+            }
+        )
+
     class Meta:
         template = "blocks/staff_listing_block.html"
         icon = "form"
-        label = "Staff Listing"
+        label = "Staff listing"
+        description = (
+            "Staff with titles, and optional photos, contacts and specialties."
+        )
+
+
+class LinkCardBlock(ShortLabelStructBlock):
+    """
+    One link card: a title that links to a page, an external URL or a
+    document, with an image or an icon and an optional sentence. The title
+    can be left blank for a page: the card then shows the page's title
+    (review round 3).
+    """
+
+    title = CharBlock(
+        required=False,
+        max_length=60,
+        help_text="Where the card goes, in a few words. Leave blank to use the "
+        "page's title.",
+    )
+    description = TextBlock(
+        required=False,
+        max_length=160,
+        help_text="Optional: a sentence about what the visitor will find.",
+    )
+    image = ImageChooserBlock(
+        required=False,
+        help_text="Optional. Shown instead of the icon. Cropped to 3:2 round its "
+        "focal point. Decorative.",
+    )
+    icon = CharBlock(
+        required=False,
+        max_length=40,
+        help_text=mark_safe(
+            "Shown only when there's no image. A free icon's name, such as "
+            '"book-open", from <a href="https://fontawesome.com/search?ic=free" '
+            'target="_blank" rel="noopener">Font Awesome</a>.'
+        ),
+    )
+    link_page = PageChooserBlock(required=False, label="Page")
+    link_external = URLBlock(required=False, label="External link")
+    link_document = DocumentChooserBlock(required=False, label="Document")
+
+    label_fields = ("title", "link_page", "link_external")
+    collapsed_fields = ("link_external", "link_document")
+    collapsed_label = "Or link to a URL or a document"
+
+    def clean(self, value):
+        value = super().clean(value)
+        links = [value.get(n) for n in ("link_page", "link_external", "link_document")]
+        # At least one. Content migrated from the old blocks can hold
+        # several, and the template uses the first of page, URL, document.
+        if not any(links):
+            raise StructBlockValidationError(
+                block_errors={
+                    "link_page": ValidationError(
+                        "Choose where the card goes: a page, an external "
+                        "link or a document."
+                    )
+                }
+            )
+        if not value.get("title") and not value.get("link_page"):
+            raise StructBlockValidationError(
+                block_errors={
+                    "title": ValidationError(
+                        "Write the card's title: only a page link can use its " "title."
+                    )
+                }
+            )
+        return value
+
+    class Meta:
+        icon = "link"
+        label = "Card"
+
+
+class LinkCardsBlock(StructBlock):
+    """
+    A set of one to six link cards (Components › Cards), two or three
+    across. Replaces the linked image block (#1123), whose runs of
+    consecutive blocks a data migration grouped into these.
+    """
+
+    cards = ListBlock(LinkCardBlock(), min_num=1, max_num=6, label="Cards")
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        sidebar = page_has_sidebar(parent_context)
+        context["grid_classes"] = (
+            "row-cols-sm-2" if sidebar else "row-cols-sm-2 row-cols-lg-3"
+        )
+        context["image_sizes"] = (
+            "(min-width: 576px) 50vw, 100vw"
+            if sidebar
+            else "(min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw"
+        )
+        return context
+
+    class Meta:
+        icon = "link"
+        label = "Link cards"
+        label_format = "Cards: {cards}"
+        template = "base/blocks/link_cards.html"
+        description = (
+            "One to six cards, each linking to a page, with an image or an " "icon."
+        )
+        preview_value = {
+            "cards": [
+                {
+                    "title": "Course reserves",
+                    "description": "Readings your instructors set aside.",
+                    "icon": "book-open",
+                    "link_external": "https://example.com/",
+                },
+                {
+                    "title": "Study spaces",
+                    "description": "Quiet floors and group rooms.",
+                    "icon": "chair",
+                    "link_external": "https://example.com/",
+                },
+            ]
+        }
 
 
 class ImageLink(StructBlock):
     """
-    Normal image for web exhibits.
+    No longer offered: merged into LinkCardsBlock in #1123. Kept because old
+    migrations refer to it.
     """
 
     image = ImageChooserBlock(required=False)
@@ -1293,7 +1971,6 @@ class ImageLink(StructBlock):
 
     class Meta:
         icon = "image"
-        template = "base/blocks/image_link.html"
 
 
 class LocalMedia(AbstractMedia):
@@ -1355,72 +2032,22 @@ class LocalMedia(AbstractMedia):
 
 
 class LocalMediaBlock(AbstractMediaChooserBlock):
-    def render_basic(self, value, context=None):
+    """
+    Audio or video uploaded to Wagtail, with its captions track and its text
+    alternative.
+    """
 
-        if not value:
-            return ""
-
-        text_alt = ""
-        if strip_tags(value.text_alternative):
-            cid = "c-" + str(value.id)
-            text_alt = """
-            <div>
-              <a class="btn btn-primary" data-toggle="collapse" href="#%s" role="button" aria-expanded="false" aria-controls="%s">
-                Alternative description
-              </a>
-            </div>
-            <div class="collapse" id="%s">
-              <div class="card card-body">
-                %s
-              </div>
-            </div>
-            """ % (
-                cid,
-                cid,
-                cid,
-                value.text_alternative,
-            )
-
-        track = ""
-        if value.captions:
-            track = (
-                '<track srclang="%s" kind="captions" src="%s" type="text/vtt" default=""></track>'
-                % (value.caption_language, value.captions.url)
-            )
-
-        if value.type == "video":
-            player_code = """
-            <div>
-              <video width="320" height="240" aria-label="%s" controls>
-                <source src="{0}" type="video/mp4">
-                  %s
-                  Your browser does not support the video tag.
-              </video>
-              %s
-            </div>
-            """ % (
-                value.aria_label,
-                track,
-                text_alt,
-            )
-        else:
-            player_code = """
-            <div>
-              <audio aria-label="%s" controls>
-                <source src="{0}" type="audio/mpeg">
-                Your browser does not support the audio element.
-              </audio>
-              %s
-            </div>
-            """ % (
-                value.aria_label,
-                text_alt,
-            )
-
-        return format_html(player_code, value.file.url)
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        context["has_text_alternative"] = bool(
+            value and strip_tags(value.text_alternative).strip()
+        )
+        return context
 
     class Meta:
         icon = "media"
+        template = "base/blocks/local_media.html"
+        description = "Uploaded video or audio, with captions and a text alternative."
 
 
 class VideoEmbedBlock(StructBlock):
@@ -1433,106 +2060,164 @@ class VideoEmbedBlock(StructBlock):
     title = CharBlock(
         required=True,
         max_length=255,
-        help_text='Descriptive title for screen readers (e.g., "Introduction to Python Programming")',
+        help_text='What the video is, for screen readers: "Introduction to ' 'Python".',
     )
 
-    def render(self, value, context=None):
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        context["embed_html"] = self.embed_html(value)
+        return context
+
+    @staticmethod
+    def embed_html(value):
+        """
+        The provider's embed code for the URL, with the editor's title on
+        the iframe, or "" when the URL can't be embedded.
+        """
         if not value or not value.get("url"):
             return ""
-
         try:
-            # Get the embed HTML from Wagtail's embed service
-            embed = embeds.get_embed(value["url"])
-            html = embed.html
-
-            # Inject the title attribute into the iframe tag using regex
-            # This handles iframes with or without existing title attributes
-            title = value.get("title", "").replace('"', "&quot;")  # Escape quotes
-
-            # Replace existing title attribute or add new one
-            if "title=" in html:
-                # Replace existing title
-                html = re.sub(r'title="[^"]*"', f'title="{title}"', html)
-            else:
-                # Add title attribute after the opening <iframe tag
-                html = re.sub(r"<iframe\s", f'<iframe title="{title}" ', html, count=1)
-
-            return mark_safe(html)
+            html = embeds.get_embed(value["url"]).html
         except EmbedException:
             return ""
+        title = escape(value.get("title", ""))
+        # Replace the iframe's title, or add one after "<iframe". The
+        # replacement is a function, so a backslash in the title is literal.
+        iframe = re.search(r"<iframe\b[^>]*>", html)
+        if iframe:
+            tag = iframe.group(0)
+            if re.search(r'\stitle="[^"]*"', tag):
+                new_tag = re.sub(
+                    r'\stitle="[^"]*"', lambda m: f' title="{title}"', tag, count=1
+                )
+            else:
+                new_tag = tag.replace("<iframe", f'<iframe title="{title}"', 1)
+            html = html.replace(tag, new_tag, 1)
+        return mark_safe(html)
 
     class Meta:
         icon = "media"
+        template = "base/blocks/video_embed.html"
+        label_format = "Video: {title}"
+        description = "A YouTube or Vimeo video, with a title for screen readers."
 
 
-class DefaultBodyFields(StreamBlock):
+class ColumnBlock(StreamBlock):
+    """
+    One column of the columns block: rich text, headings, quotes, images,
+    video and at most one button group, in the order the editor wants.
+    """
+
+    text = CheckedRichTextBlock(icon="pilcrow", required=False)
+    heading = HeadingBlock()
+    blockquote = BlockQuoteBlock()
+    image = ColumnImageBlock()
+    local_media = LocalMediaBlock(label="Video or audio")
+    video_with_title = VideoEmbedBlock(icon="media", label="External video")
+    buttons = ButtonGroupBlock()
+
+    class Meta:
+        icon = "arrow-right"
+        label = "Column"
+        block_counts = {"buttons": {"max_num": 1}}
+
+
+class ColumnsBlock(StreamBlock):
+    """
+    Two to four columns side by side (Layouts › Columns inside the content).
+    Each column is a small stream (#1123); its stored rich text was moved
+    into the new structure by a data migration.
+    """
+
+    new_column = ColumnBlock()
+
+    def get_context(self, value, parent_context=None):
+        context = super().get_context(value, parent_context=parent_context)
+        sidebar = page_has_sidebar(parent_context)
+        count = len(value)
+        if sidebar or count <= 2:
+            grid = "row-cols-md-2"
+        elif count == 3:
+            grid = "row-cols-lg-3"
+        else:
+            grid = "row-cols-md-2 row-cols-lg-4"
+        context["grid_classes"] = grid
+        return context
+
+    class Meta:
+        template = "base/blocks/columns_block.html"
+        icon = "form"
+        label = "Columns"
+        # One column is allowed: some stored blocks have one.
+        min_num = 1
+        max_num = 4
+        help_text = "Divide content into 2–4 responsive columns."
+        description = (
+            "Two to four columns of text, images and buttons. They stack on a " "phone."
+        )
+        preview_value = [
+            (
+                "new_column",
+                [
+                    ("text", "<h3>Borrow</h3><p>Request books we don't own.</p>"),
+                ],
+            ),
+            (
+                "new_column",
+                [
+                    ("text", "<h3>Scan</h3><p>Get a chapter sent as a PDF.</p>"),
+                ],
+            ),
+        ]
+
+
+class DefaultBodyFields(PickerStreamBlock):
     """
     Standard default streamfield options to be shared
     across content types.
     """
 
-    paragraph = ParagraphBlock(group="Format and Text")
-    h2 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h2.html",
-        group="Format and Text",
-    )
-    h3 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h3.html",
-        group="Format and Text",
-    )
-    h4 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h4.html",
-        group="Format and Text",
-    )
-    h5 = CharBlock(
-        icon="title",
-        classname="title",
-        template="base/blocks/h5.html",
-        group="Format and Text",
-    )
-    columns_block = ColumnsBlock(group="Format and Text")
-    blockquote = BlockQuoteBlock(group="Format and Text")
-    pullquote = PullQuoteBlock(group="Format and Text")
-    reusable_content = ReusableContentBlock(group="Format and Text")
-    image = ImageBlock(label="Image", group="Images and Media")
-    solo_image = SoloImage(
-        help_text="Single image with caption on the right", group="Images and Media"
-    )
-    duo_image = DuoImage(
-        help_text="Two images side by side with captions below",
-        group="Images and Media",
-    )
+    GROUP_ORDER = ("Text", "Images and media", "Links", "Layout", "Data", "Advanced")
+    # duo_image: retired in review round 2 (#1123) in favour of columns with
+    # an image in each. Future work: migrate stored ones into columns, then
+    # remove the block.
+    RETIRED_BLOCKS = ("duo_image",)
+
+    paragraph = ParagraphBlock(group="Text")
+    heading = HeadingBlock(group="Text")
+    blockquote = BlockQuoteBlock(group="Text")
+    clear = ClearBlock(group="Text")
+    image = ImageBlock(label="Image", group="Images and media")
+    solo_image = SoloImage(group="Images and media")
+    duo_image = DuoImage(group="Images and media")
     local_media = LocalMediaBlock(
-        label="Video or Audio",
-        help_text="Audio or video files that have been uploaded into Wagtail",
-        group="Images and Media",
+        label="Video or audio",
+        help_text="A video or audio file uploaded to Wagtail.",
+        group="Images and media",
     )
     video_with_title = VideoEmbedBlock(
         icon="media",
-        label="External Video with Title",
-        group="Images and Media",
+        label="External video",
+        group="Images and media",
     )
-    button = ButtonBlock(group="Links")
-    image_link = ImageLink(
-        label="Linked Image",
-        help_text="A fancy link made out of a thumbnail and simple text",
-        group="Links",
-    )
+    button_group = ButtonGroupBlock(group="Links")
+    link_cards = LinkCardsBlock(group="Links")
     staff_listing = StaffListingFields(
         icon="group",
         template="base/blocks/staff_listing.html",
-        help_text="Automatically displays selected staff with title, contact, and link to staff profile page",
         group="Links",
     )
     anchor_target = AnchorTargetBlock(
-        help_text='Where you want an anchor link to jump to. Must exactly match the "#" label supplied in anchor link (found in Paragraph streamfield).',
+        help_text="A point links can jump to. A heading's anchor does the same.",
         group="Links",
+    )
+    columns_block = ColumnsBlock(group="Layout")
+    agenda_item = AgendaItemFields(
+        icon="date", template="base/blocks/agenda.html", group="Layout"
+    )
+    page_listing = PageListingBlock(
+        help_text="An automatic index of the pages below this one.",
+        group="Layout",
     )
 
     # Begin TableBlock Setup
@@ -1557,30 +2242,32 @@ class DefaultBodyFields(StreamBlock):
     table = TableBlock(
         table_options=options,
         template="base/blocks/table.html",
-        help_text='Right + click in a table cell for more options. \
+        help_text='Right-click a cell for more options. \
 Use <em>text</em> for italics, <strong>text</strong> for bold, and \
 <a href="https://duckduckgo.com">text</a> for links.',
-        group="Layout and Data",
+        group="Data",
     )
-    agenda_item = AgendaItemFields(
-        icon="date", template="base/blocks/agenda.html", group="Layout and Data"
-    )
-    clear = ClearBlock(
-        lable="Clear Formatting",
-        help_text="Resets layout before or after floated images.",
-        group="Layout and Data",
-    )
-    code = CodeBlock(group="Layout and Data")
-    mermaid = MermaidBlock(group="Layout and Data")
-    page_listing = PageListingBlock(
-        help_text="A nested, automatically generated index of child pages",
-        group="Layout and Data",
-    )
+    # The advanced blocks come last, so their group is the picker's last.
+    code = CodeBlock(group="Advanced")
+    mermaid = MermaidBlock(group="Advanced")
+    markdown = MarkdownBlock(icon="code", label="Markdown", group="Advanced")
+    reusable_content = ReusableContentBlock(group="Advanced")
     html = RawHTMLBlock(
-        help_text="Display code as text for tutorial or documentation purposes",
-        group="Layout and Data",
+        help_text="HTML added as written, for embeds no other block can make.",
+        group="Advanced",
     )
-    markdown = MarkdownBlock(icon="code", label="Markdown", group="Layout and Data")
+
+    class Meta:
+        required = False
+
+
+class StandardBodyFields(DefaultBodyFields):
+    """
+    The standard page's body: the default blocks, plus the section block for
+    landing pages (#1123).
+    """
+
+    section = SectionBlock(group="Layout")
 
     class Meta:
         required = False
@@ -1734,7 +2421,9 @@ class PublicBasePage(BasePage):
 
     # Workshops and Events
     events_feed_url = models.URLField(
-        blank=True, help_text="Link to a Tiny Tiny RSS Feed"
+        blank=True,
+        help_text="LiveWhale JSON feed URL, e.g. "
+        "https://events.uchicago.edu/live/json/events/group/Library/tag/science",
     )
 
     # Banner
@@ -2116,8 +2805,10 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             value is a page title.
         """
         try:
-            # Base case
-            if self.banner_title and self.banner_image:
+            # Base case. Since review round 3 an image is enough: the
+            # banner shows the page's title, or its banner title on the
+            # banner's own page.
+            if self.banner_image:
                 return (
                     True,
                     self.banner_image,
@@ -2358,6 +3049,12 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             carousel = []
         context["carousel_items"] = carousel
         context["carousel_multi"] = len(carousel) > 1
+        # A body with sections is a landing page: the new base keeps
+        # Bootstrap's heading sizes there (Typography › Headings).
+        body = getattr(self, "body", None) or []
+        context["has_sections"] = any(
+            getattr(block, "block_type", None) == "section" for block in body
+        )
 
         # Reusable Content Blocks for sidebar
         try:
@@ -2398,6 +3095,9 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             )
         index_pages_html = get_index_html(index_pages[0]["children"])
         context["index_pages_html"] = index_pages_html
+        # The new base renders the same tree through a template, which
+        # escapes page titles; index_pages_html serves the old base (#1128).
+        context["index_pages"] = index_pages[0]["children"]
         context["cgi_mail"] = CGI_MAIL_SERVICE
         context["item_servlet"] = ITEM_SERVLET
         context["springshare_pp"] = SPRINGSHARE_PRIVACY_POLICY
@@ -2428,7 +3128,9 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
         """
         base_url = "/spaces/"
 
-        if self.unit.id == ROOT_UNIT:
+        # A new page has no unit until the editor picks one; its preview
+        # links to every space meanwhile, rather than failing.
+        if self.unit is None or self.unit.id == ROOT_UNIT:
             all_spaces = base_url
             quiet_spaces = "%s?%s" % (
                 base_url,
@@ -2630,33 +3332,5 @@ class IntranetIndexPage(BasePage):
                 )
             )
 
-        def get_html(currentlevel):
-            if not currentlevel:
-                return ""
-            else:
-                return (
-                    "<ul class='index-list'>"
-                    + "".join(
-                        list(
-                            map(
-                                lambda n: "<li><a href='"
-                                + n["url"]
-                                + "'>"
-                                + n["title"]
-                                + "</a>"
-                                + get_html(n["children"])
-                                + "</li>",
-                                currentlevel,
-                            )
-                        )
-                    )
-                    + "</ul>"
-                )
-
-        pages_html = get_html(pages[0]["children"])
-
-        context["pages_html"] = pages_html
-
         context["pages"] = pages[0]["children"]
-        context["pages_html"] = pages_html
         return context

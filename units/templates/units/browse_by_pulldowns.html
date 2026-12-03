@@ -1,29 +1,32 @@
-<div class="col-xs-12" style="padding-bottom: 15px;">
-  <span class="headline" style="padding-right:1em;">Browse by</span>
-  <div class="btn-group">
-    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-obvious dropdown-toggle" type="button">
-      Library{% if library %}: {{ library }}{% endif %} <span class="caret"></span>
+{% comment %}
+  The staff directory's filters: library and subject, as Bootstrap 5
+  dropdowns that mark the current choice.
+
+  Context: library, libraries, subject, subjects, query.
+{% endcomment %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-labelledby="directory-browse-label" data-ga-subcategory="Filters">
+  <span id="directory-browse-label" class="me-1">Browse by</span>
+  <div class="dropdown">
+    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      {% if library %}<span class="visually-hidden">Library: </span>{{ library }}{% else %}Library{% endif %}
     </button>
-    <ul class="dropdown-menu listings-dropdown">
-      {% if library %}
-        <li><a href=".?view=staff{% if query %}&query={{ query|urlencode }}{% endif %}{% if subject %}&subject={{ subject|urlencode }}{% endif %}">All libraries</a></li>
-      {% endif %}
+    <ul class="dropdown-menu shadow">
+      {% if library %}<li><a class="dropdown-item" href=".?view=staff{% if query %}&amp;query={{ query|urlencode }}{% endif %}{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}">All libraries</a></li>{% endif %}
       {% for l in libraries %}
-        <li><a href=".?view=staff&library={{ l|urlencode }}{% if query %}&query={{ query|urlencode }}{% endif %}{% if subject %}&subject={{ subject|urlencode }}{% endif %}">{{ l }}</a></li>
+        <li><a class="dropdown-item{% if l == library %} active{% endif %}" href=".?view=staff&amp;library={{ l|urlencode }}{% if query %}&amp;query={{ query|urlencode }}{% endif %}{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}"{% if l == library %} aria-current="true"{% endif %}>{{ l }}</a></li>
       {% endfor %}
     </ul>
   </div>
-
-  <div class="btn-group">
-    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-obvious dropdown-toggle" type="button">
-      Subject{% if subject %}: {{ subject }}{% endif %} <span class="caret"></span>
+  <div class="dropdown">
+    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+      {% if subject %}<span class="visually-hidden">Subject: </span>{{ subject }}{% else %}Subject{% endif %}
     </button>
-    <ul class="dropdown-menu listings-dropdown">
-      <li><a href=".?view=staff{% if library %}&library={{ library|urlencode }}{% endif %}{% if query %}&query={{ query|urlencode }}{% endif %}&subject=All+Subject+Specialists">View All Subject Specialists</a></li>
-      <li><a href="/collex/?view=subjects">Browse All Subjects</a></li>
-      <li class="divider" role="separator"></li>
+    <ul class="dropdown-menu shadow">
+      <li><a class="dropdown-item" href=".?view=staff{% if library %}&amp;library={{ library|urlencode }}{% endif %}{% if query %}&amp;query={{ query|urlencode }}{% endif %}&amp;subject=All+Subject+Specialists">All subject specialists</a></li>
+      <li><a class="dropdown-item" href="/collex/?view=subjects">Browse all subjects</a></li>
+      <li><hr class="dropdown-divider"></li>
       {% for s in subjects %}
-        <li><a href=".?view=staff{% if library %}&library={{ library|urlencode }}{% endif %}{% if query %}&query={{ query|urlencode }}{% endif %}&subject={{ s|urlencode }}">{{ s }}</a></li>
+        <li><a class="dropdown-item{% if s == subject %} active{% endif %}" href=".?view=staff{% if library %}&amp;library={{ library|urlencode }}{% endif %}{% if query %}&amp;query={{ query|urlencode }}{% endif %}&amp;subject={{ s|urlencode }}"{% if s == subject %} aria-current="true"{% endif %}>{{ s }}</a></li>
       {% endfor %}
     </ul>
   </div>

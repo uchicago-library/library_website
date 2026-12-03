@@ -1,6 +1,11 @@
 $global-navbar-bg: $primary;
 $global-navbar-bg-open: darken($primary, 10%);
 $global-navbar-bg-mobile: darken($primary, 5%);
+
+/// Loop's navigation bar: the olive green Loop has always had, so staff can
+/// tell the intranet from the public site at a glance. White text on it is
+/// 5.04:1. Use with `.global-navbar--loop`.
+$ucl-loop-navbar-bg: #6e7337;
 $global-navbar-item-hover: darken($primary, 15%);
 
 header[role='banner'] {
@@ -19,11 +24,12 @@ header[role='banner'] {
     }
   }
 
-  /// Shortcut links: Bootstrap's nav, in maroon rather than the link colour,
-  /// with each icon beside its label.
+  /// Shortcut links: Bootstrap's nav in Dark Greystone, darkening to the body
+  /// text colour on hover, so maroon stays for the main navigation bar and calls
+  /// to action. Each icon sits beside its label.
   .nav {
-    --bs-nav-link-color: #{$primary};
-    --bs-nav-link-hover-color: #{darken($primary, 10%)};
+    --bs-nav-link-color: var(--bs-secondary-color);
+    --bs-nav-link-hover-color: var(--bs-body-color);
     --bs-nav-link-font-size: 0.9rem;
 
     .nav-link {
@@ -53,7 +59,7 @@ header[role='banner'] {
 // analytics selector (see assets/js/custom-event-tracking.js), which is the
 // only thing that still needs it to be unique.
 .global-navbar {
-  background-color: $global-navbar-bg;
+  background-color: var(--global-navbar-bg, #{$global-navbar-bg});
   position: relative;
 
   --bs-navbar-color: #fff;
@@ -87,7 +93,10 @@ header[role='banner'] {
       &:focus,
       &.active,
       &[aria-expanded='true'] {
-        background-color: $global-navbar-bg-open;
+        background-color: var(
+          --global-navbar-bg-open,
+          #{$global-navbar-bg-open}
+        );
       }
 
       @media (max-width: 767.98px) {
@@ -98,7 +107,7 @@ header[role='banner'] {
     }
 
     &.show > .nav-link {
-      background-color: $global-navbar-bg-open;
+      background-color: var(--global-navbar-bg-open, #{$global-navbar-bg-open});
     }
   }
 
@@ -119,11 +128,14 @@ header[role='banner'] {
       left: 0;
       right: 0;
       width: auto;
-      background-color: $global-navbar-bg-open;
+      background-color: var(--global-navbar-bg-open, #{$global-navbar-bg-open});
     }
 
     @media (max-width: 767.98px) {
-      background-color: $global-navbar-bg-mobile;
+      background-color: var(
+        --global-navbar-bg-mobile,
+        #{$global-navbar-bg-mobile}
+      );
       padding: 0;
       box-shadow: none;
     }
@@ -267,4 +279,12 @@ header[role='banner'] {
       }
     }
   }
+}
+
+/// Loop's navigation bar, in its own olive green rather than maroon. Goes on
+/// `.global-navbar` in Loop's header only.
+.global-navbar--loop {
+  --global-navbar-bg: #{$ucl-loop-navbar-bg};
+  --global-navbar-bg-open: #{darken($ucl-loop-navbar-bg, 10%)};
+  --global-navbar-bg-mobile: #{darken($ucl-loop-navbar-bg, 5%)};
 }

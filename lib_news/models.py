@@ -30,6 +30,7 @@ from wagtail.snippets.models import register_snippet
 from wagtailcache.cache import clear_cache
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     ContactPersonBlock,
     DefaultBodyFields,
     PublicBasePage,
@@ -162,18 +163,20 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
         + [
             FieldPanel("fallback_image"),
             FieldPanel("navigation"),
+            # The banner, on the Content tab since review round 2. Only its
+            # image since round 3: the banner shows the page's title. Stored
+            # banner titles still show on their own page, but can't be
+            # edited (report_banner_titles lists them).
+            MultiFieldPanel(
+                [FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP)],
+                heading="Banner image",
+                classname="collapsed",
+            ),
         ]
         + PublicBasePage.content_panels
     )
 
     widget_content_panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("banner_image"),
-                FieldPanel("banner_title"),
-            ],
-            heading="Banner",
-        ),
         MultiFieldPanel(
             [
                 FieldPanel("events_feed_url"),
@@ -305,6 +308,16 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
         if url_parts is None:
             return ""
         return url_parts[-1]
+
+    @property
+    def banner_heading_tag(self):
+        """
+        A category or a search has its own h1 below the banner, so the
+        banner's heading is then plain text (base/includes/bs5/banner.html).
+        """
+        if getattr(self, "category", "") or getattr(self, "search_query", ""):
+            return "p"
+        return "h1"
 
     def get_context(self, request):
         """

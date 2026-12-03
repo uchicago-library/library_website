@@ -1,83 +1,65 @@
-{% extends "base/public_base.html" %}
-{% load compress static %}
-{% load wagtailcore_tags %}
-{% load wagtailroutablepage_tags %}
-{% load wagtailimages_tags %}
-
-
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "/base/css/collex-digital.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
+{% extends "base/public_base_bs5.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+{% comment %}
+  A collection: its thumbnail beside the description, the link to the
+  collection online (the page's main action), how to access it, and its
+  highlights with the browse types. The sidebar is includes/sidebar.html.
+{% endcomment %}
 
 {% block content %}
-    <article>
-        <div class="row">
-            <div class="col-xs-12">
+  {% if self.thumbnail or default_image %}
+    <figure class="figure figure-end">
+      {% if self.thumbnail %}
+        {% picture self.thumbnail format-{avif,jpeg} width-{240,480} sizes="240px" class="figure-img img-fluid rounded" alt="" %}
+        {% if self.thumbnail_caption %}<figcaption class="figure-caption">{{ self.thumbnail_caption }}</figcaption>{% endif %}
+      {% else %}
+        {% picture default_image format-{avif,jpeg} width-{240,480} sizes="240px" class="figure-img img-fluid rounded" alt="" %}
+      {% endif %}
+    </figure>
+  {% endif %}
 
-                <figure class="imgcaption coll-thumb">
-                    {% if self.thumbnail %}
-                        {% image self.thumbnail width-200 class="img-responsive" %}
-                        {% if self.thumbnail_caption %}
-                            <figcaption>{{ self.thumbnail_caption }}</figcaption>
-                        {% endif %}
-                    {% elif default_image %}
-                        {% image default_image width-200 alt="" %}
-                    {% endif %}
-                </figure>
+  {% for block in self.full_description %}
+    {% include_block block %}
+  {% endfor %}
 
-                {% for block in self.full_description %}
-                    {% include_block block %}
-                {% endfor %}
+  {% if self.primary_online_access_link_url and self.primary_online_access_link_label and show_external_link %}
+    <p><a class="btn btn-primary" href="{{ self.primary_online_access_link_url }}" data-ga-label="Primary online access">{{ self.primary_online_access_link_label }}</a></p>
+  {% endif %}
 
-                {% if self.primary_online_access_link_url and self.primary_online_access_link_label and show_external_link %}
-                    <a class="btn btn-morecoll" href="{{ self.primary_online_access_link_url }}">{{ self.primary_online_access_link_label }}</a>
-                {% endif %}
-
-                {% if self.access_instructions or supplementary_access_links %}
-                    <h3>Access Information</h3>
-
-                    {% if supplementary_access_links %}
-                        <p>
-                            {% for l in supplementary_access_links %}
-                                <a class="coll-access" href="{{ l.supplementary_access_link_url }}">{{ l.supplementary_access_link_label }}</a><br/>
-                            {% endfor %}
-                        </p>
-                    {% endif %}
-
-                    {% if self.access_instructions %}
-                        <p>{{ self.access_instructions }}</p>
-                    {% endif %}
-                {% endif %}
-            </div>
-        </div><!--/.row-->
-    </article>
-
-    {% if objects %}
-        <div class="home-module">
-            <h2 class="browse"> Collection Highlights </h2>
-            <span class="browse-links">
-                <span class="headline">Browse:&nbsp; </span>
-                {% for type, link in sidebar_browse_types.items %}
-                    <a href="{{ link }}">
-                        {{ type }}
-                    </a>
-                {% endfor %}
-            </span>
-        </div>
-
-        <section class="browse-list">
-            {% include "includes/general_listing.html" %}
-        </section>
-    {% else %}
+  {% with supplementary_access_links=self.supplementary_access_links.all %}
+    {% if self.access_instructions or supplementary_access_links %}
+      <h2 class="clear-both">Access information</h2>
+      {% if supplementary_access_links %}
+        <ul class="list-unstyled">
+          {% for l in supplementary_access_links %}
+            <li><a href="{{ l.supplementary_access_link_url }}">{{ l.supplementary_access_link_label }}</a></li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+      {% if self.access_instructions %}
+        <p>{{ self.access_instructions }}</p>
+      {% endif %}
     {% endif %}
+  {% endwith %}
 
+  {% if objects %}
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mt-5 clear-both">
+      <h2>Collection highlights</h2>
+      {% if sidebar_browse_types %}
+        <nav aria-label="Browse this collection">
+          <ul class="list-inline mb-0">
+            <li class="list-inline-item">Browse:</li>
+            {% for type, link in sidebar_browse_types.items %}
+              <li class="list-inline-item"><a href="{{ link }}">{{ type }}</a></li>
+            {% endfor %}
+          </ul>
+        </nav>
+      {% endif %}
+    </div>
+    {% include "includes/general_listing.html" %}
+  {% endif %}
 {% endblock %}
 
 {% block right_sidebar %}
-    {% include "includes/sidebar.html" %}
+  {% include "includes/sidebar.html" %}
 {% endblock %}
-
-{% block right_sidebar_classes %}coll-rightside{% endblock %}
-

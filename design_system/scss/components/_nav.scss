@@ -1,0 +1,17 @@
+// Nav — the system's underline tabs.
+
+/// Underline tabs (`.nav.nav-underline`). Every tab is bold; the inactive ones
+/// are Dark Greystone, darkening to the body text colour on hover, and the
+/// active one is the body text colour over a maroon underline. Bootstrap's
+/// default draws the active tab, and its underline, in black.
+.nav-underline {
+  --bs-nav-link-color: var(--bs-secondary-color);
+  --bs-nav-link-hover-color: var(--bs-body-color);
+  --bs-nav-link-font-weight: #{$font-weight-bold};
+  --bs-nav-underline-link-active-color: var(--bs-body-color);
+
+  .nav-link.active,
+  .show > .nav-link {
+    border-bottom-color: var(--bs-primary);
+  }
+}

@@ -6,3 +6,11 @@
 .sidebar {
   background-color: $body-tertiary-bg;
 }
+
+/// Stops text wrapping round a floated image (`.figure-start`, `.figure-end`
+/// or a left or right rich text image): what follows starts below it.
+/// Bootstrap's `.clearfix` does the opposite job, containing floats inside
+/// their parent.
+.clear-both {
+  clear: both;
+}

@@ -29,7 +29,6 @@ from wagtail.models import Page, Site
 from lib_collections.models import CollectionPage
 from public.models import (
     StandardPage,
-    StandardPageCarouselItem,
     StandardPageIconLinkItem,
     StandardPageSidebarReusableContent,
 )
@@ -39,6 +38,7 @@ from units.models import UnitPage
 from units.utils import get_default_unit
 
 SLUG = "template-test-page"
+FULL_WIDTH_SLUG = "template-test-page-full-width"
 LIBRARY = "https://www.lib.uchicago.edu/"
 TEXT = (
     "<p>A paragraph with <a href='https://www.lib.uchicago.edu/'>a link</a>, "
@@ -69,7 +69,7 @@ def image_blocks(image):
         "caption": "<p>Caption for a solo image.</p>",
         "alt_text": "Solo image",
     }
-    blocks = [{"type": "h2", "value": "Images"}]
+    blocks = [{"type": "heading", "value": {"text": "Images", "level": "h2"}}]
     for alignment in ["fullwidth", "pull-left", "pull-right"]:
         blocks += [
             {
@@ -92,15 +92,22 @@ def image_blocks(image):
         {"type": "solo_image", "value": solo},
         {"type": "duo_image", "value": {"image_one": solo, "image_two": solo}},
         {
-            "type": "image_link",
+            "type": "link_cards",
             "value": {
-                "image": image.id,
-                "alt_text": "Image link",
-                "icon": "",
-                "link_text": "Image link with an image",
-                "link_external": LIBRARY,
-                "link_page": None,
-                "link_document": None,
+                "cards": [
+                    {
+                        "title": "Card with an image",
+                        "description": "A sentence about what's there.",
+                        "image": image.id,
+                        "link_external": LIBRARY,
+                    },
+                    {
+                        "title": "Card with an icon",
+                        "icon": "book-open",
+                        "link_external": LIBRARY,
+                    },
+                    {"title": "Card with neither", "link_external": LIBRARY},
+                ]
             },
         },
     ]
@@ -110,48 +117,60 @@ def image_blocks(image):
 def body(image, staff, snippet):
     blocks = [
         {"type": "paragraph", "value": {"paragraph": TEXT}},
-        {"type": "h2", "value": "Heading 2"},
-        {"type": "h3", "value": "Heading 3"},
-        {"type": "h4", "value": "Heading 4"},
-        {"type": "h5", "value": "Heading 5"},
+        {"type": "heading", "value": {"text": "Heading 2", "level": "h2"}},
+        {"type": "heading", "value": {"text": "Heading 3", "level": "h3"}},
+        {"type": "heading", "value": {"text": "Heading 4", "level": "h4"}},
+        {"type": "heading", "value": {"text": "Heading 5", "level": "h5"}},
         {
             "type": "columns_block",
             "value": [
-                {"type": "new_column", "value": f"<p>Column {n}.</p>{TEXT}"}
-                for n in (1, 2, 3)
+                {
+                    "type": "new_column",
+                    "value": [
+                        {"type": "text", "value": f"<p>Column {n}.</p>{TEXT}"},
+                        {
+                            "type": "buttons",
+                            "value": {
+                                "buttons": [
+                                    {"text": f"Column {n}", "link_external": LIBRARY}
+                                ],
+                            },
+                        },
+                    ],
+                }
+                for n in range(1, 4)
             ],
         },
         {
             "type": "blockquote",
-            "value": {"quote": "A block quote.", "attribution": "Its author"},
+            "value": {"quote": "<p>A quote.</p>", "attribution": "Its author"},
         },
-        {"type": "pullquote", "value": {"quote": "<p>A pull quote.</p>"}},
-        {"type": "h2", "value": "Links"},
+        {"type": "heading", "value": {"text": "Links", "level": "h2"}},
     ]
-    for button_type in ["btn-primary", "btn-default", "btn-reserve"]:
+    for highlight, count in [(True, 3), (False, 1)]:
         blocks.append(
             {
-                "type": "button",
+                "type": "button_group",
                 "value": {
-                    "button_type": button_type,
-                    "button_text": f"Button ({button_type})",
-                    "link_external": LIBRARY,
-                    "link_page": None,
-                    "link_document": None,
+                    "main_action": "last" if highlight else "",
+                    "buttons": [
+                        {"text": f"Button {n + 1}", "link_external": LIBRARY}
+                        for n in range(count)
+                    ],
                 },
             }
         )
     blocks += [
         {
-            "type": "image_link",
+            "type": "link_cards",
             "value": {
-                "image": None,
-                "alt_text": "",
-                "icon": "fa-book",
-                "link_text": "Image link with an icon",
-                "link_external": LIBRARY,
-                "link_page": None,
-                "link_document": None,
+                "cards": [
+                    {
+                        "title": "Card with a stored fa- icon name",
+                        "icon": "fa-book",
+                        "link_external": LIBRARY,
+                    }
+                ]
             },
         },
         {
@@ -164,7 +183,7 @@ def body(image, staff, snippet):
     ]
     blocks += image_blocks(image)
     blocks += [
-        {"type": "h2", "value": "Layout and data"},
+        {"type": "heading", "value": {"text": "Layout and data", "level": "h2"}},
         {
             "type": "table",
             "value": {
@@ -221,6 +240,76 @@ def body(image, staff, snippet):
     return blocks
 
 
+def landing_blocks(image):
+    """
+    One section block in each layout and theme (#1123). Without an image,
+    only the plain layouts, which need none.
+    """
+    buttons = {
+        "main_action": "first",
+        "buttons": [
+            {"text": "Main action", "link_external": LIBRARY},
+            {"text": "Second action", "link_external": LIBRARY},
+        ],
+    }
+    variants = [("plain", "light"), ("plain", "dark")]
+    if image:
+        variants += [
+            ("image", "light"),
+            ("split-start", "light"),
+            ("split-end", "dark"),
+        ]
+    blocks = [{"type": "heading", "value": {"text": "Sections", "level": "h2"}}]
+    for layout, theme in variants:
+        blocks.append(
+            {
+                "type": "section",
+                "value": {
+                    "layout": layout,
+                    "theme": theme,
+                    "image": image.id if image and layout != "plain" else None,
+                    "image_alt": "",
+                    "heading": f"Section: {layout}, {theme}",
+                    "text": "<p>A sentence or two that says why to act, with "
+                    "<a href='https://www.lib.uchicago.edu/'>a link</a>.</p>",
+                    "buttons": buttons,
+                },
+            }
+        )
+    cards = [
+        {
+            "title": f"Card {n}",
+            "description": "A sentence about what's there.",
+            "image": image.id if image and n == 1 else None,
+            "icon": "" if image and n == 1 else "book-open",
+            "link_external": LIBRARY,
+        }
+        for n in range(1, 4)
+    ]
+    blocks.append({"type": "link_cards", "value": {"cards": cards}})
+    blocks.append(
+        {
+            "type": "columns_block",
+            "value": [
+                {
+                    "type": "new_column",
+                    "value": [
+                        {"type": "text", "value": f"<h3>Column {n}</h3>{TEXT}"},
+                        {
+                            "type": "buttons",
+                            "value": {
+                                "buttons": [{"text": "Act", "link_external": LIBRARY}]
+                            },
+                        },
+                    ],
+                }
+                for n in range(1, 4)
+            ],
+        }
+    )
+    return blocks
+
+
 class Command(BaseCommand):
     help = (
         "Create or update a draft standard page with every widget and block, "
@@ -258,14 +347,25 @@ class Command(BaseCommand):
             )
 
         self.fill(page, image, staff, snippet)
-        if created:
-            parent.add_child(instance=page)
-        page.save_revision(log_action=True)
+        self.save_draft(parent, page, created)
 
-        self.stdout.write(
-            f"{'Created' if created else 'Updated'} draft page {page.id}: "
-            f"preview it at /admin/pages/{page.id}/view_draft/"
+        # A second page with no sidebar, where sections span the viewport.
+        wide = StandardPage.objects.child_of(parent).filter(
+            slug=FULL_WIDTH_SLUG
+        ).first() or StandardPage(slug=FULL_WIDTH_SLUG, live=False)
+        if wide.live:
+            raise CommandError(f"{wide.url_path} is published. Unpublish it first.")
+        wide_created = wide.pk is None
+        wide.title = "Template test page (full width)"
+        wide.show_in_menus = False
+        wide.exclude_from_search_engines = True
+        wide.search_description = "The landing page blocks on a page with no sidebar."
+        wide.unit = default_unit()
+        wide.page_maintainer = wide.editor = wide.content_specialist = staff
+        wide.body = [{"type": "paragraph", "value": {"paragraph": TEXT}}] + (
+            landing_blocks(image)
         )
+        self.save_draft(parent, wide, wide_created)
         self.stdout.write(f"Owner: {staff.title} ({staff.cnetid}).")
         for name, found in [
             ("image", image),
@@ -275,6 +375,15 @@ class Command(BaseCommand):
                 self.stdout.write(
                     f"No {name} in the database: its blocks are left out."
                 )
+
+    def save_draft(self, parent, page, created):
+        if created:
+            parent.add_child(instance=page)
+        page.save_revision(log_action=True)
+        self.stdout.write(
+            f"{'Created' if created else 'Updated'} draft page {page.id}: "
+            f"preview it at /admin/pages/{page.id}/view_draft/"
+        )
 
     def get_owner(self, cnetid):
         if cnetid:
@@ -311,22 +420,13 @@ class Command(BaseCommand):
         page.unit = default_unit()
         page.page_maintainer = page.editor = page.content_specialist = staff
 
-        page.body = body(image, staff, snippet)
+        page.body = body(image, staff, snippet) + landing_blocks(image)
 
-        # Banner and carousel
+        # Banner. The carousel is no longer shown (#1114): clear old items.
         if image:
-            page.banner_image = page.banner_feature = image
+            page.banner_image = image
             page.banner_title = "Banner title"
-            page.banner_subtitle = "Banner subtitle"
-            page.carousel_items = [
-                StandardPageCarouselItem(
-                    image=image,
-                    image_title=f"Carousel item {n}",
-                    image_subtitle="Its subtitle",
-                    link_external=LIBRARY,
-                )
-                for n in (1, 2)
-            ]
+        page.carousel_items = []
 
         # Left section navigation
         page.show_sidebar = True

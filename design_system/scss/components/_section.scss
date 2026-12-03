@@ -1,0 +1,236 @@
+// Section — a band that sets a call to action or a landing page's part apart
+// from the text around it: a heading, a few sentences and a button group, on
+// a plain surface, over a photograph, or beside one. Documented under
+// Components › Sections.
+
+/// A section of a page set apart as a band: a heading, a few sentences and up
+/// to three buttons. Takes a theme (`.section--light` or `.section--dark`) or
+/// the image layout (`.section--image`), and optionally `.section--split`.
+/// Inside a column it is a rounded panel; with `.section--bleed` it spans the
+/// viewport.
+.section {
+  position: relative;
+  margin-bottom: $spacer * 1.5;
+  overflow: hidden;
+  border-radius: var(--bs-border-radius-lg);
+}
+
+/// The section's padded content area. Inside `.section--bleed`, wrap the
+/// content in the page's single column (`.container-md > .row >
+/// .col-lg-10.mx-auto`) so it lines up with the text around it.
+.section__inner {
+  position: relative;
+  z-index: 2;
+  padding: ($spacer * 2) ($spacer * 1.5);
+
+  @include media-breakpoint-up(lg) {
+    padding: ($spacer * 3);
+  }
+}
+
+/// The heading, text and buttons, kept to a readable measure.
+.section__content {
+  max-width: 40rem;
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
+/// Light theme: the subtlest grey surface, with body text.
+.section--light {
+  background-color: var(--bs-tertiary-bg);
+}
+
+/// Dark theme: Greystone Black with white text and links, as `.text-bg-dark`.
+/// Buttons on it are `.btn-light` and `.btn-outline-white`.
+.section--dark,
+.section--image {
+  --bs-heading-color: #fff;
+  --bs-body-color: #fff;
+  --bs-link-color-rgb: 255, 255, 255;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+
+  color: #fff;
+  background-color: var(--bs-dark);
+}
+
+/// Text over a photograph. The image (`.section__image`) fills the section,
+/// cropped round its focal point (`--section-focus`, an `object-position`),
+/// under `$ucl-scrim`, so white text keeps AA contrast whatever the image.
+/// The photograph is decorative (`alt=""`): the text carries the message.
+.section--image {
+  display: flex;
+  align-items: center;
+  min-height: 20rem;
+
+  // White focus outline: the light lake outline falls to 2:1 on the scrim
+  // over a bright photograph; white stays at least 5.18:1.
+  --bs-focus-ring-color: #fff;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    content: '';
+    background-color: $ucl-scrim;
+  }
+
+  > .section__inner {
+    flex-grow: 1;
+  }
+}
+
+/// The section's photograph, filling its area and cropped round the focal
+/// point the template sets as `--section-focus` (for example `30% 40%`).
+.section__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: var(--section-focus, 50% 50%);
+}
+
+/// Image beside the text, half and half from `md` when the section spans the
+/// page (`.section--bleed`). Below `md`, and in a column beside a sidebar
+/// where halves would be too narrow, the image sits above the text. Combine
+/// with a theme for the text's half. The image may carry meaning, so it takes
+/// alt text unless it is decorative.
+.section--split {
+  display: grid;
+}
+
+.section--split.section--bleed {
+  @include media-breakpoint-up(md) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/// The half of `.section--split` that holds the image.
+.section__media {
+  position: relative;
+  min-height: 14rem;
+
+  .section--bleed & {
+    @include media-breakpoint-up(md) {
+      min-height: 20rem;
+    }
+  }
+}
+
+/// Modifier for `.section--split` that puts the image after the text where
+/// the halves sit side by side. Stacked, the image stays above it.
+.section--split-end.section--bleed > .section__media {
+  @include media-breakpoint-up(md) {
+    order: 2;
+  }
+}
+
+/// Spans the viewport's width, out of the column it sits in, for pages with
+/// no sidebar. On a page with a sidebar use `.section--bleed-below-lg`
+/// instead.
+.section--bleed {
+  // A section break on the spacing scale (level 5, Grouping Content), so
+  // two bands in a row read as two parts rather than a gap between them.
+  margin-block: $spacer * 3;
+  margin-inline: calc(50% - 50vw);
+  border-radius: 0;
+
+  > .section__inner {
+    padding-inline: 0;
+  }
+
+  &.section--split > .section__inner {
+    // The outer edge of the text's half: where the page's widest container
+    // (`.container-lg`, the site header's) puts its content, so the text
+    // never runs further out than the header's logo and links.
+    --section-edge: #{$spacer * 1.5};
+
+    padding-inline: $spacer * 1.5 var(--section-edge);
+
+    @include media-breakpoint-up(lg) {
+      --section-edge: #{$spacer * 3};
+
+      padding-inline: $spacer * 3 var(--section-edge);
+    }
+
+    @each $breakpoint in (lg, xl, xxl) {
+      @include media-breakpoint-up($breakpoint) {
+        $container: map-get($container-max-widths, $breakpoint);
+        $edge: calc((100vw - #{$container}) / 2 + #{$grid-gutter-width * 0.5});
+
+        --section-edge: max(#{$spacer * 3}, #{$edge});
+      }
+    }
+  }
+
+  // Text first: its outer edge is the start.
+  &.section--split-end > .section__inner {
+    @include media-breakpoint-up(md) {
+      padding-inline: var(--section-edge) $spacer * 1.5;
+    }
+
+    @include media-breakpoint-up(lg) {
+      padding-inline: var(--section-edge) $spacer * 3;
+    }
+  }
+}
+
+/// On a page with a sidebar, spans the viewport below `lg`, where the
+/// sidebars stack under the content or collapse into a menu, and stays a
+/// rounded panel at the column's width from `lg`. Its text keeps the
+/// section's own padding, which lines up with the body text at those widths.
+/// A split section's halves sit side by side from `md`.
+.section--bleed-below-lg {
+  @include media-breakpoint-down(lg) {
+    margin-block: $spacer * 3;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+
+    &.section--split {
+      @include media-breakpoint-up(md) {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    > .section__media {
+      @include media-breakpoint-up(md) {
+        min-height: 20rem;
+      }
+    }
+
+    &.section--split-end > .section__media {
+      @include media-breakpoint-up(md) {
+        order: 2;
+      }
+    }
+  }
+}
+
+// 100vw includes a vertical scrollbar, which would let a bleeding section
+// scroll the page sideways by its width.
+body:has(.section--bleed, .section--bleed-below-lg) {
+  overflow-x: clip;
+}
+
+/// The page header variant: an image section flush under the site header,
+/// for a page's banner (often its section's, inherited). Shorter than a
+/// section in the body, with no margin. It holds the page's `<h1>`.
+.section--header {
+  min-height: 12rem;
+
+  &.section--bleed {
+    margin-block: 0;
+  }
+}
+
+/// A square image beside a page header's title, such as an exhibition's
+/// emblem, from `md`. Decorative, as the title names the section.
+.section__feature {
+  flex-shrink: 0;
+  width: 8rem;
+  height: 8rem;
+  object-fit: cover;
+  border-radius: var(--bs-border-radius);
+}

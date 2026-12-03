@@ -1,8 +1,10 @@
 {% extends "lib_collections/exhibit_page.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A page of a web exhibit: its body, in the exhibit's theme and with its
+  footer band (from exhibit_page.html).
+{% endcomment %}
 
 {% block content %}
-    {% include_block self.body %}
+  {% include_block self.body %}
 {% endblock %}
-
-

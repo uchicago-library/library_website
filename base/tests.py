@@ -2,12 +2,14 @@ import json
 import sys
 from datetime import datetime, timedelta
 from io import StringIO
+from unittest.mock import patch
 
 import pandas as pd
 from django.contrib.auth.models import AnonymousUser, Group, User
 from django.core import management
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
 from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.test import Client, TestCase
@@ -30,8 +32,9 @@ from base.models import (
     get_available_path_under,
 )
 from base.utils import get_hours_by_id, get_json_for_library
+from lib_news.templatetags.lib_news_tags import badge_color
 from news.models import NewsPage
-from public.models import LocationPage, StandardPage
+from public.models import LocationPage, StandardPage, StandardPageCarouselItem
 from site_settings.models import EmergencyHours
 from staff.models import StaffIndexPage, StaffPage
 from units.models import UnitPage
@@ -1102,7 +1105,6 @@ class PageListingBlockTestCase(TestCase):
         response = self.render_block(self.section, depth="2")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'class="index-list"')
         self.assertContains(response, self.child.title)
         self.assertContains(response, self.grandchild.title)
         self.assertNotContains(response, self.hidden_child.title)
@@ -1128,7 +1130,6 @@ class PageListingBlockTestCase(TestCase):
         response = self.render_block(self.great_grandchild, heading="Further Reading")
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'class="index-list"')
         self.assertNotContains(response, "Further Reading")
 
     def test_a_loop_section_cannot_be_saved_on_a_public_page(self):
@@ -1156,7 +1157,6 @@ class PageListingBlockTestCase(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertNotContains(response, 'class="index-list"')
         self.assertNotContains(response, self.loop_child.title)
         self.assertNotContains(response, "Further Reading")
 
@@ -1274,6 +1274,97 @@ class TestDesignSystemBase(TestCase):
         self.assertIn("<aside", html)
         aside = html[html.index("<aside") : html.index("</aside>")]
         self.assertIn("Hailing frequencies", aside)
+
+    def test_search_widget_and_its_script_only_where_enabled(self):
+        for enabled in [True, False]:
+            self.child.enable_search_widget = enabled
+            response = self.child.serve(self.request("/ten-forward/"))
+            with self.subTest(enabled=enabled):
+                html = response.rendered_content
+                self.assertEqual('id="search-widget"' in html, enabled)
+                self.assertEqual("base/js/search-widget.js" in html, enabled)
+                if enabled:
+                    self.assertIn('name="csrfmiddlewaretoken"', html)
+
+    def test_events_widget_and_its_scripts_only_with_a_feed(self):
+        feed = "https://events.uchicago.edu/live/json/events/group/Library/"
+        for url in [feed, ""]:
+            self.child.events_feed_url = url
+            response = self.child.serve(self.request("/ten-forward/"))
+            with self.subTest(feed=bool(url)):
+                html = response.rendered_content
+                # library_website.js fills #events-target from this attribute
+                self.assertEqual(f'data-events-feed="{feed}"' in html, bool(url))
+                self.assertEqual('id="events-target"' in html, bool(url))
+                self.assertEqual("base/js/events_feed.js" in html, bool(url))
+
+    def test_document_pages_get_the_larger_heading_scale(self):
+        for enabled in [True, False]:
+            self.child.enable_search_widget = enabled
+            html = self.child.serve(self.request("/ten-forward/")).rendered_content
+            with self.subTest(search_widget=enabled):
+                self.assertEqual('class="content-document"' in html, not enabled)
+
+    def test_a_page_under_a_banner_shows_its_own_title_in_it(self):
+        from base.test_blocks import make_image
+
+        self.page.banner_image = make_image("Reading room")
+        self.page.banner_title = "Research Help"
+        self.page.save()
+        html = self.child.serve(self.request("/ten-forward/")).rendered_content
+        header = html[html.index("section--header") : html.index("</main>")]
+        self.assertIn('<h1 class="mb-0">Ten Forward</h1>', header)
+        self.assertNotIn("Research Help", header)
+        self.assertEqual(html.count("<h1"), 1)
+
+    def test_on_its_own_page_the_banner_title_replaces_the_heading(self):
+        from base.test_blocks import make_image
+
+        self.child.banner_image = make_image("Reading room")
+        self.child.banner_title = "Engineering"
+        html = self.child.serve(self.request(self.child.url)).rendered_content
+        header = html[html.index("section--header") : html.index("</main>")]
+        self.assertIn('<h1 class="mb-0">Engineering</h1>', header)
+        self.assertEqual(html.count("<h1"), 1)
+        # Only on the banner: the page's own title stays in its <title>.
+        self.assertIn("Ten Forward", html[: html.index("</title>")])
+
+    def test_carousel_items_are_no_longer_shown(self):
+        StandardPageCarouselItem.objects.create(
+            page=self.child, image_title="Red Press", link_external="https://a.example/"
+        )
+        html = self.child.serve(self.request("/ten-forward/")).rendered_content
+        self.assertNotIn("Red Press", html)
+        self.assertNotIn("carousel", html)
+
+    def test_pages_with_sections_keep_the_landing_heading_scale(self):
+        self.child.body = [
+            {"type": "section", "value": {"layout": "plain", "heading": "Visit"}}
+        ]
+        html = self.child.serve(self.request("/ten-forward/")).rendered_content
+        self.assertIn("Visit", html)
+        self.assertNotIn('class="content-document"', html)
+
+    def test_child_page_index_escapes_titles(self):
+        # The old base built this list in Python, unescaped (get_index_html).
+        self.child.title = "Q&A <Archive>"
+        self.child.save()
+        self.page.enable_index = True
+        html = self.render_base(self.page)
+        self.assertIn("Q&amp;A &lt;Archive&gt;</a>", html)
+        self.assertNotIn("<Archive>", html)
+
+    def test_title_shows_unless_the_page_is_the_homepage(self):
+        html = self.render_base(self.child)
+        self.assertInHTML("<h1>Ten Forward</h1>", html)
+        with patch.object(StandardPage, "is_site_root", return_value=True):
+            html = self.render_base(self.child)
+        self.assertInHTML('<h1 class="visually-hidden">Ten Forward</h1>', html)
+
+    def test_news_category_colours_are_stable_and_never_maroon_or_red(self):
+        colours = {badge_color(name) for name in ["Exhibits", "Research", "Events"]}
+        self.assertTrue(colours <= {"info", "success", "warning", "secondary"})
+        self.assertEqual(badge_color("Exhibits"), badge_color("Exhibits"))
 
     # Partials
 
@@ -1393,3 +1484,155 @@ class TestMakeTemplateTestPage(TestCase):
         self.run_command().save_revision().publish()
         with self.assertRaises(management.CommandError):
             self.run_command()
+
+
+class TestPaginationPartial(TestCase):
+    """base/includes/bs5/pagination.html"""
+
+    def render(self, number, count=1000, per_page=10):
+        page_obj = Paginator(range(count), per_page).get_page(number)
+        return render_to_string(
+            "base/includes/bs5/pagination.html",
+            {"page_obj": page_obj, "url_prefix": "?page=", "label": "Results pages"},
+        )
+
+    def test_nothing_renders_for_a_single_page(self):
+        self.assertEqual(self.render(1, count=5).strip(), "")
+
+    def test_marks_the_current_page_and_elides_the_rest(self):
+        html = self.render(50)
+        self.assertIn('aria-label="Results pages"', html)
+        self.assertInHTML('<span class="page-link" aria-current="page">50</span>', html)
+        self.assertIn('href="?page=49" data-ga-label="Previous"', html)
+        self.assertIn('href="?page=100" data-ga-position="100"', html)
+        self.assertEqual(html.count("…"), 2)
+        self.assertNotIn('href="?page=10"', html)
+
+    def test_previous_is_disabled_on_the_first_page(self):
+        html = self.render(1)
+        self.assertInHTML(
+            '<li class="page-item disabled"><span class="page-link">Previous</span></li>',
+            html,
+        )
+        self.assertIn('href="?page=2" data-ga-label="Next"', html)
+
+
+class TestNotFoundPage(TestCase):
+    """library_website/templates/404.html on the public site."""
+
+    def test_the_public_404_is_on_the_new_base(self):
+        response = self.client.get("/no-such-page-anywhere/")
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(response, "design_system/css/main.css", status_code=404)
+        self.assertContains(
+            response, "<h1>Page not found</h1>", count=1, status_code=404
+        )
+        self.assertContains(response, 'action="/switchboard/"', status_code=404)
+
+    def test_the_loop_404_is_on_the_loop_base_with_search_tabs(self):
+        request = HttpRequest()
+        request.META["HTTP_HOST"] = "loopdev"
+        request.user = AnonymousUser()
+        html = render_to_string(
+            "404.html",
+            {
+                "404_page_template_switcher": "base/intranet_base_bs5.html",
+                "links": [{"text": "Return to Loop Homepage", "url": "/"}],
+                "helptext1": "Contact ",
+                "helptext_email": "intranet@lib.uchicago.edu",
+                "helptext2": ".",
+                "tabs": True,
+            },
+            request=request,
+        )
+        self.assertNotIn("base/css/bootstrap.min.css", html)
+        self.assertEqual(html.count("<h1>Page not found</h1>"), 1)
+        self.assertIn('data-bs-toggle="tab"', html)
+        # The sections come from the Main navigation setting (site_settings tests).
+        self.assertIn('aria-label="Main navigation"', html)
+        self.assertIn('action="/switchboard/"', html)
+
+    def test_the_loop_404_view_survives_a_missing_koala(self):
+        from django.test import RequestFactory
+
+        from library_website.views import library_404_view
+
+        request = RequestFactory().get("/nope/", HTTP_HOST="loopdev")
+        request.user = AnonymousUser()
+        with patch("library_website.views.Site.find_for_request") as find_site:
+            find_site.return_value.is_default_site = False
+            response = library_404_view(request)
+        self.assertEqual(response.status_code, 404)
+
+
+class TestLoopBase(TestCase):
+    """base/intranet_base_bs5.html, Loop's design system base."""
+
+    def test_a_plain_loop_page_renders_on_the_new_base(self):
+        from base.models import IntranetPlainPage
+
+        page = IntranetPlainPage(title="Poker night", show_sidebar=True)
+        request = HttpRequest()
+        request.META["HTTP_HOST"] = "loopdev"
+        request.user = AnonymousUser()
+        html = render_to_string(
+            "base/intranet_plain_page.html",
+            {
+                "self": page,
+                "page": page,
+                "sidebartitle": "Browse this Section",
+                "sidebar": [{"title": "Poker night", "url": "/p/", "children": []}],
+            },
+            request=request,
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertNotIn("base/css/bootstrap.min.css", html)
+        self.assertIn("<h1>Poker night</h1>", html)
+        self.assertEqual(html.count("<main"), 1)
+        # The sections come from the Main navigation setting (site_settings tests).
+        self.assertIn('aria-label="Main navigation"', html)
+        self.assertIn('id="section-nav"', html)
+        # Loop's section title has no URL, so it isn't a link.
+        self.assertIn('<h2 class="h5">Browse this Section</h2>', html)
+        self.assertIn("Library Email Aliases", html)
+
+
+class TestSiteChromeEndpoints(TestCase):
+    """/external-include/ and /navigation-elements/ (#1130)."""
+
+    def test_only_plain_function_names_are_accepted_as_callbacks(self):
+        from base.views import valid_callback
+
+        for name in ("cb", "jQuery123_456", "$.ucl.render", "_x"):
+            self.assertTrue(valid_callback(name), name)
+        for name in ("", "alert(1)//", "a;b", "1abc", "x</script>", "a b"):
+            self.assertFalse(valid_callback(name), name)
+
+    def test_bad_requests_are_400s_not_server_errors(self):
+        client = Client()
+        for url in (
+            "/external-include/",
+            "/external-include/?include=nope",
+            "/external-include/?include=css&v=9",
+            "/external-include/?include=css&callback=alert(1)//",
+            "/navigation-elements/?v=9",
+            "/navigation-elements/?callback=alert(1)//",
+        ):
+            self.assertEqual(client.get(url).status_code, 400, url)
+
+    def test_an_empty_callback_means_html_and_a_newline_is_rejected(self):
+        from base.views import valid_callback
+
+        self.assertFalse(valid_callback("cb" + chr(10)))
+        self.assertFalse(valid_callback("x" * 101))
+        response = Client().get("/navigation-elements/?callback=&v=9")
+        self.assertEqual(response.status_code, 400)  # the version, not the callback
+
+    def test_jsonp_wraps_the_markup(self):
+        from django.test import RequestFactory
+
+        from base.views import chrome_response
+
+        jsonp = chrome_response(RequestFactory().get("/"), "<p>", "cb")
+        self.assertEqual(jsonp.content, b'cb("<p>");')
+        self.assertEqual(jsonp["Content-Type"], "application/javascript")
