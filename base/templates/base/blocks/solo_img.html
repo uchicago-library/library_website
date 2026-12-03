@@ -5,14 +5,14 @@
   opens larger in the lightbox, with the caption. Alt text falls back to the
   image's title, as before.
 
-  Context: value (image, title, caption, citation, alt_text).
+  Context: value (image, title, caption, citation, alt_text, decorative).
 {% endcomment %}
 {% image value.image max-2000x2000 as large %}
 <figure class="figure d-block clear-both">
   <div class="row g-4">
     <div class="col-md-6">
       <a href="{{ large.url }}" data-ucl-lightbox="{% firstof value.title value.image.title %}">
-        {% firstof value.alt_text value.image.title as alt %}
+        {% if value.decorative %}{% firstof "" as alt %}{% else %}{% firstof value.alt_text value.image.description value.image.title as alt %}{% endif %}
         {% srcset_image value.image width-{400,800,1200} sizes="(min-width: 1200px) 380px, (min-width: 768px) 45vw, 100vw" class="figure-img img-fluid mb-0" alt=alt %}
         <span class="visually-hidden">View larger</span>
       </a>

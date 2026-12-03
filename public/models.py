@@ -23,6 +23,7 @@ from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     Address,
     CarouselItem,
     Email,
@@ -217,15 +218,13 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         Page.content_panels
         + [
             FieldPanel("body"),
-            # Review round 2: the banner moved here from the Widgets tab,
-            # since it's the page's content. Collapsed, as most pages
-            # inherit their section's banner.
+            # The banner, on the Content tab since review round 2. Only its
+            # image since round 3: the banner shows the page's title. Stored
+            # banner titles still show on their own page, but can't be
+            # edited (report_banner_titles lists them).
             MultiFieldPanel(
-                [
-                    FieldPanel("banner_image"),
-                    FieldPanel("banner_title"),
-                ],
-                heading="Styling",
+                [FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP)],
+                heading="Banner image",
                 classname="collapsed",
             ),
         ]

@@ -128,8 +128,8 @@
 }
 
 /// Spans the viewport's width, out of the column it sits in, for pages with
-/// no sidebar. On a page with a sidebar leave it off: the section stays a
-/// rounded panel at the column's width.
+/// no sidebar. On a page with a sidebar use `.section--bleed-below-lg`
+/// instead.
 .section--bleed {
   // A section break on the spacing scale (level 5, Grouping Content), so
   // two bands in a row read as two parts rather than a gap between them.
@@ -177,16 +177,46 @@
   }
 }
 
+/// On a page with a sidebar, spans the viewport below `lg`, where the
+/// sidebars stack under the content or collapse into a menu, and stays a
+/// rounded panel at the column's width from `lg`. Its text keeps the
+/// section's own padding, which lines up with the body text at those widths.
+/// A split section's halves sit side by side from `md`.
+.section--bleed-below-lg {
+  @include media-breakpoint-down(lg) {
+    margin-block: $spacer * 3;
+    margin-inline: calc(50% - 50vw);
+    border-radius: 0;
+
+    &.section--split {
+      @include media-breakpoint-up(md) {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    > .section__media {
+      @include media-breakpoint-up(md) {
+        min-height: 20rem;
+      }
+    }
+
+    &.section--split-end > .section__media {
+      @include media-breakpoint-up(md) {
+        order: 2;
+      }
+    }
+  }
+}
+
 // 100vw includes a vertical scrollbar, which would let a bleeding section
 // scroll the page sideways by its width.
-body:has(.section--bleed) {
+body:has(.section--bleed, .section--bleed-below-lg) {
   overflow-x: clip;
 }
 
 /// The page header variant: an image section flush under the site header,
 /// for a page's banner (often its section's, inherited). Shorter than a
-/// section in the body, with no margin. Its title names and links to the
-/// section the banner belongs to; the page's own `<h1>` stays below it.
+/// section in the body, with no margin. It holds the page's `<h1>`.
 .section--header {
   min-height: 12rem;
 

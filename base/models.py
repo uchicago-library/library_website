@@ -67,6 +67,7 @@ from wagtailmedia.settings import wagtailmedia_settings
 
 from alerts.utils import get_alert
 from ask_a_librarian.utils import get_unit_chat_link
+from base.alt_text import image_block_alt_error, validate_richtext_images_alt_text
 from base.utils import get_hours_and_location
 from library_website.settings import (
     BASE_DIR,
@@ -859,16 +860,58 @@ class ReusableContentBlock(StructBlock):
         )
 
 
+class CheckedRichTextBlock(RichTextBlock):
+    """
+    Rich text whose images need alt text that describes them, when they have
+    any (base/alt_text.py). Blank alt text marks an image decorative.
+    """
+
+    def clean(self, value):
+        value = super().clean(value)
+        validate_richtext_images_alt_text(value)
+        return value
+
+
+class AltTextMixin:
+    """
+    Alt text for an image block, as on the BMRC site: the block needs alt
+    text that describes the image, or to be marked decorative, or the image
+    needs a description in the image library to fall back to.
+    """
+
+    def clean(self, value):
+        value = super().clean(value)
+        error = image_block_alt_error(value)
+        if error:
+            raise StructBlockValidationError(block_errors={"alt_text": error})
+        return value
+
+
+# The banner's image: wide enough for a full-width banner on a large screen
+# (renditions go to 1920 pixels). Narrower images get a warning on save
+# (base/wagtail_hooks.py), not an error.
+BANNER_MIN_WIDTH = 1600
+BANNER_IMAGE_HELP = (
+    f"At least {BANNER_MIN_WIDTH} pixels wide. Shown under the page's title, "
+    "cropped round its focal point. Pages below this one show it too."
+)
+
+
 class ShortLabelStructBlock(StructBlock):
     """
     A struct block whose label, when collapsed in the editor, is short: the
     first of label_fields that has a value, cut to 40 characters, after
-    label_prefix. Long labels pushed the block's icon aside. The editor side
-    is base/static/base/js/admin/short_block_labels.js.
+    label_prefix. Long labels pushed the block's icon aside. It can also fold
+    rarely used fields (collapsed_fields) into a closed group. The editor
+    side is base/static/base/js/admin/short_block_labels.js.
     """
 
     label_fields = ()
     label_prefix = ""
+    # Fields the editor folds into a closed group under collapsed_label,
+    # open when one of them has a value.
+    collapsed_fields = ()
+    collapsed_label = ""
 
 
 class ShortLabelStructBlockAdapter(StructBlockAdapter):
@@ -879,6 +922,8 @@ class ShortLabelStructBlockAdapter(StructBlockAdapter):
         meta.pop("labelFormat", None)
         meta["labelFields"] = list(block.label_fields)
         meta["labelPrefix"] = block.label_prefix
+        meta["collapsedFields"] = list(block.collapsed_fields)
+        meta["collapsedLabel"] = block.collapsed_label
         return [name, children, meta]
 
     @cached_property
@@ -934,22 +979,6 @@ class PickerStreamBlockAdapter(StreamBlockAdapter):
 register_telepath(PickerStreamBlockAdapter(), PickerStreamBlock)
 
 
-def preview_image():
-    """
-    An image for block previews in the editor's block picker: the newest of
-    the last few whose file exists, if any.
-    """
-    from wagtail.images import get_image_model
-
-    for image in get_image_model().objects.order_by("-created_at")[:25]:
-        try:
-            if image.file.storage.exists(image.file.name):
-                return image
-        except Exception:  # noqa: BLE001 - a broken storage shouldn't break the picker
-            continue
-    return None
-
-
 class ImageFormatChoiceBlock(FieldBlock):
     """
     Alignment options to use with the ImageBlock.
@@ -964,7 +993,7 @@ class ImageFormatChoiceBlock(FieldBlock):
     )
 
 
-class ImageBlock(ShortLabelStructBlock):
+class ImageBlock(AltTextMixin, ShortLabelStructBlock):
     """
     An image with an optional title, caption, citation and source, full
     width or beside the text.
@@ -975,8 +1004,15 @@ class ImageBlock(ShortLabelStructBlock):
     caption = TextBlock(required=False)
     citation = CharBlock(required=False, help_text="Who made the image.")
     alt_text = CharBlock(
-        required=True,
-        help_text="What the image shows, for people who can't see it.",
+        required=False,
+        help_text="What the image shows, for people who can't see it. Leave "
+        "blank to use the image's description from the image library.",
+    )
+    decorative = BooleanBlock(
+        required=False,
+        default=False,
+        label="Decorative",
+        help_text="Adds nothing the text doesn't say: screen readers skip it.",
     )
     alignment = ImageFormatChoiceBlock()
     source = URLBlock(
@@ -989,28 +1025,15 @@ class ImageBlock(ShortLabelStructBlock):
     label_fields = ("title", "caption", "alt_text", "citation", "image")
     label_prefix = "Img: "
 
-    def get_preview_value(self):
-        image = preview_image()
-        if not image:
-            return super().get_preview_value()
-        return self.to_python(
-            {
-                "image": image.pk,
-                "title": image.title,
-                "caption": "A caption says what the image shows.",
-                "citation": "Photographer's name",
-                "alt_text": image.title,
-                "alignment": "fullwidth",
-            }
-        )
-
     class Meta:
+        preview_template = "base/blocks/previews/image.html"
+        preview_value = {}
         icon = "image"
         template = "base/blocks/img.html"
         description = "An image, full width or beside the text."
 
 
-class ColumnImageBlock(ShortLabelStructBlock):
+class ColumnImageBlock(AltTextMixin, ShortLabelStructBlock):
     """
     An image in a column of the columns block: the column's width, left
     aligned, so it has no alignment choice. Otherwise the image block.
@@ -1021,8 +1044,15 @@ class ColumnImageBlock(ShortLabelStructBlock):
     caption = TextBlock(required=False)
     citation = CharBlock(required=False, help_text="Who made the image.")
     alt_text = CharBlock(
-        required=True,
-        help_text="What the image shows, for people who can't see it.",
+        required=False,
+        help_text="What the image shows, for people who can't see it. Leave "
+        "blank to use the image's description from the image library.",
+    )
+    decorative = BooleanBlock(
+        required=False,
+        default=False,
+        label="Decorative",
+        help_text="Adds nothing the text doesn't say: screen readers skip it.",
     )
     source = URLBlock(
         required=False, help_text="Where the image comes from, if credited."
@@ -1040,7 +1070,7 @@ class ColumnImageBlock(ShortLabelStructBlock):
         template = "base/blocks/img.html"
 
 
-class SoloImage(ShortLabelStructBlock):
+class SoloImage(AltTextMixin, ShortLabelStructBlock):
     """
     Normal image for web exhibits.
     """
@@ -1055,27 +1085,22 @@ class SoloImage(ShortLabelStructBlock):
     )
     alt_text = CharBlock(
         required=False,
-        help_text="What the image shows, for people who can't see it.",
+        help_text="What the image shows, for people who can't see it. Leave "
+        "blank to use the image's description from the image library.",
+    )
+    decorative = BooleanBlock(
+        required=False,
+        default=False,
+        label="Decorative",
+        help_text="Adds nothing the text doesn't say: screen readers skip it.",
     )
 
     label_fields = ("title", "caption", "alt_text", "citation", "image")
     label_prefix = "Img: "
 
-    def get_preview_value(self):
-        image = preview_image()
-        if not image:
-            return super().get_preview_value()
-        return self.to_python(
-            {
-                "image": image.pk,
-                "title": image.title,
-                "caption": "<p>A caption says what the image shows.</p>",
-                "citation": "<p>Photographer's name</p>",
-                "alt_text": image.title,
-            }
-        )
-
     class Meta:
+        preview_template = "base/blocks/previews/solo_image.html"
+        preview_value = {}
         icon = "image"
         label = "Image with text beside"
         template = "base/blocks/solo_img.html"
@@ -1094,13 +1119,6 @@ class DuoImage(ShortLabelStructBlock):
     image_two = SoloImage(label="Right image")
 
     label_fields = ("image_one", "image_two")
-
-    def get_preview_value(self):
-        image = preview_image()
-        if not image:
-            return super().get_preview_value()
-        one = {"image": image.pk, "title": image.title, "alt_text": image.title}
-        return self.to_python({"image_one": one, "image_two": one})
 
     class Meta:
         icon = "image"
@@ -1160,25 +1178,26 @@ class PullQuoteBlock(StructBlock):
         template = "base/blocks/blockquote.html"
 
 
-class ButtonLinkBlock(StructBlock):
+class ButtonLinkBlock(ShortLabelStructBlock):
     """
     One button of a button group: its label and where it goes, which is a
-    page, an external URL or a document, exactly one of them.
+    page, an external URL or a document. The label can be left blank for a
+    page: the button then reads as the page's title (review round 3).
     """
 
     text = CharBlock(
+        required=False,
         max_length=40,
-        help_text='Where it goes or what it does: "Book a room", not "Click ' 'here".',
+        help_text='Where it goes or what it does: "Book a room", not "Click '
+        "here\". Leave blank to use the page's title.",
     )
     link_page = PageChooserBlock(required=False, label="Page")
-    link_external = URLBlock(required=False, label="Or an external link")
-    link_document = DocumentChooserBlock(required=False, label="Or a document")
-    primary = BooleanBlock(
-        required=False,
-        default=False,
-        label="Main action",
-        help_text="Highlights this button. One per group, and ideally one per " "page.",
-    )
+    link_external = URLBlock(required=False, label="External link")
+    link_document = DocumentChooserBlock(required=False, label="Document")
+
+    label_fields = ("text", "link_page", "link_external")
+    collapsed_fields = ("link_external", "link_document")
+    collapsed_label = "Or link to a URL or a document"
 
     def clean(self, value):
         value = super().clean(value)
@@ -1194,42 +1213,64 @@ class ButtonLinkBlock(StructBlock):
                     )
                 }
             )
+        if not value.get("text") and not value.get("link_page"):
+            raise StructBlockValidationError(
+                block_errors={
+                    "text": ValidationError(
+                        "Write the button's text: only a page link can use "
+                        "its title."
+                    )
+                }
+            )
         return value
 
     class Meta:
         icon = "link"
         label = "Button"
-        label_format = "{text}"
 
 
 class ButtonGroupBlock(StructBlock):
     """
     One to six buttons side by side, wrapping on a narrow screen
-    (Components › Buttons). Replaces the single button block (#1123). Any
-    one of them can be the main action (review round 2); before that only
-    the first could, through highlight_first, which upgrade() reads.
+    (Components › Buttons). Replaces the single button block (#1123). The
+    first or the last can be the main action (review round 3); before that
+    only the first could, through highlight_first, which upgrade() reads.
     """
 
+    main_action = ChoiceBlock(
+        choices=[("first", "The first button"), ("last", "The last button")],
+        required=False,
+        label="Main action",
+        help_text="Highlights one button as the page's main action. Ideally one "
+        "per page.",
+    )
     buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=6, label="Buttons")
 
     @staticmethod
     def upgrade(value):
         """
-        A stored group from before review round 2: highlight_first becomes
-        the first button's primary. Read here rather than by a data
-        migration, so stored content and old revisions need no change.
+        A stored group from before review round 3: highlight_first becomes
+        main_action "first", and a button marked primary (round 2's
+        checkbox, briefly on dev) becomes "first" or "last" by its place; a
+        middle one can't be the main action any more. Read here rather than
+        by a data migration, so stored content and old revisions need no
+        change.
         """
-        if not isinstance(value, dict) or "highlight_first" not in value:
+        if not isinstance(value, dict) or "main_action" in value:
             return value
         value = dict(value)
         buttons = list(value.get("buttons") or [])
-        if value.pop("highlight_first") and buttons and isinstance(buttons[0], dict):
-            first = buttons[0]
-            if first.get("type") == "item" and isinstance(first.get("value"), dict):
-                buttons[0] = {**first, "value": {**first["value"], "primary": True}}
-            else:
-                buttons[0] = {**first, "primary": True}
-        value["buttons"] = buttons
+        items = [
+            b.get("value") if isinstance(b, dict) and "value" in b else b
+            for b in buttons
+        ]
+        flags = [bool(isinstance(i, dict) and i.get("primary")) for i in items]
+        main = ""
+        if value.pop("highlight_first", False) or (flags and flags[0]):
+            main = "first"
+        elif flags and flags[-1]:
+            main = "last"
+        value["main_action"] = main
         return value
 
     def to_python(self, value):
@@ -1238,19 +1279,6 @@ class ButtonGroupBlock(StructBlock):
     def bulk_to_python(self, values):
         return super().bulk_to_python([self.upgrade(value) for value in values])
 
-    def clean(self, value):
-        value = super().clean(value)
-        if sum(1 for button in value.get("buttons") or [] if button.get("primary")) > 1:
-            raise StructBlockValidationError(
-                block_errors={
-                    "buttons": ValidationError(
-                        "Choose one main action: only one button in a group can "
-                        "be highlighted."
-                    )
-                }
-            )
-        return value
-
     class Meta:
         icon = "link"
         label = "Buttons"
@@ -1258,12 +1286,9 @@ class ButtonGroupBlock(StructBlock):
         template = "base/blocks/button_group.html"
         description = "Up to six buttons for the next likely actions."
         preview_value = {
+            "main_action": "first",
             "buttons": [
-                {
-                    "text": "Book a room",
-                    "link_external": "https://example.com/",
-                    "primary": True,
-                },
+                {"text": "Book a room", "link_external": "https://example.com/"},
                 {"text": "See study spaces", "link_external": "https://example.com/"},
             ],
         }
@@ -1363,10 +1388,13 @@ class SectionBlock(StructBlock):
             layout = "plain"
         theme = value.get("theme") or "light"
         split = layout in ("split-start", "split-end")
-        # Full bleed only where nothing sits beside the body column.
-        bleed = bool(parent_context.get("page")) and not page_has_sidebar(
-            parent_context
-        )
+        # Full bleed where nothing sits beside the body column. Beside a
+        # sidebar, full bleed below lg, where the sidebars stack or collapse
+        # into a menu (review round 3).
+        on_page = bool(parent_context.get("page"))
+        has_sidebar = page_has_sidebar(parent_context)
+        bleed = on_page and not has_sidebar
+        bleed_below_lg = on_page and has_sidebar
         classes = ["section"]
         if layout == "image":
             classes.append("section--image")
@@ -1378,9 +1406,16 @@ class SectionBlock(StructBlock):
                 classes.append("section--split-end")
         if bleed:
             classes.append("section--bleed")
+        elif bleed_below_lg:
+            classes.append("section--bleed-below-lg")
         # The image spans the viewport, or half of it beside the text from md;
-        # in a column beside a sidebar it spans the column (sections stack).
-        if not bleed:
+        # beside a sidebar it spans the column from lg, the viewport below.
+        if bleed_below_lg and split:
+            sizes = (
+                "(min-width: 1200px) 760px, (min-width: 992px) 620px, "
+                "(min-width: 768px) 50vw, 100vw"
+            )
+        elif not bleed:
             sizes = "(min-width: 1200px) 760px, (min-width: 992px) 620px, 100vw"
         elif split:
             sizes = "(min-width: 768px) 50vw, 100vw"
@@ -1413,12 +1448,9 @@ class SectionBlock(StructBlock):
             "text": "<p>Gifts fund collections, spaces and the people who care "
             "for them.</p>",
             "buttons": {
+                "main_action": "first",
                 "buttons": [
-                    {
-                        "text": "Make a gift",
-                        "link_external": "https://example.com/",
-                        "primary": True,
-                    },
+                    {"text": "Make a gift", "link_external": "https://example.com/"},
                     {
                         "text": "Other ways to give",
                         "link_external": "https://example.com/",
@@ -1527,7 +1559,7 @@ class ParagraphBlock(ShortLabelStructBlock):
     Paragraph streamfield block.
     """
 
-    paragraph = RichTextBlock()
+    paragraph = CheckedRichTextBlock()
 
     label_fields = ("paragraph",)
 
@@ -1797,15 +1829,19 @@ class StaffListingFields(StructBlock):
         )
 
 
-class LinkCardBlock(StructBlock):
+class LinkCardBlock(ShortLabelStructBlock):
     """
     One link card: a title that links to a page, an external URL or a
-    document, with an image or an icon and an optional sentence.
+    document, with an image or an icon and an optional sentence. The title
+    can be left blank for a page: the card then shows the page's title
+    (review round 3).
     """
 
     title = CharBlock(
+        required=False,
         max_length=60,
-        help_text="Where the card goes, in a few words. The whole card links " "there.",
+        help_text="Where the card goes, in a few words. Leave blank to use the "
+        "page's title.",
     )
     description = TextBlock(
         required=False,
@@ -1827,8 +1863,12 @@ class LinkCardBlock(StructBlock):
         ),
     )
     link_page = PageChooserBlock(required=False, label="Page")
-    link_external = URLBlock(required=False, label="Or an external link")
-    link_document = DocumentChooserBlock(required=False, label="Or a document")
+    link_external = URLBlock(required=False, label="External link")
+    link_document = DocumentChooserBlock(required=False, label="Document")
+
+    label_fields = ("title", "link_page", "link_external")
+    collapsed_fields = ("link_external", "link_document")
+    collapsed_label = "Or link to a URL or a document"
 
     def clean(self, value):
         value = super().clean(value)
@@ -1844,12 +1884,19 @@ class LinkCardBlock(StructBlock):
                     )
                 }
             )
+        if not value.get("title") and not value.get("link_page"):
+            raise StructBlockValidationError(
+                block_errors={
+                    "title": ValidationError(
+                        "Write the card's title: only a page link can use its " "title."
+                    )
+                }
+            )
         return value
 
     class Meta:
         icon = "link"
         label = "Card"
-        label_format = "{title}"
 
 
 class LinkCardsBlock(StructBlock):
@@ -2061,7 +2108,7 @@ class ColumnBlock(StreamBlock):
     video and at most one button group, in the order the editor wants.
     """
 
-    text = RichTextBlock(icon="pilcrow", required=False)
+    text = CheckedRichTextBlock(icon="pilcrow", required=False)
     heading = HeadingBlock()
     blockquote = BlockQuoteBlock()
     image = ColumnImageBlock()
@@ -2758,8 +2805,10 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             value is a page title.
         """
         try:
-            # Base case
-            if self.banner_title and self.banner_image:
+            # Base case. Since review round 3 an image is enough: the
+            # banner shows the page's title, or its banner title on the
+            # banner's own page.
+            if self.banner_image:
                 return (
                     True,
                     self.banner_image,
@@ -3079,7 +3128,9 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
         """
         base_url = "/spaces/"
 
-        if self.unit.id == ROOT_UNIT:
+        # A new page has no unit until the editor picks one; its preview
+        # links to every space meanwhile, rather than failing.
+        if self.unit is None or self.unit.id == ROOT_UNIT:
             all_spaces = base_url
             quiet_spaces = "%s?%s" % (
                 base_url,

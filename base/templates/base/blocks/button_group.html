@@ -1,19 +1,21 @@
 {% comment %}
   Button group: up to six buttons side by side, wrapping on a narrow
-  screen (Components › Buttons). One of them can be the main action.
+  screen (Components › Buttons). The first or the last can be the main
+  action. A button with no text reads as its page's title.
   On a dark or image surface (on_dark, set by the section block) the buttons
   are .btn-light and .btn-outline-white.
 
-  Context: value (buttons: text, link_page, link_external, link_document,
-  primary), on_dark (optional).
+  Context: value (main_action: first, last or empty; buttons: text,
+  link_page, link_external, link_document), on_dark (optional).
 {% endcomment %}
 <div class="d-flex flex-wrap gap-2 mb-3" data-ga-subcategory="Buttons">
   {% for button in value.buttons %}
-    {% if button.primary %}
+    {% if value.main_action == "first" and forloop.first or value.main_action == "last" and forloop.last %}
       {% if on_dark %}{% firstof "btn-light" as style %}{% else %}{% firstof "btn-primary" as style %}{% endif %}
     {% else %}
       {% if on_dark %}{% firstof "btn-outline-white" as style %}{% else %}{% firstof "btn-default" as style %}{% endif %}
     {% endif %}
-    <a class="btn {{ style }}" href="{% firstof button.link_page.url button.link_external button.link_document.url %}" data-ga-label="{{ button.text }}">{{ button.text }}</a>
+    {% firstof button.text button.link_page.title as text %}
+    <a class="btn {{ style }}" href="{% firstof button.link_page.url button.link_external button.link_document.url %}" data-ga-label="{{ text }}">{{ text }}</a>
   {% endfor %}
 </div>

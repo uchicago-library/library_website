@@ -17,9 +17,9 @@
     <h1>{{ self.category }}</h1>
   {% elif self.search_query %}
     <h1>Results for “{{ self.search_query }}”</h1>
-  {% else %}
-    {# As in the base: the page's own banner already shows its name. #}
-    <h1{% if self.banner_image and self.banner_title %} class="visually-hidden"{% endif %}>{{ self.title }}</h1>
+  {% elif not has_banner %}
+    {# As in the base: where a banner shows, it holds the h1. #}
+    <h1>{{ self.title }}</h1>
   {% endif %}
 {% endblock %}
 

@@ -192,10 +192,14 @@ class ButtonGroupToButtonOperation(ButtonToButtonGroupOperation):
             value = child["value"] or {}
             for index, item in enumerate(value.get("buttons") or []):
                 button = item.get("value", item) if isinstance(item, dict) else {}
-                # Before review round 2 only the first could be the main
-                # action (highlight_first); since then any button can.
-                primary = button.get("primary") or (
-                    index == 0 and value.get("highlight_first")
+                # Before review round 3 only the first could be the main
+                # action (highlight_first); since then the first or the last.
+                buttons = value.get("buttons") or []
+                main = value.get("main_action") or (
+                    "first" if value.get("highlight_first") else ""
+                )
+                primary = (main == "first" and index == 0) or (
+                    main == "last" and index == len(buttons) - 1
                 )
                 mapped.append(
                     {

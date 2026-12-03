@@ -140,3 +140,45 @@ def register_frank_menu_item():
         classname="icon icon-download",
         order=10009,
     )
+
+
+@hooks.register("insert_global_admin_css")
+def block_editor_css():
+    """
+    Collapsed panel headings that keep their icons in place, and the closed
+    group for rarely used link fields (review round 3 of #1109).
+    """
+    return format_html(
+        '<link rel="stylesheet" href="{}">', static("base/css/admin/editor.css")
+    )
+
+
+@hooks.register("insert_global_admin_js")
+def chooser_focus_js():
+    """Chooser modals open with the cursor in their search box."""
+    return format_html(
+        '<script src="{}" defer></script>', static("base/js/admin/chooser_focus.js")
+    )
+
+
+def warn_about_narrow_banner(request, page):
+    """
+    A banner image narrower than BANNER_MIN_WIDTH comes out blurry on a
+    large screen. A warning after saving, not an error, so the page still
+    saves (review round 3 of #1109).
+    """
+    from django.contrib import messages
+
+    from base.models import BANNER_MIN_WIDTH
+
+    image = getattr(page.specific, "banner_image", None)
+    if image and image.width < BANNER_MIN_WIDTH:
+        messages.warning(
+            request,
+            f"The banner image is {image.width} pixels wide, and may look blurry "
+            f"on a large screen. Use one at least {BANNER_MIN_WIDTH} pixels wide.",
+        )
+
+
+hooks.register("after_create_page", warn_about_narrow_banner)
+hooks.register("after_edit_page", warn_about_narrow_banner)

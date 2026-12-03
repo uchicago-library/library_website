@@ -152,12 +152,9 @@ def body(image, staff, snippet):
             {
                 "type": "button_group",
                 "value": {
+                    "main_action": "last" if highlight else "",
                     "buttons": [
-                        {
-                            "text": f"Button {n + 1}",
-                            "link_external": LIBRARY,
-                            "primary": highlight and n == 1,
-                        }
+                        {"text": f"Button {n + 1}", "link_external": LIBRARY}
                         for n in range(count)
                     ],
                 },
@@ -249,8 +246,9 @@ def landing_blocks(image):
     only the plain layouts, which need none.
     """
     buttons = {
+        "main_action": "first",
         "buttons": [
-            {"text": "Main action", "link_external": LIBRARY, "primary": True},
+            {"text": "Main action", "link_external": LIBRARY},
             {"text": "Second action", "link_external": LIBRARY},
         ],
     }

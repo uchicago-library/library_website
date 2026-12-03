@@ -1305,7 +1305,7 @@ class TestDesignSystemBase(TestCase):
             with self.subTest(search_widget=enabled):
                 self.assertEqual('class="content-document"' in html, not enabled)
 
-    def test_a_page_shows_its_sections_banner_as_its_header(self):
+    def test_a_page_under_a_banner_shows_its_own_title_in_it(self):
         from base.test_blocks import make_image
 
         self.page.banner_image = make_image("Reading room")
@@ -1313,20 +1313,21 @@ class TestDesignSystemBase(TestCase):
         self.page.save()
         html = self.child.serve(self.request("/ten-forward/")).rendered_content
         header = html[html.index("section--header") : html.index("</main>")]
-        self.assertIn(f'href="{self.page.url}"', header)
-        self.assertIn("Research Help", header)
-        # The child's own title stays its visible h1.
-        self.assertInHTML("<h1>Ten Forward</h1>", html)
+        self.assertIn('<h1 class="mb-0">Ten Forward</h1>', header)
+        self.assertNotIn("Research Help", header)
+        self.assertEqual(html.count("<h1"), 1)
 
-    def test_on_its_own_page_the_banner_title_is_not_a_link(self):
+    def test_on_its_own_page_the_banner_title_replaces_the_heading(self):
         from base.test_blocks import make_image
 
         self.child.banner_image = make_image("Reading room")
-        self.child.banner_title = "Ten Forward"
+        self.child.banner_title = "Engineering"
         html = self.child.serve(self.request(self.child.url)).rendered_content
         header = html[html.index("section--header") : html.index("</main>")]
-        self.assertIn('<p class="h2 mb-0">Ten Forward</p>', header)
-        self.assertIn('<h1 class="visually-hidden">Ten Forward</h1>', html)
+        self.assertIn('<h1 class="mb-0">Engineering</h1>', header)
+        self.assertEqual(html.count("<h1"), 1)
+        # Only on the banner: the page's own title stays in its <title>.
+        self.assertIn("Ten Forward", html[: html.index("</title>")])
 
     def test_carousel_items_are_no_longer_shown(self):
         StandardPageCarouselItem.objects.create(

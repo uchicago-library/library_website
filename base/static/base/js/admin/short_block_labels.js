@@ -15,6 +15,41 @@
       : flat
   }
 
+  // Moves the fields named in meta.collapsedFields into a closed group
+  // under meta.collapsedLabel, open when one of them has a value or an
+  // error, so nothing an editor set is hidden.
+  function foldFields(block, meta) {
+    const names = meta.collapsedFields || []
+    const root = block.container && (block.container[0] || block.container)
+    if (!names.length || !root || !root.querySelector) {
+      return
+    }
+    const wrappers = names
+      .map(name => root.querySelector(`:scope > [data-contentpath="${name}"]`))
+      .filter(Boolean)
+    if (!wrappers.length) {
+      return
+    }
+    const details = document.createElement('details')
+    details.className = 'ucl-sf-fold'
+    const summary = document.createElement('summary')
+    summary.textContent = meta.collapsedLabel || 'More options'
+    details.append(summary)
+    wrappers[0].before(details)
+    wrappers.forEach(wrapper => details.append(wrapper))
+    details.open = names.some(name => {
+      const child = block.childBlocks[name]
+      return child && child.getValue && Boolean(child.getValue())
+    })
+    const setError = block.setError.bind(block)
+    block.setError = error => {
+      setError(error)
+      if (details.querySelector('.error-message, [aria-invalid="true"]')) {
+        details.open = true
+      }
+    }
+  }
+
   class ShortLabelStructBlockDefinition extends StructBlockDefinition {
     render(...args) {
       const block = super.render(...args)
@@ -41,6 +76,7 @@
         }
         return prefix + clip(text)
       }
+      foldFields(block, this.meta)
       return block
     }
   }

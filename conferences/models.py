@@ -140,7 +140,8 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
             MultiFieldPanel(
                 [
                     FieldPanel("primary_branding_color"),
-                    FieldPanel("secondary_branding_color"),
+                    # secondary_branding_color is no longer used (one
+                    # emphasis colour per page, D19 of #1109); its data stays.
                     FieldPanel("conference_logo"),
                 ],
                 heading="Branding",

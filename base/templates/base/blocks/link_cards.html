@@ -2,7 +2,8 @@
 {% comment %}
   Link cards (Components › Cards): a list of cards, each one link whose
   title stretches over the card. Images are decorative and cropped to 3:2
-  round their focal point; an icon stands in for an image. Two across from
+  round their focal point; an icon stands in for an image. A card with no
+  title shows its page's title. Two across from
   sm, three from lg on a page with no sidebar.
 
   Context: value (cards: title, description, image, icon, link_page,
@@ -20,7 +21,8 @@
           {% if card.icon and not card.image %}
             <i class="{{ card.icon|fa_icon }} fa-2x text-info mb-3" aria-hidden="true"></i>
           {% endif %}
-          <p class="h5 card-title mb-1"><a class="stretched-link" href="{% firstof card.link_page.url card.link_external card.link_document.url %}" data-ga-label="{{ card.title }}">{{ card.title }}</a></p>
+          {% firstof card.title card.link_page.title as title %}
+          <p class="h5 card-title mb-1"><a class="stretched-link" href="{% firstof card.link_page.url card.link_external card.link_document.url %}" data-ga-label="{{ title }}">{{ title }}</a></p>
           {% if card.description %}
             <p class="card-text small mb-0">{{ card.description }}</p>
           {% endif %}

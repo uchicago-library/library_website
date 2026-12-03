@@ -274,7 +274,7 @@ class NavGroupBlock(blocks.StructBlock):
     """A titled group of links: one column of a dropdown."""
 
     title = blocks.CharBlock(max_length=40)
-    links = blocks.ListBlock(NavLinkBlock(), min_num=1, max_num=12, collapsed=True)
+    links = blocks.ListBlock(NavLinkBlock(), min_num=1, max_num=20, collapsed=True)
 
     class Meta:
         icon = "list-ul"
@@ -282,7 +282,7 @@ class NavGroupBlock(blocks.StructBlock):
 
 
 class NavDropdownBlock(blocks.StructBlock):
-    """A dropdown in the navigation bar: a label and up to four groups."""
+    """A dropdown in the navigation bar: a label and up to eight groups."""
 
     label = blocks.CharBlock(
         max_length=30,
@@ -301,9 +301,10 @@ class NavDropdownBlock(blocks.StructBlock):
     groups = blocks.ListBlock(
         NavGroupBlock(),
         min_num=1,
-        max_num=4,
+        max_num=8,
         collapsed=True,
-        help_text="One to four columns. Large screens show them side by side.",
+        help_text="One to eight groups. Large screens show up to four side by "
+        "side, then start a new row.",
     )
 
     class Meta:

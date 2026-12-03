@@ -88,8 +88,15 @@
 
     {% block banner %}
       {% if not has_left_sidebar and not self.has_right_sidebar %}{% firstof "yes" as single_column %}{% endif %}
+      {% comment %}
+        The banner holds the page's h1: the page's title, or on the
+        banner's own page its banner title, if it has one. A page can
+        ask for a plain heading instead (banner_heading_tag), when its
+        own h1 says something else, such as a news category.
+      {% endcomment %}
       {% if has_banner %}
-        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature title=banner_title subtitle=banner_subtitle url=banner_url exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location current_url=request.path single_column=single_column only %}
+        {% if banner_url == request.path and banner_title %}{% firstof banner_title as banner_heading %}{% else %}{% firstof object_title self.title as banner_heading %}{% endif %}
+        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature heading=banner_heading heading_tag=self.banner_heading_tag|default:"h1" subtitle=banner_subtitle exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location single_column=single_column only %}
       {% endif %}
     {% endblock %}
 
@@ -130,8 +137,10 @@
             {% endcomment %}
             <div id="content" tabindex="-1"{% if not has_search_widget and not has_sections and not self.has_richtext_widget and not has_featured_lib_expert and not self.news_feed_source %} class="content-document"{% endif %}>
               {% block page_heading %}
-                {# Hidden on screen on the homepage, as on the old site, and where the page's own banner shows its title (a banner can come from the section). It stays for screen readers. #}
-                <h1{% if self.is_site_root or self.banner_image and self.banner_title %} class="visually-hidden"{% endif %}>{% if object_title %}{{ object_title }}{% else %}{{ self.title }}{% endif %}</h1>
+                {# Hidden on screen on the homepage, as on the old site. Where a banner shows, it holds the h1. #}
+                {% if not has_banner %}
+                  <h1{% if self.is_site_root %} class="visually-hidden"{% endif %}>{% if object_title %}{{ object_title }}{% else %}{{ self.title }}{% endif %}</h1>
+                {% endif %}
               {% endblock %}
               {% block under_h1 %}{% endblock %}
 

@@ -1,0 +1,38 @@
+/*
+  Editor adjustments for the body's blocks (base/wagtail_hooks.py).
+
+  A collapsed panel's heading keeps to one line and ends with "…" where
+  space runs out, at any width, zoom or with the preview panel open. Without
+  this, a long heading squeezed the header's flex row: the link and toggle
+  icons before it shrank, so the block's icon moved sideways.
+*/
+.w-panel__header > .w-panel__anchor--prefix,
+.w-panel__header > .w-panel__toggle,
+.w-panel__header > .w-panel__controls {
+  flex-shrink: 0;
+}
+
+.w-panel__heading {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fields folded into a closed group (ShortLabelStructBlock.collapsed_fields). */
+.ucl-sf-fold {
+  margin-block: 1rem;
+}
+
+.ucl-sf-fold > summary {
+  display: list-item;
+  list-style: disclosure-closed inside;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--w-color-text-label);
+}
+
+.ucl-sf-fold[open] > summary {
+  margin-bottom: 1rem;
+  list-style-type: disclosure-open;
+}

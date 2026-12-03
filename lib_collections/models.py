@@ -2064,8 +2064,8 @@ class ExhibitPage(PublicBasePage):
                 FieldPanel("branding_color"),
                 FieldPanel("google_font_link"),
                 FieldPanel("font_family"),
-                FieldPanel("font_scaler"),
-                FieldPanel("font_kerning"),
+                # font_scaler and font_kerning are no longer used (the page
+                # header has one size, D18 of #1109); their data stays.
             ],
             heading="Custom color and fonts",
         ),

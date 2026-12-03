@@ -632,3 +632,7 @@ TURNSTILE_EXCLUDED_PATHS = [
 # article galaxy spreadsheet constants
 AGS_SPREADSHEET_NAME = "ags_spreadsheet.xlsx"
 AGS_DEFAULT_SHEET = "data1"
+
+# The image library's form: its description is the default alt text, checked
+# like a block's (base/image_form.py, review round 3 of #1109).
+WAGTAILIMAGES_IMAGE_FORM_BASE = "base.image_form.ImageForm"

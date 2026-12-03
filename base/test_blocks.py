@@ -6,11 +6,13 @@ that depends on a block's value, and the hooks scripts rely on.
 from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 from wagtail.blocks.struct_block import StructBlockValidationError
 from wagtail.embeds.exceptions import EmbedException
 from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
+from wagtail.models import Page
 
 from base.models import (
     BlockQuoteBlock,
@@ -23,6 +25,7 @@ from base.models import (
     ImageBlock,
     LinkCardBlock,
     LinkCardsBlock,
+    ParagraphBlock,
     ReusableContentBlock,
     SectionBlock,
     SoloImage,
@@ -257,17 +260,14 @@ class ButtonGroupBlockTestCase(TestCase):
         )
         return block.render(value, context)
 
-    def test_any_one_button_can_be_the_main_action(self):
+    def test_the_last_button_can_be_the_main_action(self):
         block = ButtonGroupBlock()
         value = block.to_python(
             {
+                "main_action": "last",
                 "buttons": [
                     {"text": "Book a room", "link_external": "https://a.example/"},
-                    {
-                        "text": "See spaces",
-                        "link_external": "https://b.example/",
-                        "primary": True,
-                    },
+                    {"text": "See spaces", "link_external": "https://b.example/"},
                 ],
             }
         )
@@ -275,11 +275,16 @@ class ButtonGroupBlockTestCase(TestCase):
         self.assertIn('class="btn btn-default" href="https://a.example/"', html)
         self.assertIn('class="btn btn-primary" href="https://b.example/"', html)
 
-    def test_a_group_has_one_main_action_at_most(self):
-        block = ButtonGroupBlock()
-        button = {"text": "Go", "link_external": "https://a.example/", "primary": True}
+    def test_a_button_without_text_reads_as_its_page(self):
+        page = Page.objects.filter(depth=2).first()
+        block = ButtonLinkBlock()
+        value = block.clean(block.to_python({"link_page": page.pk}))
+        group = ButtonGroupBlock()
+        html = group.render(group.to_python({"buttons": [{"link_page": page.pk}]}))
+        self.assertIn(f">{page.title}</a>", html)
         with self.assertRaises(StructBlockValidationError):
-            block.clean(block.to_python({"buttons": [button, button]}))
+            block.clean(block.to_python({"link_external": "https://a.example/"}))
+        self.assertEqual(value["text"], "")
 
     def test_a_stored_highlight_makes_the_first_button_the_main_action(self):
         html = self.render(True)
@@ -323,22 +328,27 @@ class SectionBlockTestCase(TestCase):
     def test_each_layout_maps_to_its_variant(self):
         image = self.image.pk
         for fields, expected in [
-            ({"theme": "dark"}, "section section--dark"),
-            ({"layout": "image", "image": image}, "section section--image"),
+            ({"theme": "dark"}, "section section--dark section--bleed-below-lg"),
+            (
+                {"layout": "image", "image": image},
+                "section section--image section--bleed-below-lg",
+            ),
             (
                 {"layout": "split-end", "image": image},
-                "section section--light section--split section--split-end",
+                "section section--light section--split section--split-end "
+                "section--bleed-below-lg",
             ),
         ]:
             with self.subTest(**fields):
                 classes = self.context(sidebar=True, **fields)["section_classes"]
                 self.assertEqual(classes, expected)
 
-    def test_it_bleeds_only_on_a_page_with_no_sidebar(self):
-        self.assertIn("section--bleed", self.context()["section_classes"])
-        self.assertNotIn(
-            "section--bleed", self.context(sidebar=True)["section_classes"]
-        )
+    def test_it_bleeds_on_a_page_with_no_sidebar_else_below_lg(self):
+        classes = self.context()["section_classes"].split()
+        self.assertIn("section--bleed", classes)
+        classes = self.context(sidebar=True)["section_classes"].split()
+        self.assertNotIn("section--bleed", classes)
+        self.assertIn("section--bleed-below-lg", classes)
 
     def test_dark_surfaces_get_the_light_buttons(self):
         self.assertTrue(self.context(theme="dark")["on_dark"])
@@ -444,7 +454,7 @@ class LandingBlockEdgeCasesTestCase(TestCase):
             {"layout": "image", "theme": "light", "heading": "Visit", "buttons": {}}
         )
         html = block.render(value, {"page": SimpleNamespace(has_right_sidebar=True)})
-        self.assertIn('class="section section--light"', html)
+        self.assertIn('class="section section--light section--bleed-below-lg"', html)
         self.assertNotIn("<img", html)
         self.assertNotIn("btn", html)
 
@@ -509,3 +519,46 @@ class BlockPickerTestCase(TestCase):
         self.assertEqual(
             groups, ["Text", "Images and media", "Links", "Layout", "Data", "Advanced"]
         )
+
+
+class AltTextTestCase(TestCase):
+    """Alt text rules ported from the BMRC site (base/alt_text.py)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.image = make_image()
+
+    def clean(self, **fields):
+        block = ImageBlock()
+        return block.clean(
+            block.to_python(
+                {"image": self.image.pk, "alignment": "fullwidth", **fields}
+            )
+        )
+
+    def test_lazy_alt_text_is_refused(self):
+        for alt in ["IMG_1234.jpg", "photo", "n/a", "https://a.example/x"]:
+            with self.subTest(alt=alt), self.assertRaises(StructBlockValidationError):
+                self.clean(alt_text=alt)
+
+    def test_described_or_decorative_images_save(self):
+        self.clean(alt_text="Students reading in the Harper reading room")
+        html = ImageBlock().render(self.clean(decorative=True))
+        self.assertIn('alt=""', html)
+
+    def test_a_blank_alt_falls_back_to_a_good_image_description(self):
+        with self.assertRaises(StructBlockValidationError):
+            self.clean()
+        self.image.description = "The reading room's long oak tables"
+        self.image.save()
+        html = ImageBlock().render(self.clean())
+        self.assertIn('alt="The reading room&#x27;s long oak tables"', html)
+
+    def test_images_in_rich_text_need_a_real_description(self):
+        block = ParagraphBlock()
+        bad = f'<embed embedtype="image" id="{self.image.pk}" alt="DSC_0042.JPG" format="left"/>'
+        with self.assertRaises(ValidationError):
+            block.clean(block.to_python({"paragraph": bad}))
+        # Blank alt text marks the image decorative.
+        blank = bad.replace("DSC_0042.JPG", "")
+        block.clean(block.to_python({"paragraph": blank}))

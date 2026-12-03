@@ -3,8 +3,8 @@
 {% comment %}
   The preview each block shows in the Wagtail block picker, styled by the
   design system as on the public site. A block opts in with preview_value
-  (and description) in its Meta, or get_preview_value for a value from the
-  database, such as an image.
+  (and description) in its Meta. Image blocks use a preview_template that
+  extends this one with a fixed image from static (base/blocks/previews/).
 {% endcomment %}
 {% block css %}
   <link rel="stylesheet" href="{% static "design_system/css/main.css" %}">

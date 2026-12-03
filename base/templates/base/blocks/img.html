@@ -11,10 +11,10 @@
 
   Alt text falls back to the image's title, as before.
 
-  Context: value (image, title, caption, citation, alt_text, alignment
+  Context: value (image, title, caption, citation, alt_text, decorative, alignment
   (not in a column), source, lightbox).
 {% endcomment %}
-{% firstof value.alt_text value.image.title as alt %}
+{% if value.decorative %}{% firstof "" as alt %}{% else %}{% firstof value.alt_text value.image.description value.image.title as alt %}{% endif %}
 <figure class="figure {% if value.alignment == "pull-left" %}figure-start{% elif value.alignment == "pull-right" %}figure-end{% else %}d-block clear-both{% endif %}">
   {% if value.lightbox %}
     {% image value.image max-2000x2000 as large %}

@@ -1,17 +1,15 @@
 {% load image_tags wagtailimages_tags %}
 {% comment %}
   The page's banner, as the section component's page header variant
-  (Components › Sections): the nearest ancestor's banner image under the
-  scrim, with its title linking to that section. On the banner's own page
-  the title isn't a link, and the base hides the page's h1 visually, since
-  the banner shows the page's name; elsewhere the page's h1 follows.
-
+  (Components › Sections): the nearest banner image, the page's own or its
+  section's, under the scrim, holding the page's h1 (review round 3).
   Its content lines up with the page's body: the single column
   (container-md, col-lg-10) on a page with no sidebar, else container-lg.
 
-  Context: image, feature, title, subtitle, url, current_url (the request
-  path), exhibit_open_date, exhibit_close_date, exhibit_location,
-  single_column (set when the page has no sidebar).
+  Context: image, feature, heading (the page's title, or its banner title
+  on the banner's own page), heading_tag (h1, or p where the page's h1 is
+  elsewhere), subtitle, exhibit_open_date, exhibit_close_date,
+  exhibit_location, single_column (set when the page has no sidebar).
 {% endcomment %}
 <div class="section section--image section--bleed section--header" data-ga-category="Banner">
   {% picture image format-{avif,jpeg} width-{960,1440,1920} sizes="100vw" alt="" class="section__image" style=image|section_focus %}
@@ -26,10 +24,10 @@
           </div>
         {% endif %}
         <div class="section__content">
-          {% if url == current_url %}
-            <p class="h2 mb-0">{{ title }}</p>
+          {% if heading_tag == "p" %}
+            <p class="h1 mb-0">{{ heading }}</p>
           {% else %}
-            <p class="h2 mb-0"><a href="{{ url }}" data-ga-label="{{ title }}">{{ title }}</a></p>
+            <h1 class="mb-0">{{ heading }}</h1>
           {% endif %}
           {% if subtitle %}
             <p class="lead mb-0 mt-2">{{ subtitle }}</p>

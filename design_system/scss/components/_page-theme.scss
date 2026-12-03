@@ -12,7 +12,7 @@
 /// and headings inside a section keep the section's colours.
 .page-theme {
   #content :is(h1, h2, h3):not(.section *, .sidebar *),
-  .section--header .h2 {
+  .section--header :is(h1, .h1) {
     font-family: var(--theme-display-font, inherit);
   }
 

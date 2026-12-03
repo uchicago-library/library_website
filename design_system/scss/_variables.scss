@@ -232,6 +232,16 @@ $body-secondary-color: $ucl-greystone-dark;
 /// Active accordion surface.
 $ucl-info-bg-extra-subtle: $ucl-greystone-lighter;
 
+// == Borders ==
+//! One border colour for the whole system. For a border, use Bootstrap's
+//! `.border` utilities (`.border`, `.border-top`, `.border-bottom`...), or
+//! `var(--bs-border-color)` in CSS; `.border-secondary` gives a stronger line.
+
+/// Default border colour: `.border`, cards, tables, list groups, dividers
+/// and form fields. Published as `--bs-border-color`. Bootstrap's own value,
+/// declared here so it's listed with the other tokens.
+$border-color: #dee2e6;
+
 // == Interactive and Inline Text Colors ==
 //! Links use the Lake family, not Primary. Maroon is reserved for calls to
 //! action so that a page's primary action stays visually unique.
