@@ -116,6 +116,7 @@ def image_blocks(image):
 
 def body(image, staff, snippet):
     blocks = [
+        {"type": "table_of_contents", "value": {"title": "", "levels": "3"}},
         {"type": "paragraph", "value": {"paragraph": TEXT}},
         {"type": "heading", "value": {"text": "Heading 2", "level": "h2"}},
         {"type": "heading", "value": {"text": "Heading 3", "level": "h3"}},

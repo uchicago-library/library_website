@@ -31,9 +31,9 @@ from base.models import (
     LinkBlock,
     PhoneNumber,
     PublicBasePage,
-    RawHTMLBlock,
     RawHTMLBodyField,
     ReusableContentBlock,
+    ScriptFreeRawHTMLBlock,
     SocialMediaFields,
     StandardBodyFields,
 )
@@ -613,7 +613,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         [
             ("paragraph", RichTextBlock()),
             ("reusable_content_block", ReusableContentBlock()),
-            ("html", RawHTMLBlock()),
+            ("html", ScriptFreeRawHTMLBlock()),
         ],
         null=True,
         blank=True,

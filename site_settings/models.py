@@ -376,3 +376,120 @@ def clear_page_cache_on_setting_save(sender, **kwargs):
     from wagtailcache.cache import clear_cache
 
     clear_cache()
+
+
+# CSS fixes (review round 4 of #1109)
+
+
+class CSSFix(models.Model):
+    """
+    A quick CSS fix added from the admin, without a deploy: a stylesheet
+    rule for every page, for a page (and optionally the pages below it), or
+    for the pages whose address starts with a path. Only superusers can see
+    or edit them (CSSFixViewSet in site_settings/wagtail_hooks.py). Both
+    sites' design system bases add the matching fixes to the page's <head>,
+    after the design system's stylesheet ({% css_fixes %}).
+
+    Meant for stopgaps: a fix that should last belongs in the design system.
+    """
+
+    ALL = "all"
+    PAGE = "page"
+    PAGE_AND_BELOW = "page_and_below"
+    PATH = "path"
+    SCOPES = [
+        (ALL, "Every page, on both sites"),
+        (PAGE, "One page"),
+        (PAGE_AND_BELOW, "A page and the pages below it"),
+        (PATH, "Pages whose address starts with a path"),
+    ]
+
+    name = models.CharField(
+        max_length=255, help_text="What it fixes, and why, for whoever finds it later."
+    )
+    enabled = models.BooleanField(
+        default=True,
+        help_text="Untick to stop adding it to pages, without deleting it.",
+    )
+    scope = models.CharField(
+        max_length=20, choices=SCOPES, default=PAGE_AND_BELOW, verbose_name="Applies to"
+    )
+    page = models.ForeignKey(
+        "wagtailcore.Page",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="+",
+        help_text="For “One page” or “A page and the pages below it”.",
+    )
+    path = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text=(
+            "For “Pages whose address starts with a path”, such as "
+            "/scrc/ (on either site)."
+        ),
+    )
+    css = models.TextField(
+        verbose_name="CSS",
+        help_text=(
+            "Plain CSS, without <style> tags. Check it in a page's preview "
+            "before saving: it applies as soon as it's saved."
+        ),
+    )
+    updated = models.DateTimeField(auto_now=True)
+
+    panels = [
+        FieldPanel("name"),
+        FieldPanel("enabled"),
+        MultiFieldPanel(
+            [FieldPanel("scope"), FieldPanel("page"), FieldPanel("path")],
+            heading="Where",
+        ),
+        FieldPanel("css"),
+    ]
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "CSS fix"
+        verbose_name_plural = "CSS fixes"
+
+    def __str__(self):
+        return self.name
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        errors = {}
+        if self.scope in (self.PAGE, self.PAGE_AND_BELOW) and not self.page_id:
+            errors["page"] = "Choose the page."
+        if self.scope == self.PATH and not self.path.startswith("/"):
+            errors["path"] = "A path starting with /, such as /scrc/."
+        if "<" in (self.css or ""):
+            errors["css"] = (
+                "Only CSS: no <style> or other tags. For a selector that needs "
+                "“<”, write it another way."
+            )
+        if errors:
+            raise ValidationError(errors)
+
+    def applies_to(self, page, path):
+        """Whether the fix applies to a page (or None) at a URL path."""
+        if self.scope == self.ALL:
+            return True
+        if self.scope == self.PATH:
+            return bool(path) and path.startswith(self.path)
+        if page is None or not self.page_id:
+            return False
+        if self.scope == self.PAGE:
+            return page.pk == self.page_id
+        return page.pk == self.page_id or page.path.startswith(self.page.path)
+
+
+@receiver(post_save, sender=CSSFix)
+@receiver(post_delete, sender=CSSFix)
+def clear_page_cache_on_css_fix_change(sender, **kwargs):
+    """A fix applies at once: clear the page cache, as for settings."""
+    from wagtailcache.cache import clear_cache
+
+    clear_cache()

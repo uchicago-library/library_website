@@ -25,6 +25,7 @@ from pygments.lexers import get_lexer_by_name
 from unidecode import unidecode
 from wagtail.admin.panels import (
     FieldPanel,
+    HelpPanel,
     MultiFieldPanel,
     ObjectList,
     PageChooserPanel,
@@ -67,7 +68,6 @@ from wagtailmedia.settings import wagtailmedia_settings
 
 from alerts.utils import get_alert
 from ask_a_librarian.utils import get_unit_chat_link
-from base.alt_text import image_block_alt_error, validate_richtext_images_alt_text
 from base.utils import get_hours_and_location
 from library_website.settings import (
     BASE_DIR,
@@ -763,6 +763,56 @@ class Report(AbstractReport):
         abstract = True
 
 
+# The menu settings, on the Promote tab: editors often asked what "For site
+# menus" and "Left sidebar menus" do (review round 4 of #1109). The help
+# texts are set on the panels, so the fields need no migration.
+SHOW_IN_MENUS_PANEL = FieldPanel(
+    "show_in_menus",
+    heading="Show in menus",
+    help_text=(
+        "Lists this page in its section's left sidebar menu, and in Page "
+        "listing blocks and icon link lists built from its parent. Untick it "
+        "to leave the page out of those lists: it still works, and can still "
+        "be linked to and found by search."
+    ),
+)
+LEFT_SIDEBAR_FIELD_PANELS = [
+    FieldPanel(
+        "start_sidebar_from_here",
+        heading="Start a sidebar menu here",
+        help_text=(
+            "Makes this page the top of a left sidebar menu, titled with its "
+            "name. The menu lists its child pages, and theirs, that are shown "
+            "in menus. Pages below this one show that menu when they have "
+            "“Show the sidebar menu” ticked."
+        ),
+    ),
+    FieldPanel(
+        "show_sidebar",
+        heading="Show the sidebar menu on this page",
+        help_text=(
+            "Shows the menu of the nearest page above this one (or this page) "
+            "that starts a sidebar menu. It isn't inherited: tick it on each "
+            "page that should show the menu."
+        ),
+    ),
+]
+PAGE_SEARCH_ENGINE_PANEL = MultiFieldPanel(
+    [FieldPanel("slug"), FieldPanel("seo_title"), FieldPanel("search_description")],
+    heading="For search engines",
+)
+# On the Content tab, after the page's own fields and before Page
+# Management: where the menu settings are (base/js/admin/tab_links.js).
+PROMOTE_TAB_LINK_PANEL = HelpPanel(
+    content=(
+        "<p>To list this page in its section’s menu, or give it a left "
+        'sidebar menu, see the <a href="#tab-promote">Promote tab</a>. Its '
+        "web address and its text for search engines are there too.</p>"
+    ),
+    heading="Menus and web address",
+)
+
+
 class StaffPageForeignKeys(models.Model):
     """
     Separate StaffPage Foreign Keys out.
@@ -785,13 +835,14 @@ class StaffPageForeignKeys(models.Model):
     )
 
     content_panels = [
+        PROMOTE_TAB_LINK_PANEL,
         MultiFieldPanel(
             [
                 FieldPanel("page_maintainer"),
                 FieldPanel("editor"),
             ],
             heading="Page Management",
-        )
+        ),
     ]
 
     class Meta:
@@ -817,13 +868,7 @@ class AbstractBaseWithoutStaffPageForeignKeys(models.Model):
     ]
 
     left_sidebar_panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("start_sidebar_from_here"),
-                FieldPanel("show_sidebar"),
-            ],
-            heading="Left Sidebar Menus",
-        ),
+        MultiFieldPanel(LEFT_SIDEBAR_FIELD_PANELS, heading="Left sidebar menu"),
     ]
 
     class Meta:
@@ -845,6 +890,30 @@ class AbstractBase(StaffPageForeignKeys, AbstractBaseWithoutStaffPageForeignKeys
 
 
 # Global streamfield definitions
+class ScriptFreeRawHTMLBlock(RawHTMLBlock):
+    """
+    HTML added as written, without scripts (review round 4 of #1109):
+    refuses <script> tags, inline event handlers (onclick= and the like)
+    and javascript: links. Raw HTML pages keep the plain RawHTMLBlock.
+    report_raw_html lists the pages whose stored HTML would be refused.
+    """
+
+    SCRIPT = re.compile(
+        r"<\s*script\b|<[^>]+\son[a-z]+\s*=|(href|src)\s*=\s*[\"']?\s*javascript:",
+        re.I,
+    )
+
+    def clean(self, value):
+        value = super().clean(value)
+        if self.SCRIPT.search(str(value)):
+            raise ValidationError(
+                "This HTML can't hold scripts: remove its <script> tags, "
+                "on…= attributes and javascript: links. For an embed that "
+                "needs a script, ask DLDC."
+            )
+        return value
+
+
 class ReusableContentBlock(StructBlock):
     """
     Stream block for adding "reusable content" snippets.
@@ -862,29 +931,21 @@ class ReusableContentBlock(StructBlock):
 
 class CheckedRichTextBlock(RichTextBlock):
     """
-    Rich text whose images need alt text that describes them, when they have
-    any (base/alt_text.py). Blank alt text marks an image decorative.
+    Rich text whose images should have alt text that describes them, when
+    they have any (base/alt_text.py). Blank alt text marks an image
+    decorative. Checked after saving, as a warning (page_alt_text_warnings),
+    since review round 4.
     """
-
-    def clean(self, value):
-        value = super().clean(value)
-        validate_richtext_images_alt_text(value)
-        return value
 
 
 class AltTextMixin:
     """
     Alt text for an image block, as on the BMRC site: the block needs alt
     text that describes the image, or to be marked decorative, or the image
-    needs a description in the image library to fall back to.
+    needs a description in the image library to fall back to. A marker:
+    since review round 4 a problem is a warning after saving
+    (page_alt_text_warnings in base/alt_text.py), not an error.
     """
-
-    def clean(self, value):
-        value = super().clean(value)
-        error = image_block_alt_error(value)
-        if error:
-            raise StructBlockValidationError(block_errors={"alt_text": error})
-        return value
 
 
 # The banner's image: wide enough for a full-width banner on a large screen
@@ -1554,6 +1615,39 @@ class HeadingBlock(ShortLabelStructBlock):
         description = "A heading that starts a section of the page."
 
 
+class TableOfContentsBlock(StructBlock):
+    """
+    An "On this page" list of links to the headings below it (Components ›
+    Table of Contents, review round 4 of #1109). The design system's toc.js
+    fills it as the page loads, from the h2s (and h3s) that follow it in
+    the page's main column: heading blocks and rich text headings alike.
+    It stays hidden until there are two headings to list.
+    """
+
+    title = CharBlock(
+        required=False,
+        max_length=60,
+        help_text="Optional. Blank reads “On this page”.",
+    )
+    levels = ChoiceBlock(
+        choices=[("2", "Headings 2"), ("3", "Headings 2 and 3")],
+        default="2",
+        label="Lists",
+        help_text="Lists the headings below this block, on this page.",
+    )
+
+    class Meta:
+        icon = "list-ul"
+        label = "Table of contents"
+        template = "base/blocks/table_of_contents.html"
+        preview_template = "base/blocks/previews/table_of_contents.html"
+        preview_value = {}
+        description = (
+            "Links to the headings below it, so readers can jump to a part "
+            "of a long page."
+        )
+
+
 class ParagraphBlock(ShortLabelStructBlock):
     """
     Paragraph streamfield block.
@@ -2202,6 +2296,7 @@ class DefaultBodyFields(PickerStreamBlock):
     )
     button_group = ButtonGroupBlock(group="Links")
     link_cards = LinkCardsBlock(group="Links")
+    table_of_contents = TableOfContentsBlock(group="Links")
     staff_listing = StaffListingFields(
         icon="group",
         template="base/blocks/staff_listing.html",
@@ -2252,8 +2347,11 @@ Use <em>text</em> for italics, <strong>text</strong> for bold, and \
     mermaid = MermaidBlock(group="Advanced")
     markdown = MarkdownBlock(icon="code", label="Markdown", group="Advanced")
     reusable_content = ReusableContentBlock(group="Advanced")
-    html = RawHTMLBlock(
-        help_text="HTML added as written, for embeds no other block can make.",
+    html = ScriptFreeRawHTMLBlock(
+        help_text=(
+            "HTML added as written, for embeds no other block can make. "
+            "Scripts aren't allowed."
+        ),
         group="Advanced",
     )
 
@@ -2263,8 +2361,9 @@ Use <em>text</em> for italics, <strong>text</strong> for bold, and \
 
 class StandardBodyFields(DefaultBodyFields):
     """
-    The standard page's body: the default blocks, plus the section block for
-    landing pages (#1123).
+    The body of standard pages, exhibits, collections and conferences: the
+    default blocks, plus the section block for landing pages (#1123; the
+    others since review round 4).
     """
 
     section = SectionBlock(group="Layout")
@@ -2314,7 +2413,13 @@ class BasePageWithoutStaffPageForeignKeys(
 
     content_panels = AbstractBaseWithoutStaffPageForeignKeys.content_panels
     left_sidebar_panels = AbstractBase.left_sidebar_panels
-    promote_panels = Page.promote_panels + left_sidebar_panels
+    promote_panels = [
+        PAGE_SEARCH_ENGINE_PANEL,
+        MultiFieldPanel(
+            [SHOW_IN_MENUS_PANEL, *LEFT_SIDEBAR_FIELD_PANELS],
+            heading="Menus",
+        ),
+    ]
 
     class Meta:
         abstract = True
@@ -2531,6 +2636,7 @@ follow a strict schema. Contact DLDC for help with this",
     )
 
     content_panels = [
+        PROMOTE_TAB_LINK_PANEL,
         MultiFieldPanel(
             [
                 FieldPanel("page_maintainer"),

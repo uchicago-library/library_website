@@ -161,6 +161,14 @@ def chooser_focus_js():
     )
 
 
+@hooks.register("insert_global_admin_js")
+def tab_links_js():
+    """Links to "#tab-promote" and the like switch the editor's tab."""
+    return format_html(
+        '<script src="{}" defer></script>', static("base/js/admin/tab_links.js")
+    )
+
+
 def warn_about_narrow_banner(request, page):
     """
     A banner image narrower than BANNER_MIN_WIDTH comes out blurry on a
@@ -182,3 +190,28 @@ def warn_about_narrow_banner(request, page):
 
 hooks.register("after_create_page", warn_about_narrow_banner)
 hooks.register("after_edit_page", warn_about_narrow_banner)
+
+
+def warn_about_alt_text(request, page):
+    """
+    Images whose alt text doesn't describe them (base/alt_text.py): a
+    warning after saving, not an error, so old pages still save (review
+    round 4 of #1109).
+    """
+    from django.contrib import messages
+
+    from base.alt_text import page_alt_text_warnings
+
+    warnings = page_alt_text_warnings(page.specific)
+    if not warnings:
+        return
+    shown = warnings[:5]
+    more = len(warnings) - len(shown)
+    text = "Some images need better alt text. " + " ".join(shown)
+    if more:
+        text += f" And {more} more."
+    messages.warning(request, text)
+
+
+hooks.register("after_create_page", warn_about_alt_text)
+hooks.register("after_edit_page", warn_about_alt_text)

@@ -7,7 +7,7 @@ description: "Guidelines for using surfaces, borders, and shadows to group conte
 
 - **Only one:** Use one grouping method per visual level. Do not combine border + shadow + surface on the same element.
 - **Document layout:** Use headings, dividers, and whitespace to structure content. Do not use borders or backgrounds to group document-level content.
-- **Sidebar:** Use `.sidebar` or `.bg-light` to distinguish the sidebar and other secondary interfaces. Background alone differentiates these areas, with no border, rounded corners, or shadow.
+- **Sidebar:** Use `.sidebar` or `.bg-light` to distinguish the sidebar and other secondary interfaces. Background alone differentiates these areas, with no border or shadow. Round its corners with `.rounded`, as the layouts do.
 - **Primary:** Use `.panel-primary` or `.border.border-primary.rounded-3.p-3` for main components like the main search box on the homepage.
 - **Callout:** a short note set apart from the text around it, in the body or a sidebar, such as a notice reused across pages. Use `.bg-info-subtle` for information and `.bg-danger-subtle` for a warning, with `.p-3.rounded`: background alone, no border. Keep it to a few sentences, and never use one to structure a page. For a message about the page or the site's state, use an alert instead (see [Components](/design/implementation/components/#alerts)).
 - **CTA:** Use `.bg-primary` only for small primary components like CTA buttons. Most components will have this baked into their classes like `.btn.btn-primary`. Reserve `.bg-primary` for the single primary action in a view. Custom CTA components may instead use images as background that are darkened by a minimum of 30%, like homepage banners or linked image buttons.

@@ -1355,7 +1355,7 @@ class TestCollectingAreaTemplate(TestCase):
         self.assertIn("<br>Bridge", html)
 
 
-class TestExhibitTheme(SimpleTestCase):
+class TestExhibitTheme(TestCase):
     """Web exhibit themes (Components › Page Themes)."""
 
     def theme(self, **fields):

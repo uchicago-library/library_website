@@ -1,6 +1,7 @@
 {% load render_bundle from webpack_loader %}
 {% load static wagtailuserbar %}
 {% load wagtailcore_tags %}
+{% load css_fixes %}
 {% load wagtailimages_tags %}
 {% comment %}
   Base template for public pages on the design system (Bootstrap 5). Page
@@ -73,6 +74,8 @@
       gtag('config', 'G-EWT5B3NZ15');
       gtag('set', 'content_group', 'public site');
     </script>
+    {# The admin's CSS fixes for this page (Settings › CSS fixes), last so they win. #}
+    {% css_fixes %}
   </head>
 
   {# A page can add classes and custom properties to <body>: web exhibits set their theme (Components › Exhibit Themes). #}
@@ -163,7 +166,8 @@
                   {% endif %}
 
                   {% if self.has_richtext_widget or has_featured_lib_expert %}
-                    <div class="row g-4 mt-2">
+                    {# Widgets, not the page's own parts: the table of contents skips them. #}
+                    <div class="row g-4 mt-2" data-ucl-toc-skip>
                       {% if self.has_richtext_widget %}
                         <div class="col-md">
                           {% include "base/includes/bs5/below_content/rich_text.html" with heading=self.rich_text_heading link_url=self.rt_link link_text=self.rich_text_link_text link_queue=link_queue rich_text=self.rich_text only %}
@@ -178,7 +182,7 @@
                   {% endif %}
 
                   {% if self.news_feed_source and news_feed %}
-                    <div class="mt-4">
+                    <div class="mt-4" data-ucl-toc-skip>
                       {% include "base/includes/bs5/below_content/news.html" with stories=news_feed more_url=news_page only %}
                     </div>
                   {% endif %}
@@ -253,6 +257,8 @@
     <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
     {# Opens images marked data-ucl-lightbox in a modal (Components › Images). #}
     <script src="{% static "design_system/js/lightbox.js" %}"></script>
+    {# Fills the table of contents block (Components › Table of Contents). #}
+    <script src="{% static "design_system/js/toc.js" %}"></script>
     {# jQuery stays until #1118: the scripts below still use it. #}
     <script src="{% static "base/js/jquery.min.js" %}"></script>
     <script src="{% static "base/js/voc-button.js" %}"></script>

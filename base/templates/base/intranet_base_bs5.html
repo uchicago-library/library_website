@@ -1,4 +1,5 @@
 {% load static wagtailuserbar %}
+{% load css_fixes %}
 {% comment %}
   Base template for Loop, the staff intranet, on the design system
   (Bootstrap 5). Loop templates move here from base/intranet_base.html one
@@ -46,6 +47,8 @@
       gtag('js', new Date());
       gtag('config', 'G-7CS8BD4F7F ');
     </script>
+    {# The admin's CSS fixes for this page (Settings › CSS fixes), last so they win. #}
+    {% css_fixes %}
   </head>
 
   <body id="p-{{ self.id }}" class="loop {% block body_class %}{% endblock %}">
@@ -84,6 +87,8 @@
 
     <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
     <script src="{% static "design_system/js/lightbox.js" %}"></script>
+    {# Fills the table of contents block (Components › Table of Contents). #}
+    <script src="{% static "design_system/js/toc.js" %}"></script>
     {# The tracking script uses jQuery. #}
     <script src="{% static "base/js/jquery.min.js" %}"></script>
     <script>

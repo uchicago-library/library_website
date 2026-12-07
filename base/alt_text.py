@@ -131,3 +131,28 @@ def validate_richtext_images_alt_text(value):
                 "decorative.",
                 code="alt_text_invalid",
             )
+
+
+def page_alt_text_warnings(page):
+    """
+    The alt text problems in a page's StreamFields, as sentences for a
+    warning after saving. Since review round 4 they warn rather than stop
+    the save: about 10,000 existing pages would otherwise refuse to save
+    until every old image was fixed.
+    """
+    from base.models import AltTextMixin, CheckedRichTextBlock
+    from base.streams import walk_page_blocks
+
+    warnings = []
+    for _field, block, value in walk_page_blocks(page):
+        if isinstance(block, AltTextMixin) and value:
+            error = image_block_alt_error(value)
+            if error:
+                image = value.get("image")
+                warnings.append(f"“{image.title}”: {' '.join(error.messages)}")
+        elif isinstance(block, CheckedRichTextBlock) and value:
+            try:
+                validate_richtext_images_alt_text(value)
+            except ValidationError as error:
+                warnings.append(" ".join(error.messages))
+    return warnings

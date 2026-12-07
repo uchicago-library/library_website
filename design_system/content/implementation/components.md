@@ -144,6 +144,22 @@ A web exhibit or a conference can have its own display font and accent colour, t
 </figure>
 ```
 
+## Table of Contents
+
+- **For a long page with several parts**, a list of links to its headings at the top (`nav.toc`), so readers can see what it covers and jump to what they need. A page with fewer than three parts doesn't need one.
+- **Built from the page's headings** by `design_system/js/toc.js`: the h2s that follow it in `<main>`, and their h3s with `data-ucl-toc-levels="3"`. A heading without an id gets one from its text. Headings inside `[data-ucl-toc-skip]` are left out.
+- **Hidden until it has two links**, and without JavaScript (the `hidden` attribute), so it never shows empty.
+- **Its title is a label, not a heading** (`.toc__title`), so it doesn't change the page's outline. The `nav`'s `aria-label` repeats it, for screen reader landmarks.
+- On the Library website, it's the Table of contents block.
+
+```html
+<nav class="toc" aria-label="On this page" data-ucl-toc data-ucl-toc-levels="3" hidden>
+  <p class="toc__title">On this page</p>
+  <ul class="toc__list"></ul>
+</nav>
+<script src="/static/design_system/js/toc.js"></script>
+```
+
 ## Accordions
 
 - When an accordion's labels act as section titles, make each `.accordion-header` a heading one level below the section it sits in.

@@ -14,6 +14,7 @@ from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Page
 
+from base.alt_text import page_alt_text_warnings
 from base.models import (
     BlockQuoteBlock,
     ButtonGroupBlock,
@@ -32,6 +33,7 @@ from base.models import (
     VideoEmbedBlock,
     page_has_sidebar,
 )
+from public.models import StandardPage
 from reusable_content.models import ReusableContent
 
 
@@ -522,43 +524,84 @@ class BlockPickerTestCase(TestCase):
 
 
 class AltTextTestCase(TestCase):
-    """Alt text rules ported from the BMRC site (base/alt_text.py)."""
+    """
+    Alt text rules ported from the BMRC site (base/alt_text.py). Since review
+    round 4 they warn after saving instead of stopping the save.
+    """
 
     @classmethod
     def setUpTestData(cls):
         cls.image = make_image()
 
-    def clean(self, **fields):
+    def warnings(self, *blocks):
+        page = StandardPage(title="Alt", body=list(blocks))
+        return page_alt_text_warnings(page)
+
+    def image_block(self, **fields):
         block = ImageBlock()
-        return block.clean(
+        return (
+            "image",
             block.to_python(
                 {"image": self.image.pk, "alignment": "fullwidth", **fields}
-            )
+            ),
         )
 
-    def test_lazy_alt_text_is_refused(self):
+    def test_lazy_alt_text_warns_but_saves(self):
         for alt in ["IMG_1234.jpg", "photo", "n/a", "https://a.example/x"]:
-            with self.subTest(alt=alt), self.assertRaises(StructBlockValidationError):
-                self.clean(alt_text=alt)
+            with self.subTest(alt=alt):
+                value = self.image_block(alt_text=alt)
+                ImageBlock().clean(value[1])
+                self.assertEqual(len(self.warnings(value)), 1)
 
-    def test_described_or_decorative_images_save(self):
-        self.clean(alt_text="Students reading in the Harper reading room")
-        html = ImageBlock().render(self.clean(decorative=True))
-        self.assertIn('alt=""', html)
+    def test_described_or_decorative_images_dont_warn(self):
+        good = self.image_block(alt_text="Students reading in the Harper reading room")
+        decorative = self.image_block(decorative=True)
+        self.assertEqual(self.warnings(good, decorative), [])
+        self.assertIn('alt=""', ImageBlock().render(decorative[1]))
 
     def test_a_blank_alt_falls_back_to_a_good_image_description(self):
-        with self.assertRaises(StructBlockValidationError):
-            self.clean()
+        self.assertEqual(len(self.warnings(self.image_block())), 1)
         self.image.description = "The reading room's long oak tables"
         self.image.save()
-        html = ImageBlock().render(self.clean())
+        value = self.image_block()
+        self.assertEqual(self.warnings(value), [])
+        html = ImageBlock().render(value[1])
         self.assertIn('alt="The reading room&#x27;s long oak tables"', html)
 
-    def test_images_in_rich_text_need_a_real_description(self):
+    def test_images_in_rich_text_warn_without_a_real_description(self):
         block = ParagraphBlock()
         bad = f'<embed embedtype="image" id="{self.image.pk}" alt="DSC_0042.JPG" format="left"/>'
-        with self.assertRaises(ValidationError):
-            block.clean(block.to_python({"paragraph": bad}))
+        value = block.to_python({"paragraph": bad})
+        block.clean(value)
+        self.assertEqual(len(self.warnings(("paragraph", value))), 1)
         # Blank alt text marks the image decorative.
-        blank = bad.replace("DSC_0042.JPG", "")
-        block.clean(block.to_python({"paragraph": blank}))
+        blank = block.to_python({"paragraph": bad.replace("DSC_0042.JPG", "")})
+        self.assertEqual(self.warnings(("paragraph", blank)), [])
+
+
+class ScriptFreeRawHTMLBlockTestCase(TestCase):
+    def test_scripts_are_refused(self):
+        from base.models import ScriptFreeRawHTMLBlock
+
+        block = ScriptFreeRawHTMLBlock()
+        for html in [
+            "<script src='x.js'></script>",
+            "<SCRIPT>alert(1)</SCRIPT>",
+            '<img src="x" onerror="alert(1)">',
+            '<a href="javascript:alert(1)">x</a>',
+        ]:
+            with self.subTest(html=html), self.assertRaises(ValidationError):
+                block.clean(html)
+        block.clean('<iframe src="https://example.org/" title="Map"></iframe>')
+        block.clean("<p>The onboarding script is online.</p>")
+
+
+class TableOfContentsBlockTestCase(TestCase):
+    def test_renders_a_hidden_nav_for_toc_js(self):
+        from base.models import TableOfContentsBlock
+
+        block = TableOfContentsBlock()
+        html = block.render(block.to_python({"levels": "3"}))
+        self.assertIn('aria-label="On this page"', html)
+        self.assertIn('data-ucl-toc-levels="3"', html)
+        self.assertIn("hidden", html)

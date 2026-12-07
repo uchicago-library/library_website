@@ -10,8 +10,8 @@ from base.models import (
     ContactFields,
     DefaultBodyFields,
     PublicBasePage,
-    RawHTMLBlock,
     ReusableContentBlock,
+    ScriptFreeRawHTMLBlock,
 )
 from library_website.settings import LIBCHAT_WIDGET_URL, PHONE_ERROR_MSG, PHONE_FORMAT
 
@@ -25,7 +25,7 @@ class AskPage(PublicBasePage, ContactFields):
         [
             ("paragraph", RichTextBlock()),
             ("reusable_content_block", ReusableContentBlock()),
-            ("html", RawHTMLBlock()),
+            ("html", ScriptFreeRawHTMLBlock()),
         ],
         null=True,
         blank=True,

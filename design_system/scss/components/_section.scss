@@ -10,6 +10,9 @@
 /// viewport.
 .section {
   position: relative;
+  // A band starts below a floated image (an exhibit's or a collection's
+  // thumbnail, an image block aligned left or right) rather than beside it.
+  clear: both;
   margin-bottom: $spacer * 1.5;
   overflow: hidden;
   border-radius: var(--bs-border-radius-lg);

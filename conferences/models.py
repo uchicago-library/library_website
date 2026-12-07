@@ -8,11 +8,12 @@ from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     AbstractButton,
-    DefaultBodyFields,
     LinkedTextOrLogo,
     PublicBasePage,
     SocialMediaFields,
+    StandardBodyFields,
 )
 from base.page_theme import page_theme_style
 
@@ -122,7 +123,7 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
     secondary_registration_heading = models.CharField(max_length=40, blank=True)
     secondary_registration_description = models.TextField(blank=True)
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
     )
 
     # Panels and subpage types
@@ -131,7 +132,7 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
         + [
             MultiFieldPanel(
                 [
-                    FieldPanel("banner_image"),
+                    FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP),
                     FieldPanel("banner_title"),
                     FieldPanel("banner_subtitle"),
                 ],
@@ -297,7 +298,7 @@ class ConferenceSubPage(PublicBasePage):
     """
 
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
     )
 
     content_panels = (

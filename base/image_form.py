@@ -14,7 +14,9 @@ class ImageForm(BaseImageForm):
     It isn't required: Wagtail's uploader creates the image before this form
     is shown, so "required on upload" would mean required on every later
     edit of the thousands of images that have none. Blocks fall back to it,
-    and refuse an image with neither alt text nor a good description.
+    and a page warns after saving about an image with neither alt text nor
+    a good description. This check stays an error: it only looks at text
+    the editor is typing, never at stored descriptions.
     """
 
     def __init__(self, *args, **kwargs):

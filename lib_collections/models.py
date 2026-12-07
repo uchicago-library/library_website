@@ -27,7 +27,12 @@ from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
-from base.models import DefaultBodyFields, PublicBasePage
+from base.models import (
+    BANNER_IMAGE_HELP,
+    DefaultBodyFields,
+    PublicBasePage,
+    StandardBodyFields,
+)
 from base.page_theme import page_theme_style
 from library_website.settings import (
     COLLECTION_OBJECT_TRUNCATE,
@@ -739,7 +744,7 @@ class CollectionPage(RoutablePageMixin, PublicBasePage):
     acknowledgments = models.TextField(null=False, blank=True, default="")
     short_abstract = models.TextField(null=False, blank=False, default="")
     full_description = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
         null=True,
     )
@@ -1928,7 +1933,7 @@ class ExhibitPage(PublicBasePage):
         null=False, blank=False, default="", help_text="Shown in Exhibit browse view"
     )
     full_description = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
         null=True,
     )
@@ -2051,8 +2056,24 @@ class ExhibitPage(PublicBasePage):
     web_exhibit_panels = [
         MultiFieldPanel(
             [
-                FieldPanel("web_exhibit"),
-                FieldPanel("banner_image"),
+                # Review round 4: the field's own help ("Turns on custom
+                # styling") predates the design system; the theme no longer
+                # depends on it. Set here, so no migration.
+                FieldPanel(
+                    "web_exhibit",
+                    heading="This page is a web exhibit",
+                    help_text=(
+                        "Tick when this page and the pages below it are the "
+                        "online exhibition. It's then found by “Web "
+                        "exhibits only” in the exhibits list, and listings "
+                        "link to it as the web exhibit. Its description shows "
+                        "no thumbnail beside it, and its footer image shows "
+                        "at the bottom. For an online exhibition hosted "
+                        "elsewhere, leave it unticked and use “Web Exhibit "
+                        "URL”."
+                    ),
+                ),
+                FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP),
                 FieldPanel("banner_feature"),
                 FieldPanel("banner_title"),
                 FieldPanel("banner_subtitle"),
@@ -2393,7 +2414,7 @@ class ExhibitChildPage(PublicBasePage):
     """
 
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
     )
 

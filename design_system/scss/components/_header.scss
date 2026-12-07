@@ -2,10 +2,11 @@ $global-navbar-bg: $primary;
 $global-navbar-bg-open: darken($primary, 10%);
 $global-navbar-bg-mobile: darken($primary, 5%);
 
-/// Loop's navigation bar: the olive green Loop has always had, so staff can
-/// tell the intranet from the public site at a glance. White text on it is
-/// 5.04:1. Use with `.global-navbar--loop`.
-$ucl-loop-navbar-bg: #6e7337;
+/// Loop's navigation bar: grey rather than the public site's maroon, so
+/// staff can tell the intranet from it at a glance, as Loop's grey bar did
+/// before the redesign. Dark Greystone; white text on it is 8.2:1. Use with
+/// `.global-navbar--loop`.
+$ucl-loop-navbar-bg: $ucl-greystone-darker;
 $global-navbar-item-hover: darken($primary, 15%);
 
 header[role='banner'] {
@@ -281,7 +282,7 @@ header[role='banner'] {
   }
 }
 
-/// Loop's navigation bar, in its own olive green rather than maroon. Goes on
+/// Loop's navigation bar, in grey rather than maroon. Goes on
 /// `.global-navbar` in Loop's header only.
 .global-navbar--loop {
   --global-navbar-bg: #{$ucl-loop-navbar-bg};

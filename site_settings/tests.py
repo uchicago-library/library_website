@@ -130,3 +130,67 @@ class TestLoopNavigation(TestCase):
             'data-ga-label="Departments">Departments</a>',
             html,
         )
+
+
+class TestCSSFixes(TestCase):
+    """The admin's CSS fixes (review round 4 of #1109)."""
+
+    def render(self, page=None, path="/"):
+        from django.template import Context, Template
+        from django.test import RequestFactory
+
+        request = RequestFactory().get(path)
+        return Template("{% load css_fixes %}{% css_fixes %}").render(
+            Context({"request": request, "page": page})
+        )
+
+    def test_fixes_apply_by_scope(self):
+        from wagtail.models import Page
+
+        from site_settings.models import CSSFix
+
+        parent = Page.objects.get(depth=2)
+        child = parent.add_child(instance=Page(title="Child", slug="css-child"))
+        CSSFix.objects.create(name="All", scope=CSSFix.ALL, css="body{color:red}")
+        CSSFix.objects.create(
+            name="Below", scope=CSSFix.PAGE_AND_BELOW, page=parent, css="a>b{}"
+        )
+        CSSFix.objects.create(
+            name="Only", scope=CSSFix.PAGE, page=parent, css=".only{}"
+        )
+        CSSFix.objects.create(name="Path", scope=CSSFix.PATH, path="/scrc/", css=".p{}")
+        CSSFix.objects.create(name="Off", scope=CSSFix.ALL, enabled=False, css=".off{}")
+        html = self.render(child, "/elsewhere/")
+        self.assertIn("body{color:red}", html)
+        self.assertIn("a>b{}", html)  # not escaped
+        self.assertNotIn(".only", html)
+        self.assertNotIn(".p{}", html)
+        self.assertNotIn(".off", html)
+        self.assertIn(".only{}", self.render(parent))
+        self.assertIn(".p{}", self.render(None, "/scrc/visiting/"))
+
+    def test_css_cant_close_the_style_element(self):
+        from site_settings.models import CSSFix
+
+        fix = CSSFix(name="Bad", scope=CSSFix.ALL, css="</style><script>x</script>")
+        with self.assertRaises(ValidationError):
+            fix.full_clean()
+        fix.save()
+        self.assertNotIn("script", self.render())
+
+    def test_only_superusers_can_manage_fixes(self):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+
+        from site_settings.models import CSSFix
+        from site_settings.wagtail_hooks import SuperuserOnlyPermissionPolicy
+
+        User = get_user_model()
+        editor = User.objects.create_user("editor", password="x")
+        editor.user_permissions.add(
+            *Permission.objects.filter(codename__endswith="cssfix")
+        )
+        boss = User.objects.create_superuser("boss", password="x")
+        policy = SuperuserOnlyPermissionPolicy(CSSFix)
+        self.assertFalse(policy.user_has_permission(editor, "change"))
+        self.assertTrue(policy.user_has_permission(boss, "change"))

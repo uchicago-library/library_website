@@ -7,3 +7,14 @@
 .alert a:not(.btn) {
   color: var(--bs-alert-link-color);
 }
+
+/// An alert's message, as rich text, followed by a link to more: the link
+/// continues the last paragraph's line rather than starting its own. Goes on
+/// the element holding the paragraphs and the link.
+.alert-content > p:last-of-type {
+  display: inline;
+
+  + a {
+    margin-inline-start: 0.25em;
+  }
+}

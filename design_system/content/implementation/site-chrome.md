@@ -3,7 +3,7 @@ title: "Site Chrome"
 description: "The header and footer that frame every Library page, and the markup to reuse them."
 ---
 
-On the Library website itself, the header and footer are `base/templates/base/includes/bs5/header.html` and `footer.html`, included by the public base template `base/templates/base/public_base_bs5.html`. Loop, the staff intranet, has its own: `loop_header.html`, with Loop's sections in the global navbar and the Loop search, in Loop's olive green (`.global-navbar--loop`) so staff can tell the intranet from the public site, and `loop_footer.html`, included by `base/templates/base/intranet_base_bs5.html`. Both bases load the same stylesheets from `bs5/head_assets.html`.
+On the Library website itself, the header and footer are `base/templates/base/includes/bs5/header.html` and `footer.html`, included by the public base template `base/templates/base/public_base_bs5.html`. Loop, the staff intranet, has its own: `loop_header.html`, with Loop's sections in the global navbar and the Loop search, in grey (`.global-navbar--loop`, Dark Greystone) so staff can tell the intranet from the public site, and `loop_footer.html`, included by `base/templates/base/intranet_base_bs5.html`. Both bases load the same stylesheets from `bs5/head_assets.html`.
 
 The navigation bar's links are not in those templates: editors keep them in Wagtail, under Settings › Main navigation, one menu per site (the public site's dropdowns, Loop's sections), and `bs5/main_nav.html` renders them with the markup below. Saving the setting clears the page cache, so a change shows at once. The older header that `/external-include/` serves to other sites doesn't read the setting.
 
