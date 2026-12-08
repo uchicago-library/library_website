@@ -32,6 +32,7 @@ from base.models import (
     DefaultBodyFields,
     PublicBasePage,
     StandardBodyFields,
+    widget_tabs,
 )
 from base.page_theme import page_theme_style
 from library_website.settings import (
@@ -2098,7 +2099,7 @@ class ExhibitPage(PublicBasePage):
                 FieldPanel("enable_index"),
                 FieldPanel("display_hierarchical_listing"),
             ],
-            heading="Auto-generated Sitemap",
+            heading="List of child pages",
         ),
     ]
 
@@ -2223,7 +2224,7 @@ class ExhibitPage(PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
             ObjectList(web_exhibit_panels, heading="Web Exhibit"),
         ]
     )

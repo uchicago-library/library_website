@@ -215,3 +215,20 @@ def warn_about_alt_text(request, page):
 
 hooks.register("after_create_page", warn_about_alt_text)
 hooks.register("after_edit_page", warn_about_alt_text)
+
+
+@hooks.register("register_admin_urls")
+def child_menus_urls():
+    from base.child_menus import child_menus_view
+
+    return [
+        re_path(r"^pages/(\d+)/child-menus/$", child_menus_view, name="child_menus")
+    ]
+
+
+@hooks.register("register_page_header_buttons")
+def child_menus_header_button(page, user, view_name, next_url=None):
+    """ "Show child pages in menus" in the page's "…" menu (review round 5)."""
+    from base.child_menus import ChildMenusButton
+
+    yield ChildMenusButton(page=page, user=user, priority=72)

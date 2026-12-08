@@ -73,8 +73,10 @@
 /// A video embedded from Wagtail rich text. Wagtail sets the box's
 /// `padding-bottom` from the video's own aspect ratio; this makes the frame
 /// fill it. For a video block, use Bootstrap's `.ratio.ratio-16x9` instead.
+/// It starts below a floated image (see `.ratio`).
 .responsive-object {
   position: relative;
+  clear: both;
   margin-bottom: $spacer;
 
   iframe,
@@ -86,6 +88,13 @@
     width: 100%;
     height: 100%;
   }
+}
+
+/// An embed's frame (Bootstrap's `.ratio`, as in the video block) starts
+/// below a floated image. Its box spans the column under the float, and its
+/// absolutely placed frame was drawn on top of the image (review round 5).
+.ratio {
+  clear: both;
 }
 
 /// The larger image inside the lightbox modal. It fits the screen whatever

@@ -32,9 +32,10 @@ from wagtailcache.cache import clear_cache
 from base.models import (
     BANNER_IMAGE_HELP,
     ContactPersonBlock,
-    DefaultBodyFields,
+    NewsBodyFields,
     PublicBasePage,
     RelatedExhibitBlock,
+    widget_tabs,
 )
 from lib_collections.models import get_current_exhibits
 from library_website.settings import (
@@ -197,7 +198,7 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 
@@ -348,6 +349,9 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
 
 
 class LibNewsPage(PublicBasePage):
+    # Kept out of menus by default, unlike other pages (review round 5):
+    # there are hundreds, and section menus would list them all.
+    show_in_menus_default = False
 
     def __init__(self, *args, **kwargs):
         super(LibNewsPage, self).__init__(*args, **kwargs)
@@ -356,7 +360,7 @@ class LibNewsPage(PublicBasePage):
         )
 
     body = StreamField(
-        DefaultBodyFields(),
+        NewsBodyFields(),
     )
     thumbnail = models.ForeignKey(
         "wagtailimages.Image",
@@ -527,7 +531,7 @@ class LibNewsPage(PublicBasePage):
                 FieldPanel("view_more_link"),
                 FieldPanel("change_to_callout"),
             ],
-            heading="Rich Text",
+            heading="Quicklinks",
         ),
         FieldPanel("exhibit_story_hours_override"),
     ]
@@ -537,7 +541,7 @@ class LibNewsPage(PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 

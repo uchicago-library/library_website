@@ -605,3 +605,62 @@ class TableOfContentsBlockTestCase(TestCase):
         self.assertIn('aria-label="On this page"', html)
         self.assertIn('data-ucl-toc-levels="3"', html)
         self.assertIn("hidden", html)
+
+
+class Round5EditorTestCase(TestCase):
+    """Editor changes from review round 5 of #1109."""
+
+    def test_sidebar_widgets_get_their_own_tab(self):
+        from public.models import StandardPage
+
+        tabs = {tab.heading: tab for tab in StandardPage.edit_handler.children}
+        self.assertIn("Sidebar", tabs)
+        self.assertIn("Widgets", tabs)
+        sidebar = [p.heading for p in tabs["Sidebar"].children]
+        widgets = [p.heading for p in tabs["Widgets"].children]
+        self.assertIn("Quicklinks", sidebar)
+        self.assertIn("Search Widget", widgets)
+        self.assertNotIn("Quicklinks", widgets)
+
+    def test_news_articles_hide_listings_from_the_picker(self):
+        from base.models import NewsBodyFields
+
+        retired = NewsBodyFields.RETIRED_BLOCKS
+        self.assertIn("page_listing", retired)
+        self.assertIn("staff_listing", retired)
+        self.assertIn("page_listing", NewsBodyFields().child_blocks)
+
+    def test_new_pages_start_in_menus_except_staff_and_news(self):
+        from lib_news.models import LibNewsPage
+        from public.models import StandardPage
+        from staff.models import StaffPage
+
+        self.assertTrue(StandardPage().show_in_menus)
+        self.assertFalse(StaffPage().show_in_menus)
+        self.assertFalse(LibNewsPage().show_in_menus)
+
+
+class ChildMenusTestCase(TestCase):
+    def test_ticks_menus_on_children_live_and_in_drafts(self):
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        from staff.models import StaffPage
+
+        parent = Page.objects.get(depth=2)
+        # A staff page needs no staff of its own, and has the menu fields.
+        child = parent.add_child(
+            instance=StaffPage(title="Child", cnetid="cmchild", show_in_menus=False)
+        )
+        child.save_revision()  # an unpublished draft
+        user = get_user_model().objects.create_superuser("cm", password="x")
+        self.client.force_login(user)
+        url = reverse("child_menus", args=[parent.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.post(url, {"scope": "children"})
+        child = StaffPage.objects.get(pk=child.pk)
+        self.assertTrue(child.show_in_menus)
+        self.assertTrue(child.show_sidebar)
+        draft = child.get_latest_revision_as_object()
+        self.assertTrue(draft.show_in_menus)
+        self.assertTrue(draft.show_sidebar)

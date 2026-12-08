@@ -29,6 +29,7 @@ from wagtail.admin.panels import (
     MultiFieldPanel,
     ObjectList,
     PageChooserPanel,
+    Panel,
     TabbedInterface,
 )
 from wagtail.admin.staticfiles import versioned_static
@@ -781,22 +782,36 @@ LEFT_SIDEBAR_FIELD_PANELS = [
         "start_sidebar_from_here",
         heading="Start a sidebar menu here",
         help_text=(
-            "Makes this page the top of a left sidebar menu, titled with its "
-            "name. The menu lists its child pages, and theirs, that are shown "
-            "in menus. Pages below this one show that menu when they have "
-            "“Show the sidebar menu” ticked."
+            "When visiting this page or its children, the left side menu will "
+            "be scoped to them. Children must have “Show in menus” "
+            "enabled to be listed."
         ),
     ),
-    FieldPanel(
-        "show_sidebar",
-        heading="Show the sidebar menu on this page",
-        help_text=(
-            "Shows the menu of the nearest page above this one (or this page) "
-            "that starts a sidebar menu. It isn't inherited: tick it on each "
-            "page that should show the menu."
-        ),
-    ),
+    FieldPanel("show_sidebar", heading="Show the sidebar menu on this page"),
 ]
+
+
+class ChildMenusLinkPanel(Panel):
+    """
+    In the Menus panel of a page with child pages: a link to tick the menu
+    settings on all of them at once (base/child_menus.py, review round 5).
+    """
+
+    class BoundPanel(Panel.BoundPanel):
+        template_name = "base/admin/child_menus_panel.html"
+
+        def is_shown(self):
+            page = self.instance
+            return bool(page and page.pk and page.get_children_count())
+
+        def get_context_data(self, parent_context=None):
+            from django.urls import reverse
+
+            context = super().get_context_data(parent_context)
+            context["url"] = reverse("child_menus", args=[self.instance.pk])
+            return context
+
+
 PAGE_SEARCH_ENGINE_PANEL = MultiFieldPanel(
     [FieldPanel("slug"), FieldPanel("seo_title"), FieldPanel("search_description")],
     heading="For search engines",
@@ -1353,6 +1368,67 @@ class ButtonGroupBlock(StructBlock):
                 {"text": "See study spaces", "link_external": "https://example.com/"},
             ],
         }
+
+
+# The Widgets tab splits in two (review round 5 of #1109): what shows in the
+# right sidebar goes to a Sidebar tab; what shows in the main column (the
+# search box, the list of child pages, forms, the bands below the body)
+# stays on Widgets. A panel goes to Sidebar when it edits one of these.
+SIDEBAR_WIDGET_FIELDS = {
+    "quicklinks",
+    "quicklinks_title",
+    "view_more_link",
+    "view_more_link_label",
+    "change_to_callout",
+    "display_hours_in_right_sidebar",
+    "events_feed_url",
+    "enable_find_spaces",
+    "book_a_room_link",
+    "collection_page",
+    "widget_title",
+    "icon_link_items",
+    "more_icons_link",
+    "more_icons_link_label",
+    "reusable_content",
+    "twitter_page",
+    "facebook_page",
+    "hashtag",
+    "hashtag_page",
+    "instagram_page",
+    "youtube_page",
+    "blog_page",
+    "tumblr_page",
+    "snapchat_page",
+    "display_current_web_exhibits",
+    "contacts",
+}
+
+
+def _panel_field_names(panel):
+    """The fields and inline relations an unbound panel edits."""
+    names = set()
+    for child in getattr(panel, "children", None) or ():
+        names |= _panel_field_names(child)
+    for attr in ("field_name", "relation_name"):
+        if getattr(panel, attr, None):
+            names.add(getattr(panel, attr))
+    return names
+
+
+def widget_tabs(panels):
+    """
+    The Widgets and Sidebar tabs for a page's widget panels, leaving out
+    either when it would be empty. Use as *widget_tabs(widget_content_panels)
+    in a TabbedInterface.
+    """
+    sidebar = [p for p in panels if _panel_field_names(p) & SIDEBAR_WIDGET_FIELDS]
+    main = [p for p in panels if p not in sidebar]
+    tabs = []
+    if main:
+        tabs.append(ObjectList(main, heading="Widgets"))
+    if sidebar:
+        tabs.append(ObjectList(sidebar, heading="Sidebar"))
+    return tabs
 
 
 def page_has_sidebar(parent_context):
@@ -2372,6 +2448,22 @@ class StandardBodyFields(DefaultBodyFields):
         required = False
 
 
+class NewsBodyFields(DefaultBodyFields):
+    """
+    A news article's body: the default blocks, without the page and staff
+    listings, which an article has no use for (review round 5 of #1109).
+    Hidden from the picker, so stored ones still render and stay editable.
+    """
+
+    RETIRED_BLOCKS = DefaultBodyFields.RETIRED_BLOCKS + (
+        "page_listing",
+        "staff_listing",
+    )
+
+    class Meta:
+        required = False
+
+
 class RawHTMLBodyField(StreamBlock):
     """
     Streamfield for raw HTML.
@@ -2412,11 +2504,14 @@ class BasePageWithoutStaffPageForeignKeys(
     )
 
     content_panels = AbstractBaseWithoutStaffPageForeignKeys.content_panels
+    # New pages start listed in menus (review round 5 of #1109).
+    show_in_menus_default = True
+
     left_sidebar_panels = AbstractBase.left_sidebar_panels
     promote_panels = [
         PAGE_SEARCH_ENGINE_PANEL,
         MultiFieldPanel(
-            [SHOW_IN_MENUS_PANEL, *LEFT_SIDEBAR_FIELD_PANELS],
+            [SHOW_IN_MENUS_PANEL, *LEFT_SIDEBAR_FIELD_PANELS, ChildMenusLinkPanel()],
             heading="Menus",
         ),
     ]
@@ -2513,16 +2608,10 @@ class PublicBasePage(BasePage):
     display_hierarchical_listing = models.BooleanField(default=False)
 
     # Promote fields
-    exclude_from_search_engines = models.BooleanField(
-        default=False,
-        help_text="Tells search engines not to index the page with a meta robots noindex tag",
-    )
-    exclude_from_site_search = models.BooleanField(
-        default=False, help_text="Excludes the page from the public site search"
-    )
-    exclude_from_sitemap_xml = models.BooleanField(
-        default=False, help_text="Excludes the page from the Google sitemap.xml"
-    )
+    # No help texts since review round 5: the labels say it.
+    exclude_from_search_engines = models.BooleanField(default=False)
+    exclude_from_site_search = models.BooleanField(default=False)
+    exclude_from_sitemap_xml = models.BooleanField(default=False)
 
     # Workshops and Events
     events_feed_url = models.URLField(
@@ -3355,7 +3444,7 @@ follow a strict schema. Contact DLDC for help with this",
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 

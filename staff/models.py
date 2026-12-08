@@ -190,6 +190,10 @@ class StaffPage(BasePageWithoutStaffPageForeignKeys):
     Staff profile content type.
     """
 
+    # Kept out of menus by default, unlike other pages (review round 5):
+    # there are hundreds, and section menus would list them all.
+    show_in_menus_default = False
+
     base_form_class = StaffPageForm
     subpage_types = ["base.IntranetPlainPage"]
     # editable by HR.

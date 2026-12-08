@@ -114,3 +114,22 @@ h6 {
 :where(main) :where(.text-center p, p.text-center, .text-center blockquote) {
   margin-inline: auto;
 }
+
+/// A heading that is a link, such as a card's or a list item's title, or a
+/// page title linking to its index, keeps the heading's look: its colour,
+/// without an underline. The underline appears on hover and keyboard focus.
+/// The heading's size and place mark it as a link to the item it names, as
+/// in any list of results; links inside running text keep their colour and
+/// underline (Typography › Links). Applies to `h1`–`h6` and `.h1`–`.h6`,
+/// not to buttons.
+:is(h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6) > a:not(.btn) {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.15em;
+  }
+}

@@ -36,6 +36,7 @@ from base.models import (
     ScriptFreeRawHTMLBlock,
     SocialMediaFields,
     StandardBodyFields,
+    widget_tabs,
 )
 from base.utils import unfold
 from public.utils import get_features
@@ -248,7 +249,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
                 FieldPanel("enable_index"),
                 FieldPanel("display_hierarchical_listing"),
             ],
-            heading="Auto-generated Sitemap",
+            heading="List of child pages",
         ),
         MultiFieldPanel(
             [
@@ -339,7 +340,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ObjectList(content_panels, heading="Content"),
             ObjectList(promote_fields, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 
@@ -753,7 +754,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 
@@ -1110,7 +1111,7 @@ class PublicRawHTMLPage(PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 

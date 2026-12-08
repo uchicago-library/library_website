@@ -39,6 +39,8 @@ The system applies this to paragraphs, block quotes and lists without a class in
 
 - Links are Lake, from `$link-color`, and never maroon, which is reserved for calls to action. See [Color](/design/guidelines/color/).
 - Leave links in the default colour. Of Bootstrap's `.link-*` classes, only `.link-info` matches the interactive role; the others would make a link read as a status.
+- **A heading that is a link** (a card's title, an item's title in a list of news or exhibits, a page title linking to its index) keeps the heading's colour, without an underline; the underline appears on hover and keyboard focus. The system does this for any `a` directly inside `h1`–`h6` or `.h1`–`.h6`, so templates need no class. Its size and place already say it's a link to the item it names, and a page of underlined, blue headings is hard to scan. Links in running text keep their colour and underline: there, colour alone wouldn't set them apart from the words around them.
+- **A link card** responds as a whole: on hover or focus its border turns Lake and its title is underlined. See [Cards](/design/implementation/components/#cards).
 
 ## Tables
 

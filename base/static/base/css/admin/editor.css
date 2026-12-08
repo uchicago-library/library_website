@@ -36,3 +36,27 @@
   margin-bottom: 1rem;
   list-style-type: disclosure-open;
 }
+
+/*
+  The "+" buttons between blocks are faded until hovered or focused (review
+  round 5 of #1109): a long page has one between every two blocks, and at
+  full strength they pulled the eye from the content. A body with no blocks
+  yet keeps its one button at full strength. Keyboard focus shows it in full.
+*/
+.c-sf-add-button {
+  opacity: 0.3;
+  transition: opacity 0.15s ease;
+}
+
+.c-sf-add-button:hover,
+.c-sf-add-button:focus-visible,
+.c-sf-add-button[aria-expanded='true'],
+.c-sf-container:not(:has(.c-sf-container__block-container)) .c-sf-add-button {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-sf-add-button {
+    transition: none;
+  }
+}
