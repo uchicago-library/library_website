@@ -1,6 +1,6 @@
 import base64
 import json
-from http.client import HTTPSConnection
+from http.client import HTTPException, HTTPSConnection
 from tempfile import NamedTemporaryFile
 
 import requests
@@ -53,6 +53,11 @@ def get_xml_from_directory_api(url):
     headers = {"Authorization": "Basic %s" % userAndPass}
     c.request("GET", xml_path, headers=headers)
     result = c.getresponse()
+    if result.status != 200:
+        raise HTTPException(
+            "Directory API returned %s %s for %s"
+            % (result.status, result.reason, xml_path)
+        )
     return result.read()
 
 
