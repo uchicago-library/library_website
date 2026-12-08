@@ -2,7 +2,7 @@
 {% load wagtailcore_tags %}
 {% comment %}
   Finding aids from Special Collections: a search, the views (by title, by
-  topic, with digital content) as an underline nav, and each view's list.
+  topic, with online content) as an underline nav, and each view's list.
   The title view pages through every finding aid with the pagination
   partial, or lists one letter's.
 
@@ -24,7 +24,7 @@
     <ul class="nav nav-underline">
       <li class="nav-item"><a class="nav-link{% if view == 'title' and not searchq %} active{% endif %}" href="?view=title&amp;browse=all"{% if view == 'title' and not searchq %} aria-current="page"{% endif %}>By title</a></li>
       <li class="nav-item"><a class="nav-link{% if view == 'topics' %} active{% endif %}" href="?view=topics"{% if view == 'topics' %} aria-current="page"{% endif %}>By topic</a></li>
-      <li class="nav-item"><a class="nav-link{% if view == 'digitized' %} active{% endif %}" href="?view=digitized"{% if view == 'digitized' %} aria-current="page"{% endif %}>With digital content</a></li>
+      <li class="nav-item"><a class="nav-link{% if view == 'digitized' %} active{% endif %}" href="?view=digitized"{% if view == 'digitized' %} aria-current="page"{% endif %}>With online content</a></li>
     </ul>
   </nav>
 
@@ -90,7 +90,7 @@
     </ul>
 
   {% elif view == 'digitized' and digitizedlist %}
-    <h2>Finding aids with digitized content</h2>
+    <h2>Finding aids with online content</h2>
     <ul class="list-unstyled" data-ga-subcategory="Digitized">
       {% for d0, d1, d2 in digitizedlist %}
         <li class="py-3 border-bottom">

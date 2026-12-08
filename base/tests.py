@@ -1,6 +1,7 @@
 import json
 import sys
 from datetime import datetime, timedelta
+from http.client import HTTPException
 from io import StringIO
 from unittest.mock import patch
 
@@ -31,7 +32,7 @@ from base.models import (
     build_page_listing,
     get_available_path_under,
 )
-from base.utils import get_hours_by_id, get_json_for_library
+from base.utils import get_hours_by_id, get_json_for_library, get_xml_from_directory_api
 from lib_news.templatetags.lib_news_tags import badge_color
 from news.models import NewsPage
 from public.models import LocationPage, StandardPage, StandardPageCarouselItem
@@ -520,6 +521,28 @@ class TestUtilityFunctions(TestCase):
         crerar = 1373
         assert len(get_hours_by_id(crerar)) > 1
         self.assertEqual(get_hours_by_id(999), "Unavailable")
+
+    @patch("base.utils.HTTPSConnection")
+    def test_get_xml_from_directory_api_raises_on_non_200(self, mock_connection):
+        response = mock_connection.return_value.getresponse.return_value
+        response.status = 302
+        response.reason = "Found"
+        with self.assertRaisesRegex(HTTPException, "302 Found"):
+            get_xml_from_directory_api(
+                "https://directory.uchicago.edu/api/v2/divisions/16.xml"
+            )
+
+    @patch("base.utils.HTTPSConnection")
+    def test_get_xml_from_directory_api_returns_body_on_200(self, mock_connection):
+        response = mock_connection.return_value.getresponse.return_value
+        response.status = 200
+        response.read.return_value = b"<responseData/>"
+        self.assertEqual(
+            get_xml_from_directory_api(
+                "https://directory.uchicago.edu/api/v2/divisions/16.xml"
+            ),
+            b"<responseData/>",
+        )
 
 
 class TestAssignUnitLocationCommand(TestCase):
