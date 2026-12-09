@@ -1,22 +1,25 @@
-{% load cache staff_tags wagtailimages_tags %}
+{% load cache staff_tags wagtailimages_tags image_tags %}
 {% comment %}
   One staff member in a directory list (the public directory and Loop's
   staff index): photo, name with pronouns, title and department, contact
-  details, and subject specialties. Cached for a day per person; the key
-  changed with the redesign so no old markup is served (bump it when the
-  markup changes).
+  details, and subject specialties as tags. A row, not a card: a directory
+  is for looking someone up, so names line up down one edge to scan. The
+  name links only to a public profile (StaffPublicPage), since the staff
+  page itself is on the intranet. A photo whose file is missing falls back
+  to the placeholder. Cached for a day per person; bump the key when the
+  markup changes, so no old markup is served.
 
   Context: staff_page, default_image.
 {% endcomment %}
-{% cache 86400 staff_directory_listing_bs5_2 staff_page.cnetid %}
+{% cache 86400 staff_directory_listing_bs5_3 staff_page.cnetid %}
   <li class="d-flex gap-3 py-3 border-bottom">
-    {% if staff_page.profile_picture %}
-      {% picture staff_page.profile_picture format-{avif,jpeg} fill-{80x80,160x160} sizes="80px" class="rounded flex-shrink-0" alt="" loading="lazy" %}
-    {% elif default_image %}
-      {% picture default_image format-{avif,jpeg} fill-{80x80,160x160} sizes="80px" class="rounded flex-shrink-0" alt="" loading="lazy" %}
-    {% endif %}
+    {% with photo=staff_page.profile_picture|with_file|default:default_image|with_file %}
+      {% if photo %}
+        {% picture photo format-{avif,jpeg} fill-{80x80,160x160} sizes="80px" class="rounded flex-shrink-0" alt="" loading="lazy" %}
+      {% endif %}
+    {% endwith %}
     <div class="row g-2 flex-grow-1">
-      <div class="col-md-5">
+      <div class="col-md-6">
         <h3 class="fs-6 fw-semibold mb-1">{% staff_public_page_link staff_page %}{% if staff_page.pronouns %} <span class="fw-normal text-muted">({{ staff_page.pronouns }})</span>{% endif %}</h3>
         <p class="small mb-0">
           {{ staff_page.position_title }}
@@ -25,22 +28,24 @@
           {% endwith %}
         </p>
       </div>
-      <div class="col-md-4 small">
+      <div class="col-md-6 small">
         <span class="visually-hidden">Contact {{ staff_page.first_name }}: </span>
         {% staff_email_addresses staff_page %}
         {% staff_faculty_exchanges_phone_numbers staff_page %}
         {% staff_libcal_schedules staff_page %}
       </div>
-      <div class="col-md-3 small">
-        {% if staff_page.staff_subject_placements.all %}
-          <ul class="list-unstyled mb-1" aria-label="{{ staff_page.first_name }}'s specialties">
-            {% staff_subjects staff_page %}
-          </ul>
-        {% endif %}
-        {% if staff_page.libguide_url %}
-          <a href="{{ staff_page.libguide_url }}">Subject guides<span class="visually-hidden"> by {{ staff_page.first_name }}</span></a>
-        {% endif %}
-      </div>
+      {% if staff_page.staff_subject_placements.all or staff_page.libguide_url %}
+        <div class="col-12 d-flex flex-wrap align-items-center gap-2">
+          {% if staff_page.staff_subject_placements.all %}
+            <ul class="tag-list" aria-label="{{ staff_page.first_name }}'s specialties">
+              {% staff_subjects staff_page %}
+            </ul>
+          {% endif %}
+          {% if staff_page.libguide_url %}
+            <a href="{{ staff_page.libguide_url }}" class="small">Subject guides<span class="visually-hidden"> by {{ staff_page.first_name }}</span></a>
+          {% endif %}
+        </div>
+      {% endif %}
     </div>
   </li>
 {% endcache %}

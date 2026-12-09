@@ -5,5 +5,5 @@
   Context: formats.
 {% endcomment %}
 {% for format in formats %}
-  <li class="list-inline-item">{% if format == 'Digital' %}<a href="/collex/?view=collections&amp;digital=on">Digital</a>{% else %}<a href="/collex/?view=collections&amp;format={{ format|urlencode }}">{{ format }}</a>{% endif %}</li>
+  <li class="list-inline-item">{% if format == 'Digital' %}<a href="/collex/collections/?digital=on">Digital</a>{% else %}<a href="/collex/collections/?format={{ format|urlencode }}">{{ format }}</a>{% endif %}</li>
 {% endfor %}

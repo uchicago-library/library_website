@@ -1,55 +1,51 @@
 {% comment %}
-  The exhibits view's tools: views and search, the subject and location
-  filters, the sort, and the limit to web exhibits.
+  The exhibits view's tools: views and search, then a filter bar
+  (Components › Forms) for subject, location and web exhibits, and the sort.
 
   Context: search, subject, subjects_pulldown, location, locations, sort,
   digital.
 {% endcomment %}
 {% include "lib_collections/collex_nav.html" with view="exhibits" search=search sort=sort placeholder="Search exhibits" only %}
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-labelledby="collex-browse-label" data-ga-subcategory="Filters">
-  <span id="collex-browse-label" class="me-1">Browse by</span>
-  <div class="dropdown">
-    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      {% if subject %}<span class="visually-hidden">Subject: </span>{{ subject }}{% else %}Subject{% endif %}
-    </button>
-    <ul class="dropdown-menu shadow">
-      {% if subject %}<li><a class="dropdown-item" href=".?view=exhibits{% if digital %}&amp;digital={{ digital|urlencode }}{% endif %}{% if location %}&amp;location={{ location|urlencode }}{% endif %}{% if sort %}&amp;sort={{ sort|urlencode }}{% endif %}">All subjects</a></li>{% endif %}
+<form action="/collex/exhibits/" method="get" class="filter-bar" aria-labelledby="collex-filter-label" data-ga-subcategory="Filters">
+  <span id="collex-filter-label" class="filter-bar-label">Filter</span>
+  {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+  <div class="filter-bar-field">
+    <label for="collex-subject">Subject</label>
+    <select class="form-select form-select-sm" id="collex-subject" name="subject">
+      <option value="">All subjects</option>
       {% for s in subjects_pulldown %}
-        <li><a class="dropdown-item{% if s == subject %} active{% endif %}" href=".?view=exhibits&amp;subject={{ s|urlencode }}{% if digital %}&amp;digital={{ digital|urlencode }}{% endif %}{% if location %}&amp;location={{ location|urlencode }}{% endif %}{% if sort %}&amp;sort={{ sort|urlencode }}{% endif %}"{% if s == subject %} aria-current="true"{% endif %}>{{ s }}</a></li>
+        <option value="{{ s }}"{% if s == subject %} selected{% endif %}>{{ s }}</option>
       {% endfor %}
-    </ul>
+    </select>
   </div>
-  <div class="dropdown">
-    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      {% if location %}<span class="visually-hidden">Location: </span>{{ location }}{% else %}Location{% endif %}
-    </button>
-    <ul class="dropdown-menu shadow">
-      {% if location %}<li><a class="dropdown-item" href=".?view=exhibits{% if sort %}&amp;sort={{ sort|urlencode }}{% endif %}">All locations</a></li>{% endif %}
+  <div class="filter-bar-field">
+    <label for="collex-location">Location</label>
+    <select class="form-select form-select-sm" id="collex-location" name="location">
+      <option value="">All locations</option>
       {% for l in locations %}
-        <li><a class="dropdown-item{% if l == location %} active{% endif %}" href=".?view=exhibits&amp;location={{ l|urlencode }}{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}{% if sort %}&amp;sort={{ sort|urlencode }}{% endif %}"{% if l == location %} aria-current="true"{% endif %}>{{ l }}</a></li>
+        <option value="{{ l }}"{% if l == location %} selected{% endif %}>{{ l }}</option>
       {% endfor %}
-    </ul>
+    </select>
   </div>
-  <div class="dropdown">
-    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      <span class="visually-hidden">Sort by: </span>{% if sort == 'exhibit_open_date' %}Opening date{% else %}Title{% endif %}
-    </button>
-    <ul class="dropdown-menu shadow">
-      <li><a class="dropdown-item{% if sort != 'exhibit_open_date' %} active{% endif %}" href=".?view=exhibits{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}{% if location %}&amp;location={{ location|urlencode }}{% endif %}{% if digital %}&amp;digital={{ digital|urlencode }}{% endif %}">Sort by title</a></li>
-      <li><a class="dropdown-item{% if sort == 'exhibit_open_date' %} active{% endif %}" href=".?view=exhibits&amp;sort=exhibit_open_date{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}{% if location %}&amp;location={{ location|urlencode }}{% endif %}{% if digital %}&amp;digital={{ digital|urlencode }}{% endif %}">Sort by opening date</a></li>
-    </ul>
+  <div class="filter-bar-field">
+    <label for="collex-digital">Type</label>
+    <select class="form-select form-select-sm" id="collex-digital" name="digital">
+      <option value="">All exhibits</option>
+      <option value="on"{% if digital == 'on' %} selected{% endif %}>Web exhibits</option>
+    </select>
   </div>
-  <form action="." method="get" class="d-flex align-items-center gap-2 ms-md-auto">
-    <div class="form-check mb-0">
-      <input class="form-check-input" type="checkbox" name="digital" id="collex-digital"{% if digital == 'on' %} checked{% endif %}>
-      <label class="form-check-label" for="collex-digital">Web exhibits only</label>
+  {% if not search %}
+    <div class="filter-bar-field filter-bar-sort">
+      <label for="collex-sort">Sort by</label>
+      <select class="form-select form-select-sm" id="collex-sort" name="sort">
+        <option value="">Title</option>
+        <option value="exhibit_open_date"{% if sort == 'exhibit_open_date' %} selected{% endif %}>Opening date</option>
+      </select>
     </div>
-    <input name="view" type="hidden" value="exhibits">
-    {% if location %}<input name="location" type="hidden" value="{{ location }}">{% endif %}
-    {% if search %}<input name="search" type="hidden" value="{{ search }}">{% endif %}
-    {% if sort %}<input name="sort" type="hidden" value="{{ sort }}">{% endif %}
-    {% if subject %}<input name="subject" type="hidden" value="{{ subject }}">{% endif %}
+  {% endif %}
+  <div class="filter-bar-actions">
     <button class="btn btn-default btn-sm" type="submit">Apply</button>
-  </form>
-</div>
+    {% if subject or location or digital %}<a href="/collex/exhibits/?{% if search %}search={{ search|urlencode }}&amp;{% endif %}{% if sort %}sort={{ sort|urlencode }}{% endif %}" class="small">Clear filters</a>{% endif %}
+  </div>
+</form>

@@ -50,6 +50,37 @@ class test_lib_collections_view(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_old_view_links_redirect_to_paths(self):
+        from lib_collections.views import collex_root
+
+        response = collex_root(
+            self.factory.get("/collex/?view=subjects&subject=Area+%26+Studies")
+        )
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response.url, "/collex/subjects/?subject=Area+%26+Studies")
+        self.assertEqual(
+            collex_root(self.factory.get("/collex/")).url, "/collex/collections/"
+        )
+        self.assertEqual(
+            collex_root(self.factory.get("/collex/?view=bogus&digital=on")).url,
+            "/collex/collections/?digital=on",
+        )
+
+    def test_view_from_path_with_filter_bar_and_tabs(self):
+        request = self.factory.get("/collex/exhibits/?search=maps")
+        request.user = self.user
+        html = collections(request, view="exhibits").content.decode()
+        self.assertIn('class="filter-bar"', html)
+        self.assertIn('href="/collex/collections/?search=maps"', html)
+        self.assertIn('action="/collex/exhibits/"', html)
+
+    def test_empty_search_shows_the_full_list(self):
+        request = self.factory.get("/collex/collections/?search=")
+        request.user = self.user
+        response = collections(request, view="collections")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Results for", response.content.decode())
+
     def test_view_collections(self):
         request = self.factory.get("/collection/?view=collections")
         request.user = self.user
@@ -64,7 +95,7 @@ class test_lib_collections_view(TestCase):
 
         self.assertContains(
             response,
-            '<input class="form-check-input" type="checkbox" name="digital" id="collex-digital" checked>',
+            '<option value="on" selected>Digital collections</option>',
             html=True,
         )
 

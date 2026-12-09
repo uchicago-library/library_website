@@ -1,21 +1,25 @@
 {% comment %}
-  The subjects view's tools: views and search, and the subject area filter.
+  The subjects view's tools: views and search, then a filter bar
+  (Components › Forms) for the subject area.
 
   Context: search, subject, subjects_pulldown.
 {% endcomment %}
 {% include "lib_collections/collex_nav.html" with view="subjects" search=search placeholder="Search subjects" only %}
 
-<div class="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-labelledby="collex-browse-label" data-ga-subcategory="Filters">
-  <span id="collex-browse-label" class="me-1">Browse by</span>
-  <div class="dropdown">
-    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      {% if subject %}<span class="visually-hidden">Subject area: </span>{{ subject }}{% else %}Subject area{% endif %}
-    </button>
-    <ul class="dropdown-menu shadow">
-      {% if subject %}<li><a class="dropdown-item" href=".?view=subjects">All subject areas</a></li>{% endif %}
+<form action="/collex/subjects/" method="get" class="filter-bar" aria-labelledby="collex-filter-label" data-ga-subcategory="Filters">
+  <span id="collex-filter-label" class="filter-bar-label">Filter</span>
+  {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+  <div class="filter-bar-field">
+    <label for="collex-subject">Subject area</label>
+    <select class="form-select form-select-sm" id="collex-subject" name="subject">
+      <option value="">All subject areas</option>
       {% for s in subjects_pulldown %}
-        <li><a class="dropdown-item{% if s == subject %} active{% endif %}" href=".?view=subjects&amp;subject={{ s|urlencode }}"{% if s == subject %} aria-current="true"{% endif %}>{{ s }}</a></li>
+        <option value="{{ s }}"{% if s == subject %} selected{% endif %}>{{ s }}</option>
       {% endfor %}
-    </ul>
+    </select>
   </div>
-</div>
+  <div class="filter-bar-actions">
+    <button class="btn btn-default btn-sm" type="submit">Apply</button>
+    {% if subject %}<a href="/collex/subjects/{% if search %}?search={{ search|urlencode }}{% endif %}" class="small">Clear filters</a>{% endif %}
+  </div>
+</form>

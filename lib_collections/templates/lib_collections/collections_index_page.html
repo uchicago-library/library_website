@@ -1,8 +1,11 @@
 {% extends "base/public_base_bs5.html" %}
-{% load wagtailimages_tags lib_collections_tags %}
+{% load wagtailimages_tags lib_collections_tags image_tags %}
 {% comment %}
-  The collections and exhibits browse (/collex/): collections, exhibits or
-  subjects, each with its tools (header_*.html) and its results as a list.
+  The collections and exhibits browse: /collex/collections/, /collex/exhibits/
+  or /collex/subjects/ (/collex/?view=... redirects there), each with its
+  tools (header_*.html) and its results as a list. Subjects are tags
+  (Components › Badges), and a thumbnail whose file is missing falls back to
+  the placeholder.
 {% endcomment %}
 
 {% block content %}
@@ -13,11 +16,11 @@
       <ul class="list-unstyled" data-ga-subcategory="Collections">
         {% for collection_page in collections %}
           <li class="d-flex gap-3 py-3 border-bottom">
-            {% if collection_page.thumbnail %}
-              {% picture collection_page.thumbnail format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
-            {% elif default_image %}
-              {% picture default_image format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
-            {% endif %}
+            {% with thumb=collection_page.thumbnail|with_file|default:default_image|with_file %}
+              {% if thumb %}
+                {% picture thumb format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" loading="lazy" %}
+              {% endif %}
+            {% endwith %}
             <div class="flex-grow-1">
               <h3 class="h5 mb-1"><a href="{{ collection_page.url }}" data-ga-position="{{ forloop.counter }}">{{ collection_page.title }}</a></h3>
               {% if collection_page.short_abstract %}<p class="mb-2">{{ collection_page.short_abstract }}</p>{% endif %}
@@ -26,10 +29,9 @@
                 {% collections_formats collection_page %}
               </ul>
               {% if collection_page.collection_subject_placements.all %}
-                <ul class="list-inline small mb-0" aria-label="Subjects">
-                  <li class="list-inline-item text-muted">Subjects:</li>
+                <ul class="tag-list mt-2" aria-label="Subjects">
                   {% for placement in collection_page.collection_subject_placements.all %}
-                    <li class="list-inline-item"><a href=".?view=collections&amp;subject={{ placement.subject|urlencode }}">{{ placement.subject }}</a></li>
+                    <li><a href="/collex/collections/?subject={{ placement.subject|urlencode }}" class="tag">{{ placement.subject }}</a></li>
                   {% endfor %}
                 </ul>
               {% endif %}
@@ -38,9 +40,9 @@
         {% endfor %}
       </ul>
     {% elif search %}
-      <p>No collections match your search. Try fewer words, or <a href="?view=collections">browse all collections</a>.</p>
+      <p>No collections match your search. Try fewer words, or <a href="/collex/collections/">browse all collections</a>.</p>
     {% else %}
-      <p>No collections match these choices. <a href="?view=collections">See all collections</a>.</p>
+      <p>No collections match these choices. <a href="/collex/collections/">See all collections</a>.</p>
     {% endif %}
   {% endif %}
 
@@ -63,7 +65,7 @@
       </ul>
     {% endif %}
     {% if not exhibits and not exhibits_current %}
-      <p>No exhibits match these choices. <a href="?view=exhibits">See all exhibits</a>.</p>
+      <p>No exhibits match these choices. <a href="/collex/exhibits/">See all exhibits</a>.</p>
     {% endif %}
   {% endif %}
 
@@ -74,7 +76,7 @@
       {% for s in subjects %}
         {% if s.see_also %}
           <li class="py-2 border-bottom">
-            <strong>{{ s.name }}</strong>: see <a href=".?view=subjects#subject-{{ s.see_also|slugify }}"><span class="visually-hidden">{{ s.name }} is classified under </span>{{ s.see_also }}</a>
+            <strong>{{ s.name }}</strong>: see <a href="/collex/subjects/#subject-{{ s.see_also|slugify }}"><span class="visually-hidden">{{ s.name }} is classified under </span>{{ s.see_also }}</a>
           </li>
         {% else %}
           <li class="py-3 border-bottom" id="subject-{{ s.name|slugify }}">
@@ -87,10 +89,10 @@
                 <li class="list-inline-item"><a href="/about/directory/?view=staff&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-user-group fa-fw me-1" aria-hidden="true"></i>Subject specialists<span class="visually-hidden">: {{ s.name }}</span></a></li>
               {% endif %}
               {% if s.has_exhibits %}
-                <li class="list-inline-item"><a href=".?view=exhibits&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-image fa-fw me-1" aria-hidden="true"></i>Exhibits<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                <li class="list-inline-item"><a href="/collex/exhibits/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-image fa-fw me-1" aria-hidden="true"></i>Exhibits<span class="visually-hidden">: {{ s.name }}</span></a></li>
               {% endif %}
               {% if s.has_collections %}
-                <li class="list-inline-item"><a href=".?view=collections&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-box-archive fa-fw me-1" aria-hidden="true"></i>Collections<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                <li class="list-inline-item"><a href="/collex/collections/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-box-archive fa-fw me-1" aria-hidden="true"></i>Collections<span class="visually-hidden">: {{ s.name }}</span></a></li>
               {% endif %}
               {% if s.libguide_url %}
                 <li class="list-inline-item"><a href="{{ s.libguide_url }}"><i class="fa-solid fa-compass fa-fw me-1" aria-hidden="true"></i>Subject guide<span class="visually-hidden">: {{ s.name }}</span></a></li>

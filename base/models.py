@@ -69,6 +69,7 @@ from wagtailmedia.settings import wagtailmedia_settings
 
 from alerts.utils import get_alert
 from ask_a_librarian.utils import get_unit_chat_link
+from base.page_forms import PageOwnersPageForm
 from base.utils import get_hours_and_location
 from library_website.settings import (
     BASE_DIR,
@@ -2570,6 +2571,10 @@ class BasePageWithoutStaffPageForeignKeys(
 
 
 class BasePage(BasePageWithoutStaffPageForeignKeys, StaffPageForeignKeys):
+    # New pages start with their creator as page maintainer, editor and
+    # content specialist, when they have a staff page.
+    base_form_class = PageOwnersPageForm
+
     content_panels = (
         BasePageWithoutStaffPageForeignKeys.content_panels
         + StaffPageForeignKeys.content_panels

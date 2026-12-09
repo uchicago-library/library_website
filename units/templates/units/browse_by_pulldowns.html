@@ -1,33 +1,36 @@
 {% comment %}
-  The staff directory's filters: library and subject, as Bootstrap 5
-  dropdowns that mark the current choice.
+  The staff directory's filters, library and subject, as a filter bar
+  (Components › Forms): native selects, Apply, and Clear filters once one
+  is set.
 
-  Context: library, libraries, subject, subjects, query.
+  Context: library, libraries, subject, subjects, department.
 {% endcomment %}
-<div class="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-labelledby="directory-browse-label" data-ga-subcategory="Filters">
-  <span id="directory-browse-label" class="me-1">Browse by</span>
-  <div class="dropdown">
-    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      {% if library %}<span class="visually-hidden">Library: </span>{{ library }}{% else %}Library{% endif %}
-    </button>
-    <ul class="dropdown-menu shadow">
-      {% if library %}<li><a class="dropdown-item" href=".?view=staff{% if query %}&amp;query={{ query|urlencode }}{% endif %}{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}">All libraries</a></li>{% endif %}
+<form action="." method="get" class="filter-bar" aria-labelledby="directory-filter-label" data-ga-subcategory="Filters">
+  <span id="directory-filter-label" class="filter-bar-label">Filter</span>
+  <input type="hidden" name="view" value="staff">
+  <div class="filter-bar-field">
+    <label for="directory-library">Library</label>
+    <select class="form-select form-select-sm" id="directory-library" name="library">
+      <option value="">All libraries</option>
       {% for l in libraries %}
-        <li><a class="dropdown-item{% if l == library %} active{% endif %}" href=".?view=staff&amp;library={{ l|urlencode }}{% if query %}&amp;query={{ query|urlencode }}{% endif %}{% if subject %}&amp;subject={{ subject|urlencode }}{% endif %}"{% if l == library %} aria-current="true"{% endif %}>{{ l }}</a></li>
+        <option value="{{ l }}"{% if l == library %} selected{% endif %}>{{ l }}</option>
       {% endfor %}
-    </ul>
+    </select>
   </div>
-  <div class="dropdown">
-    <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-      {% if subject %}<span class="visually-hidden">Subject: </span>{{ subject }}{% else %}Subject{% endif %}
-    </button>
-    <ul class="dropdown-menu shadow">
-      <li><a class="dropdown-item" href=".?view=staff{% if library %}&amp;library={{ library|urlencode }}{% endif %}{% if query %}&amp;query={{ query|urlencode }}{% endif %}&amp;subject=All+Subject+Specialists">All subject specialists</a></li>
-      <li><a class="dropdown-item" href="/collex/?view=subjects">Browse all subjects</a></li>
-      <li><hr class="dropdown-divider"></li>
-      {% for s in subjects %}
-        <li><a class="dropdown-item{% if s == subject %} active{% endif %}" href=".?view=staff{% if library %}&amp;library={{ library|urlencode }}{% endif %}{% if query %}&amp;query={{ query|urlencode }}{% endif %}&amp;subject={{ s|urlencode }}"{% if s == subject %} aria-current="true"{% endif %}>{{ s }}</a></li>
-      {% endfor %}
-    </ul>
+  <div class="filter-bar-field">
+    <label for="directory-subject">Subject</label>
+    <select class="form-select form-select-sm" id="directory-subject" name="subject">
+      <option value="">All staff</option>
+      <option value="All Subject Specialists"{% if subject == 'All Subject Specialists' %} selected{% endif %}>All subject specialists</option>
+      <optgroup label="Specialists in">
+        {% for s in subjects %}
+          <option value="{{ s }}"{% if s == subject %} selected{% endif %}>{{ s }}</option>
+        {% endfor %}
+      </optgroup>
+    </select>
   </div>
-</div>
+  <div class="filter-bar-actions">
+    <button class="btn btn-default btn-sm" type="submit">Apply</button>
+    {% if library or subject or department %}<a href=".?view=staff" class="small">Clear filters</a>{% endif %}
+  </div>
+</form>

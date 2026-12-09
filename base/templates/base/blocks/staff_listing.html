@@ -47,7 +47,7 @@
               {% if value.show_subject_specialties %}
                 <td>
                   {% if staff.specific.staff_subject_placements.all %}
-                    <ul class="list-unstyled mb-1">{% staff_subjects staff.specific %}</ul>
+                    <ul class="tag-list mb-2">{% staff_subjects staff.specific %}</ul>
                     {% if staff.specific.libguide_url %}
                       <a href="{{ staff.specific.libguide_url }}">Subject guides<span class="visually-hidden"> by {{ staff.title }}</span></a>
                     {% endif %}

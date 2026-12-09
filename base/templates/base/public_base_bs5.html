@@ -261,6 +261,7 @@
     <script src="{% static "design_system/js/toc.js" %}"></script>
     {# jQuery stays until #1118: the scripts below still use it. #}
     <script src="{% static "base/js/jquery.min.js" %}"></script>
+    {% if is_hours_page %}{% include "base/includes/bs5/libcal_hours.html" %}{% endif %}
     <script src="{% static "base/js/voc-button.js" %}"></script>
     {% if self.events_feed_url %}
       <script src="{% static "base/js/events_feed.js" %}"></script>

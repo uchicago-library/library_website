@@ -11,7 +11,7 @@
   <form action="." method="get" role="search" class="mb-3" data-ga-subcategory="Search">
     <label class="visually-hidden" for="directory-search">Search by name or department</label>
     <div class="input-group">
-      <input type="search" class="form-control" id="directory-search" name="query" placeholder="Search by name or department" value="{% if query %}{{ query }}{% endif %}" required>
+      <input type="search" class="form-control" id="directory-search" name="query" placeholder="Search by name or department" value="{% if query %}{{ query }}{% endif %}">
       <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
     </div>
   </form>
@@ -52,7 +52,9 @@
     {% endif %}
   {% elif view == 'staff' %}
     <h2>
-      {% if subject and library %}{{ library }} {{ subject }} staff
+      {% if subject == 'All Subject Specialists' and library %}{{ library }} subject specialists
+      {% elif subject == 'All Subject Specialists' %}Subject specialists
+      {% elif subject and library %}{{ library }} {{ subject }} staff
       {% elif subject %}{{ subject }} staff
       {% elif library %}{{ library }} staff
       {% elif department %}{{ department }} staff

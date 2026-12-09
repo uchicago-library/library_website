@@ -22,6 +22,7 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 - A group of radio buttons or checkboxes sits in a `<fieldset>` with a `<legend>`.
 - A select beside a text input in an `.input-group`, such as a search box's field picker, takes `.input-group-select`, so the text input keeps most of the row on a phone.
 - An `.input-group` has pill outer corners, so a search box's input and its pill button read as one shape, like the header's search field.
+- **A filter bar** (`.filter-bar`) holds the filters above a listing, such as the directory's or the collections', as one GET form: a visible "Filter" label (`.filter-bar-label`), each filter a small label over a native `.form-select-sm` (`.filter-bar-field`), then an Apply button and, once a filter is set, a "Clear filters" link (`.filter-bar-actions`). A sort goes last, in `.filter-bar-field.filter-bar-sort`, and moves to the end of the row. Native selects stay compact however long the list, and need no script. Don't submit on change (WCAG 3.2.2): Apply submits. The first option means no filter, such as "All subjects", with an empty value.
 
 ## Cards
 
@@ -191,6 +192,7 @@ A web exhibit or a conference can have its own display font and accent colour, t
 
 - A badge's colour only repeats what its text, or the text around it, already says.
 - Tags, such as news categories, can take varied colours that mean nothing: `.text-bg-info`, `-success`, `-warning` or `-secondary`, picked from the tag's name so a tag has the same colour everywhere. Not `-primary` (maroon is for calls to action) or `-danger` (it reads as an error).
+- **Subjects** are linked tags: `<ul class="tag-list">` of `<li><a class="tag">`, small neutral pills, used wherever subjects are listed (the staff directory, collections, exhibits, staff profiles). Neutral, because a listing shows several per item and colour would add noise. Give the list an `aria-label`, such as "Subjects".
 
 ## Navigation
 

@@ -90,7 +90,7 @@
       <h3 class="h6 mt-3">Collections by subject</h3>
       <ul class="list-unstyled">
         {% for s in collections_by_subject %}
-          <li><a href="/collex/?view=collections&amp;subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
+          <li><a href="/collex/collections/?subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
         {% endfor %}
       </ul>
     {% endif %}
@@ -98,7 +98,7 @@
       <h3 class="h6 mt-3">Collections by format</h3>
       <ul class="list-unstyled mb-0">
         {% for f in collections_by_format %}
-          <li><a href="/collex/?view=collections&amp;format={{ f.format.text|urlencode }}">{{ f.format.text }}</a></li>
+          <li><a href="/collex/collections/?format={{ f.format.text|urlencode }}">{{ f.format.text }}</a></li>
         {% endfor %}
       </ul>
     {% endif %}

@@ -124,7 +124,7 @@
         <h3 class="h6 mt-3">Exhibits by subject</h3>
         <ul class="list-unstyled mb-0">
           {% for s in self.exhibit_subject_placements.all %}
-            <li><a href="/collex/?view=exhibits&amp;subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
+            <li><a href="/collex/exhibits/?subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
           {% endfor %}
         </ul>
       {% endif %}

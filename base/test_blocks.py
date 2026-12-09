@@ -664,3 +664,63 @@ class ChildMenusTestCase(TestCase):
         draft = child.get_latest_revision_as_object()
         self.assertTrue(draft.show_in_menus)
         self.assertTrue(draft.show_sidebar)
+
+
+class PageOwnersPageFormTestCase(TestCase):
+    """A new page starts with its creator's staff page as page maintainer,
+    editor and content specialist."""
+
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+
+        from staff.models import StaffPage
+
+        self.parent = Page.objects.get(depth=2)
+        self.staff = self.parent.add_child(
+            instance=StaffPage(title="Owner", cnetid="owner")
+        )
+        self.user = get_user_model().objects.create_user("owner", password="x")
+        self.stranger = get_user_model().objects.create_user("nobody", password="x")
+
+    def form(self, instance, user):
+        from public.models import StandardPage
+
+        form_class = StandardPage.get_edit_handler().get_form_class()
+        return form_class(instance=instance, for_user=user, parent_page=self.parent)
+
+    def test_new_page_defaults_to_the_creator(self):
+        from public.models import StandardPage
+
+        form = self.form(StandardPage(), self.user)
+        for name in ("page_maintainer", "editor", "content_specialist"):
+            self.assertEqual(form.initial.get(name), self.staff.pk, name)
+
+    def test_creator_without_a_staff_page_gets_no_default(self):
+        from public.models import StandardPage
+
+        form = self.form(StandardPage(), self.stranger)
+        self.assertIsNone(form.initial.get("page_maintainer"))
+
+    def test_existing_page_keeps_its_owners(self):
+        from public.models import StandardPage
+
+        # Saved already (it has a pk), with no owners set.
+        form = self.form(StandardPage(pk=10**6, title="Existing"), self.user)
+        self.assertIsNone(form.initial.get("page_maintainer"))
+
+
+class HoursPageScriptsTestCase(TestCase):
+    """The hours page loads LibCal's hours widgets on the new base too."""
+
+    def test_widgets_load_only_on_the_hours_page(self):
+        from django.template.loader import render_to_string
+
+        context = {"self": {"title": "Hours"}}
+        html = render_to_string(
+            "base/public_base_bs5.html", {**context, "is_hours_page": True}
+        )
+        self.assertIn("api3.libcal.com/js/hours_grid.js", html)
+        self.assertIn('$("#s-lc-whw1373")', html)
+        self.assertNotIn(
+            "hours_grid.js", render_to_string("base/public_base_bs5.html", context)
+        )

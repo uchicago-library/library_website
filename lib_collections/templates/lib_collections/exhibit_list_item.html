@@ -1,17 +1,18 @@
-{% load wagtailimages_tags %}
+{% load wagtailimages_tags image_tags %}
 {% comment %}
   One exhibit in the collex exhibits list: thumbnail, title, abstract,
-  location and dates, the web exhibit link, and its subjects.
+  location and dates, the web exhibit link, and its subjects as tags. A
+  thumbnail whose file is missing falls back to the placeholder.
 
   Context: exhibit (ExhibitPage), default_image, current (true for the
   current exhibits, where an online exhibit shows only its opening date).
 {% endcomment %}
 <li class="d-flex gap-3 py-3 border-bottom">
-  {% if exhibit.thumbnail %}
-    {% picture exhibit.thumbnail format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
-  {% elif default_image %}
-    {% picture default_image format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
-  {% endif %}
+  {% with thumb=exhibit.thumbnail|with_file|default:default_image|with_file %}
+    {% if thumb %}
+      {% picture thumb format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" loading="lazy" %}
+    {% endif %}
+  {% endwith %}
   <div class="flex-grow-1">
     <h3 class="h5 mb-1"><a href="{{ exhibit.url }}">{{ exhibit.title }}</a></h3>
     {% if exhibit.short_abstract %}<p class="mb-2">{{ exhibit.short_abstract }}</p>{% endif %}
@@ -27,9 +28,9 @@
       {% endif %}
     </p>
     {% if exhibit.exhibit_subject_placements.all %}
-      <ul class="list-inline small text-muted mb-0" aria-label="Subjects">
+      <ul class="tag-list mt-2" aria-label="Subjects">
         {% for subject_placement in exhibit.exhibit_subject_placements.all %}
-          <li class="list-inline-item"><a href=".?view=exhibits&amp;subject={{ subject_placement.subject.name|urlencode }}">{{ subject_placement.subject.name }}</a></li>
+          <li><a href="/collex/exhibits/?subject={{ subject_placement.subject.name|urlencode }}" class="tag">{{ subject_placement.subject.name }}</a></li>
         {% endfor %}
       </ul>
     {% endif %}

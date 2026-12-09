@@ -349,6 +349,18 @@ class TestDirectoryTemplate(TestCase):
         self.assertIn("Circulation 773", html)
         self.assertIn("No staff match these choices.", html)
 
+    def test_filter_bar(self):
+        html = self.render(
+            view="staff",
+            libraries=["Crerar"],
+            library="Crerar",
+            subjects=["Arts"],
+        )
+        self.assertIn('class="filter-bar"', html)
+        self.assertIn('<option value="Crerar" selected>', html)
+        self.assertIn("Clear filters", html)
+        self.assertNotIn(" required", html)
+
     def test_a_search_with_no_matches(self):
         html = self.render(view="staff", query="zzz")
         self.assertIn("No departments match.", html)

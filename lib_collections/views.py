@@ -3,7 +3,7 @@ import re
 
 from django.core.cache import caches
 from django.core.management import call_command
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from wagtail.images.models import Image
 from wagtail.models import Site
@@ -45,7 +45,24 @@ def citation_display(request):
     return HttpResponse(citation, content_type="text/plain")
 
 
-def collections(request):
+COLLEX_VIEWS = ["collections", "exhibits", "subjects", "subjecttree"]
+
+
+def collex_root(request):
+    """/collex/ and its old ?view= links: a permanent redirect to the view's
+    own path, such as /collex/subjects/?subject=..., keeping the other
+    parameters."""
+    params = request.GET.copy()
+    view = params.pop("view", ["collections"])[-1]
+    if view not in COLLEX_VIEWS:
+        view = "collections"
+    query = params.urlencode()
+    return HttpResponsePermanentRedirect(
+        "/collex/%s/%s" % (view, "?" + query if query else "")
+    )
+
+
+def collections(request, view=None):
     # PARAMETERS
     default_cache = caches["default"]
 
@@ -58,7 +75,8 @@ def collections(request):
     location = request.GET.get("location", None)
     if not LocationPage.objects.live().filter(title=location).exists():
         location = None
-    search = request.GET.get("search", None)
+    # A cleared search box means no search: the full list.
+    search = (request.GET.get("search") or "").strip() or None
     subject = request.GET.get("subject", None)
     if not Subject.objects.all().filter(name=subject).exists():
         subject = None
@@ -66,8 +84,9 @@ def collections(request):
     # broken... what does this even do???
     unit = request.GET.get("unit", None)
 
-    view = request.GET.get("view", "collections")
-    if view not in ["collections", "exhibits", "subjects", "subjecttree"]:
+    if view is None:
+        view = request.GET.get("view", "collections")
+    if view not in COLLEX_VIEWS:
         view = "collections"
 
     sort = request.GET.get("sort", None)
@@ -182,7 +201,7 @@ def collections(request):
                     exhibits, key=lambda e: re.sub(r"^(A|An|The) ", "", e.title)
                 )
                 exhibits_current = sorted(
-                    exhibits_current, key=lambda e: re.sub("r^(A|An|The) ", "", e.title)
+                    exhibits_current, key=lambda e: re.sub(r"^(A|An|The) ", "", e.title)
                 )
 
     # locations

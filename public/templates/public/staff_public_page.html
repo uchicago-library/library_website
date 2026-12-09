@@ -61,9 +61,9 @@
     <section data-ga-subcategory="Subject Specialties">
       <h2 class="h5">Subject specialties</h2>
       {% if subject_names %}
-        <ul class="list-unstyled">
+        <ul class="tag-list mb-3">
           {% for name in subject_names %}
-            <li><a href="/collex/?view=subjects&amp;subject={{ name|urlencode }}">{{ name }}</a></li>
+            <li><a href="/collex/subjects/?subject={{ name|urlencode }}" class="tag">{{ name }}</a></li>
           {% endfor %}
         </ul>
       {% endif %}
