@@ -368,6 +368,7 @@ def collections(request, view=None):
             "subjects": subjects,
             "subjects_pulldown": subjects_pulldown,
             "subjecttree": subjecttree,
+            "wide_layout": True,
             "view": view,
             "page_unit": str(page_unit),
             "page_location": page_location,

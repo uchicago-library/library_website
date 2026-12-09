@@ -228,6 +228,18 @@ body:has(.section--bleed, .section--bleed-below-lg) {
   }
 }
 
+/// The compact page header, for a page using its section's banner: shorter,
+/// naming the section as a link (`p.h2 > a`) rather than holding the `<h1>`,
+/// which follows the breadcrumbs below it.
+.section--header-compact {
+  min-height: 8rem;
+
+  .section__feature {
+    width: 5rem;
+    height: 5rem;
+  }
+}
+
 /// A square image beside a page header's title, such as an exhibition's
 /// emblem, from `md`. Decorative, as the title names the section.
 .section__feature {

@@ -161,6 +161,7 @@ def results(request):
                 "chat_status_css": get_chat_status_css("uofc-ask"),
                 "hours_page_url": home_page.get_hours_page(request),
                 "self": {"title": results_title},
+                "wide_layout": True,
             },
         )
 
@@ -175,5 +176,6 @@ def results(request):
                 "search_results": search_results,
                 "search_picks": search_picks,
                 "self": {"title": results_title},
+                "wide_layout": True,
             },
         )

@@ -252,5 +252,6 @@ class FindingAidsPage(WagtailCacheMixin, PublicBasePage):
         context["topic"] = topic
         context["view"] = view
         context["e_url"] = E_FINDING_AIDS
+        context["wide_layout"] = True
 
         return context

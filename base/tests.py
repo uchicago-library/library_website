@@ -1328,17 +1328,32 @@ class TestDesignSystemBase(TestCase):
             with self.subTest(search_widget=enabled):
                 self.assertEqual('class="content-document"' in html, not enabled)
 
-    def test_a_page_under_a_banner_shows_its_own_title_in_it(self):
+    def test_a_page_under_a_banner_names_the_section_then_its_own_h1(self):
         from base.test_blocks import make_image
 
         self.page.banner_image = make_image("Reading room")
         self.page.banner_title = "Research Help"
         self.page.save()
         html = self.child.serve(self.request("/ten-forward/")).rendered_content
-        header = html[html.index("section--header") : html.index("</main>")]
-        self.assertIn('<h1 class="mb-0">Ten Forward</h1>', header)
-        self.assertNotIn("Research Help", header)
+        banner = html[html.index("section--header") : html.index("Breadcrumb")]
+        self.assertIn("section--header-compact", banner)
+        self.assertIn(f'href="{self.page.url}"', banner)
+        self.assertIn("Research Help", banner)
+        self.assertNotIn("<h1", banner)
+        # Banner, breadcrumbs, then the page's own h1.
+        self.assertLess(html.index("Breadcrumb"), html.index("<h1>Ten Forward</h1>"))
         self.assertEqual(html.count("<h1"), 1)
+        # The section's name follows the page's in its <title>.
+        title = " ".join(html[: html.index("</title>")].split())
+        self.assertIn("Ten Forward - Research Help -", title)
+
+    def test_the_banner_page_title_has_no_section_suffix(self):
+        from base.test_blocks import make_image
+
+        self.child.banner_image = make_image("Reading room")
+        self.child.banner_title = "Engineering"
+        html = self.child.serve(self.request(self.child.url)).rendered_content
+        self.assertNotIn("Engineering", html[: html.index("</title>")])
 
     def test_on_its_own_page_the_banner_title_replaces_the_heading(self):
         from base.test_blocks import make_image

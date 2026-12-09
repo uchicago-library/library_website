@@ -63,8 +63,8 @@
 {% endblock %}
 
 {% block page_heading %}
-  {# Where a banner shows, it holds the h1 (public_base_bs5.html). #}
-  {% if not has_banner %}
+  {# Where the page's own banner shows, it holds the h1 (public_base_bs5.html). #}
+  {% if not has_banner or banner_inherited %}
     <h1>{{ self.title }}</h1>
   {% endif %}
 {% endblock %}
