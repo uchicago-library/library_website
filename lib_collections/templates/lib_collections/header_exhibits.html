@@ -39,8 +39,10 @@
     <div class="filter-bar-field filter-bar-sort">
       <label for="collex-sort">Sort by</label>
       <select class="form-select form-select-sm" id="collex-sort" name="sort">
-        <option value="">Title</option>
-        <option value="exhibit_open_date"{% if sort == 'exhibit_open_date' %} selected{% endif %}>Opening date</option>
+        <option value="">Title, A to Z</option>
+        <option value="title_desc"{% if sort == 'title_desc' %} selected{% endif %}>Title, Z to A</option>
+        <option value="exhibit_open_date"{% if sort == 'exhibit_open_date' %} selected{% endif %}>Opening date, newest first</option>
+        <option value="exhibit_open_date_asc"{% if sort == 'exhibit_open_date_asc' %} selected{% endif %}>Opening date, oldest first</option>
       </select>
     </div>
   {% endif %}

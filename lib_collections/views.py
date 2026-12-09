@@ -46,6 +46,25 @@ def citation_display(request):
 
 
 COLLEX_VIEWS = ["collections", "exhibits", "subjects", "subjecttree"]
+SORTS = ["title", "title_desc", "exhibit_open_date", "exhibit_open_date_asc"]
+
+
+def title_key(page):
+    """A page's title for sorting: without a leading "A", "An" or "The",
+    ignoring case."""
+    return re.sub(r"^(a|an|the)\s+", "", page.title, flags=re.IGNORECASE).casefold()
+
+
+def sort_exhibits(exhibits, sort):
+    """Exhibits in the chosen order (see SORTS); by title by default. An
+    exhibit without an opening date counts as the oldest."""
+    if sort in ("exhibit_open_date", "exhibit_open_date_asc"):
+        return sorted(
+            exhibits,
+            key=lambda e: e.exhibit_open_date or datetime.date.min,
+            reverse=sort == "exhibit_open_date",
+        )
+    return sorted(exhibits, key=title_key, reverse=sort == "title_desc")
 
 
 def collex_root(request):
@@ -89,8 +108,11 @@ def collections(request, view=None):
     if view not in COLLEX_VIEWS:
         view = "collections"
 
+    # title: A to Z (the default); title_desc: Z to A; exhibit_open_date:
+    # newest first; exhibit_open_date_asc: oldest first. Search results keep
+    # their relevance order.
     sort = request.GET.get("sort", None)
-    if sort not in ["title", "exhibit_open_date"]:
+    if sort not in SORTS:
         sort = None
 
     # filter collections.
@@ -131,10 +153,9 @@ def collections(request, view=None):
             .reverse()
         )
 
-        # sort browses by title, omitting leading articles.
         if not search:
             collections = sorted(
-                collections, key=lambda c: re.sub(r"^(A|An|The) ", "", c.title)
+                collections, key=title_key, reverse=sort == "title_desc"
             )
 
     # fiter exhibits.
@@ -174,35 +195,8 @@ def collections(request, view=None):
             exhibits_current = exhibits_current.search(search).results()
 
         if not search:
-            if sort == "exhibit_open_date":
-                # Sort by exhibit_open_date, most recent first (descending)
-                # Handle None values by treating them as very old dates
-                exhibits = sorted(
-                    exhibits,
-                    key=lambda e: (
-                        e.exhibit_open_date
-                        if e.exhibit_open_date
-                        else datetime.date.min
-                    ),
-                    reverse=True,
-                )
-                exhibits_current = sorted(
-                    exhibits_current,
-                    key=lambda e: (
-                        e.exhibit_open_date
-                        if e.exhibit_open_date
-                        else datetime.date.min
-                    ),
-                    reverse=True,
-                )
-            else:
-                # Default: sort alphabetically by title
-                exhibits = sorted(
-                    exhibits, key=lambda e: re.sub(r"^(A|An|The) ", "", e.title)
-                )
-                exhibits_current = sorted(
-                    exhibits_current, key=lambda e: re.sub(r"^(A|An|The) ", "", e.title)
-                )
+            exhibits = sort_exhibits(exhibits, sort)
+            exhibits_current = sort_exhibits(exhibits_current, sort)
 
     # locations
     locations = sorted(

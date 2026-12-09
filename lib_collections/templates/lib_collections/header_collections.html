@@ -1,11 +1,12 @@
 {% comment %}
   The collections view's tools: views and search, then a filter bar
-  (Components › Forms) for subject, format and digital collections.
+  (Components › Forms) for subject, format and digital collections, and
+  the sort.
 
   Context: search, subject, subjects_pulldown, format, formats_pulldown,
-  digital.
+  digital, sort.
 {% endcomment %}
-{% include "lib_collections/collex_nav.html" with view="collections" search=search placeholder="Search collections" only %}
+{% include "lib_collections/collex_nav.html" with view="collections" search=search sort=sort placeholder="Search collections" only %}
 
 <form action="/collex/collections/" method="get" class="filter-bar" aria-labelledby="collex-filter-label" data-ga-subcategory="Filters">
   <span id="collex-filter-label" class="filter-bar-label">Filter</span>
@@ -35,8 +36,17 @@
       <option value="on"{% if digital == 'on' %} selected{% endif %}>Digital collections</option>
     </select>
   </div>
+  {% if not search %}
+    <div class="filter-bar-field filter-bar-sort">
+      <label for="collex-sort">Sort by</label>
+      <select class="form-select form-select-sm" id="collex-sort" name="sort">
+        <option value="">Title, A to Z</option>
+        <option value="title_desc"{% if sort == 'title_desc' %} selected{% endif %}>Title, Z to A</option>
+      </select>
+    </div>
+  {% endif %}
   <div class="filter-bar-actions">
     <button class="btn btn-default btn-sm" type="submit">Apply</button>
-    {% if subject or format or digital %}<a href="/collex/collections/{% if search %}?search={{ search|urlencode }}{% endif %}" class="small">Clear filters</a>{% endif %}
+    {% if subject or format or digital %}<a href="/collex/collections/?{% if search %}search={{ search|urlencode }}&amp;{% endif %}{% if sort %}sort={{ sort|urlencode }}{% endif %}" class="small">Clear filters</a>{% endif %}
   </div>
 </form>

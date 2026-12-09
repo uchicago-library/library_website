@@ -1463,3 +1463,34 @@ class TestCollectionPageTemplates(TestCase):
         )
         self.assertIn("page-theme", html)
         self.assertIn("design_system/css/main.css", html)
+
+
+class TestCollexSorts(SimpleTestCase):
+    """Title sorts ignore a leading article and case; each sort has both
+    orders."""
+
+    def page(self, title, opened=None):
+        import datetime
+
+        return SimpleNamespace(
+            title=title,
+            exhibit_open_date=opened and datetime.date(*opened),
+        )
+
+    def test_title_ignores_articles_and_case(self):
+        from lib_collections.views import title_key
+
+        self.assertEqual(title_key(self.page("The Atlas")), "atlas")
+        self.assertEqual(title_key(self.page("an Index")), "index")
+        self.assertEqual(title_key(self.page("Theater")), "theater")
+
+    def test_both_orders(self):
+        from lib_collections.views import sort_exhibits
+
+        a = self.page("The Zoo", (2020, 1, 1))
+        b = self.page("Atlas", (2024, 1, 1))
+        c = self.page("Maps")
+        self.assertEqual(sort_exhibits([a, b, c], None), [b, c, a])
+        self.assertEqual(sort_exhibits([a, b, c], "title_desc"), [a, c, b])
+        self.assertEqual(sort_exhibits([a, b, c], "exhibit_open_date"), [b, a, c])
+        self.assertEqual(sort_exhibits([a, b, c], "exhibit_open_date_asc"), [c, a, b])
