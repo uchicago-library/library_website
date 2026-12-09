@@ -64,6 +64,12 @@
     {% block layout %}
       {% with has_section_nav=page.show_sidebar %}
         <div class="{% if has_section_nav and sidebar %}container-lg{% else %}container-md{% endif %} py-4">
+          {# Breadcrumbs first, before the section navigation, as on the public site. #}
+          {% if self %}
+            {% if not has_section_nav or not sidebar %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
+            {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+            {% if not has_section_nav or not sidebar %}</div></div>{% endif %}
+          {% endif %}
           <div class="row g-4">
             {% if has_section_nav and sidebar %}
               <div class="col-lg-3">
@@ -71,9 +77,6 @@
               </div>
             {% endif %}
             <div class="{% if has_section_nav and sidebar %}col-lg-9{% else %}col-lg-10 mx-auto{% endif %}">
-              {% if self %}
-                {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
-              {% endif %}
               <main id="content" tabindex="-1" data-ga-category="Main">
                 {% block content %}{% endblock %}
               </main>

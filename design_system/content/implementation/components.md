@@ -200,6 +200,7 @@ A web exhibit or a conference can have its own display font and accent colour, t
 - **Underline tabs** (`.nav-underline`) are the system's one change: every tab is bold, the inactive ones Dark Greystone and the active one the body text colour over a maroon underline. Use them for tabs inside a component, such as the search box; Bootstrap's boxed `.nav-tabs` inside a bordered box would nest borders. They also switch between views of one page that are separate URLs, such as the space types of a browse: then they are links in a `<nav>` with its own `aria-label`, and the current one carries `aria-current="page"`.
 - Give every `<nav>` its own `aria-label`, since a page usually has several.
 - End a breadcrumb on the current page, unlinked.
+- Put the breadcrumbs first in the page's body, before a section navigation and its "In this section" button on small screens: where you are comes before where you can go. Beside a section navigation they span both columns; on a single column they line up with it. They're left out on the home page and its direct children, where the trail would be the current page alone.
 - The site's own header and footer are in [Site Chrome](/design/implementation/site-chrome/).
 
 ## Pagination

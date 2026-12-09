@@ -316,7 +316,9 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
         A category or a search has its own h1 below the banner, so the
         banner's heading is then plain text (base/includes/bs5/banner.html).
         """
-        if getattr(self, "category", "") or getattr(self, "search_query", ""):
+        # The category route sets self.category on the instance; on the
+        # unrouted page the name is the route method, always truthy.
+        if self.__dict__.get("category") or getattr(self, "search_query", ""):
             return "p"
         return "h1"
 

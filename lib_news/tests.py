@@ -157,6 +157,13 @@ class test_lib_news_pages_and_categories(TestCase):
         response = self.client.get(url, HTTP_HOST=self.hostname)
         self.assertEqual(response.status_code, 200)
 
+    def test_front_page_banner_holds_the_h1(self):
+        # The category route method mustn't count as a category (round 9).
+        page = LibNewsIndexPage.objects.get(pk=self.news_homepage.pk)
+        self.assertEqual(page.banner_heading_tag, "h1")
+        page.category = "Borg"
+        self.assertEqual(page.banner_heading_tag, "p")
+
     def test_404_response(self):
         url = "/starfleet-news/adsfasdf/"
         response = self.client.get(url, HTTP_HOST=self.hostname)

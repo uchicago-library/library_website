@@ -1,32 +1,40 @@
 {% extends "base/public_base_bs5.html" %}
 {% load wagtailcore_tags %}
 {% comment %}
-  Finding aids from Special Collections: a search, the views (by title, by
-  topic, with online content) as an underline nav, and each view's list.
+  Finding aids from Special Collections: the views (by title, by topic,
+  with online content) as an underline nav, each its own path (title at the
+  page, topics/, online/; old ?view= links redirect), with a search across
+  all of them beside it, as on the collex browse; then the view's list.
+  An empty search shows the view.
   The title view pages through every finding aid with the pagination
   partial, or lists one letter's.
 
   Context: searchq, searchresults, searchresultcount, view, browse,
   browselinks, browses, page_obj, num_pages, topic, topiclist,
-  thistopiclist, digitizedlist, e_url.
+  thistopiclist, digitizedlist, e_url, page_url.
 {% endcomment %}
 
 {% block content %}
-  <form action="." method="get" role="search" class="mb-3" data-ga-subcategory="Search">
-    <label class="visually-hidden" for="findingaids-search">Search finding aids</label>
-    <div class="input-group">
-      <input type="search" class="form-control" id="findingaids-search" name="searchq" placeholder="Search finding aids"{% if searchq %} value="{{ searchq }}"{% endif %} required>
-      <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+  <div class="row g-3 align-items-end mb-3">
+    <div class="col-md-7">
+      <nav aria-label="Browse finding aids" data-ga-subcategory="Browse type">
+        <ul class="nav nav-underline">
+          <li class="nav-item"><a class="nav-link{% if view == 'title' and not searchq %} active{% endif %}" href="{{ page_url }}"{% if view == 'title' and not searchq %} aria-current="page"{% endif %}>By title</a></li>
+          <li class="nav-item"><a class="nav-link{% if view == 'topics' and not searchq %} active{% endif %}" href="{{ page_url }}topics/"{% if view == 'topics' and not searchq %} aria-current="page"{% endif %}>By topic</a></li>
+          <li class="nav-item"><a class="nav-link{% if view == 'digitized' and not searchq %} active{% endif %}" href="{{ page_url }}online/"{% if view == 'digitized' and not searchq %} aria-current="page"{% endif %}>With online content</a></li>
+        </ul>
+      </nav>
     </div>
-  </form>
-
-  <nav aria-label="Browse finding aids" class="mb-4" data-ga-subcategory="Browse type">
-    <ul class="nav nav-underline">
-      <li class="nav-item"><a class="nav-link{% if view == 'title' and not searchq %} active{% endif %}" href="?view=title&amp;browse=all"{% if view == 'title' and not searchq %} aria-current="page"{% endif %}>By title</a></li>
-      <li class="nav-item"><a class="nav-link{% if view == 'topics' %} active{% endif %}" href="?view=topics"{% if view == 'topics' %} aria-current="page"{% endif %}>By topic</a></li>
-      <li class="nav-item"><a class="nav-link{% if view == 'digitized' %} active{% endif %}" href="?view=digitized"{% if view == 'digitized' %} aria-current="page"{% endif %}>With online content</a></li>
-    </ul>
-  </nav>
+    <div class="col-md-5">
+      <form action="{{ page_url }}" method="get" role="search" data-ga-subcategory="Search">
+        <label class="visually-hidden" for="findingaids-search">Search all finding aids</label>
+        <div class="input-group">
+          <input type="search" class="form-control" id="findingaids-search" name="searchq" placeholder="Search all finding aids"{% if searchq %} value="{{ searchq }}"{% endif %}>
+          <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   {% if searchq %}
     {% if searchresults %}
@@ -40,15 +48,15 @@
         {% endfor %}
       </ul>
     {% else %}
-      <p>No finding aids match “{{ searchq }}”. Try fewer words, or <a href="?view=title&amp;browse=all">browse them by title</a>.</p>
+      <p>No finding aids match “{{ searchq }}”. Try fewer words, or <a href="{{ page_url }}">browse them by title</a>.</p>
     {% endif %}
 
   {% elif page_obj and view == 'title' %}
     <nav aria-label="Finding aids by first letter" class="mb-3">
       <ul class="pagination pagination-sm flex-wrap">
-        <li class="page-item{% if browse == 'all' %} active{% endif %}"><a class="page-link" href="?view=title&amp;browse=all"{% if browse == 'all' %} aria-current="page"{% endif %}>All</a></li>
+        <li class="page-item{% if browse == 'all' %} active{% endif %}"><a class="page-link" href="{{ page_url }}"{% if browse == 'all' %} aria-current="page"{% endif %}>All</a></li>
         {% for b in browselinks %}
-          <li class="page-item{% if browse == b %} active{% endif %}"><a class="page-link" href="?view=title&amp;browse={{ b|urlencode }}"{% if browse == b %} aria-current="page"{% endif %}>{{ b }}</a></li>
+          <li class="page-item{% if browse == b %} active{% endif %}"><a class="page-link" href="{{ page_url }}?browse={{ b|urlencode }}"{% if browse == b %} aria-current="page"{% endif %}>{{ b }}</a></li>
         {% endfor %}
       </ul>
     </nav>
@@ -59,7 +67,7 @@
           <li class="py-2 border-bottom"><a href="{{ e_url }}{{ b0|urlencode }}">{{ b1 }}</a></li>
         {% endfor %}
       </ul>
-      {% include "base/includes/bs5/pagination.html" with page_obj=page_obj url_prefix="?view=title&browse=all&page=" label="Pages of finding aids" only %}
+      {% include "base/includes/bs5/pagination.html" with page_obj=page_obj url_prefix="?page=" label="Pages of finding aids" only %}
     {% else %}
       <h2>Finding aids beginning with “{{ browse }}”</h2>
       <ul class="list-unstyled" data-ga-subcategory="Finding aids">
@@ -85,7 +93,7 @@
     {% if topic %}<p>There’s no topic called “{{ topic }}”. Choose one of these.</p>{% endif %}
     <ul class="row row-cols-1 row-cols-md-2 g-2 list-unstyled" data-ga-subcategory="Topics">
       {% for t in topiclist %}
-        <li class="col"><a href=".?topic={{ t.0|urlencode }}&amp;view=topics">{{ t.0 }}</a> <span class="text-muted">({{ t.1 }})</span></li>
+        <li class="col"><a href="{{ page_url }}topics/?topic={{ t.0|urlencode }}">{{ t.0 }}</a> <span class="text-muted">({{ t.1 }})</span></li>
       {% endfor %}
     </ul>
 
