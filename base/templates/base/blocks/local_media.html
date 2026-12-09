@@ -1,0 +1,37 @@
+{% load wagtailcore_tags %}
+{% comment %}
+  Audio or video uploaded to Wagtail. The player scales to the column; the
+  captions track and the text alternative (behind a toggle) are kept.
+
+  Context: value (a LocalMedia: file, type, aria_label, captions,
+  caption_language, text_alternative), has_text_alternative.
+  data-toggle and data-target serve the Bootstrap 3 base until #1128.
+{% endcomment %}
+{% if value %}
+  <div class="mb-3 clear-both">
+    {% if value.type == "video" %}
+      <video class="mw-100 h-auto" controls{% if value.width %} width="{{ value.width }}"{% endif %}{% if value.height %} height="{{ value.height }}"{% endif %}{% if value.aria_label %} aria-label="{{ value.aria_label }}"{% endif %}>
+        <source src="{{ value.file.url }}" type="video/mp4">
+        {% if value.captions %}
+          <track srclang="{{ value.caption_language }}" kind="captions" src="{{ value.captions.url }}" default>
+        {% endif %}
+        Your browser can't play this video. <a href="{{ value.file.url }}">Download it</a>.
+      </video>
+    {% else %}
+      <audio class="w-100" controls{% if value.aria_label %} aria-label="{{ value.aria_label }}"{% endif %}>
+        <source src="{{ value.file.url }}" type="audio/mpeg">
+        Your browser can't play this audio. <a href="{{ value.file.url }}">Download it</a>.
+      </audio>
+    {% endif %}
+    {% if has_text_alternative %}
+      <p class="mt-2 mb-0">
+        <button class="btn btn-default btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#media-alt-{{ value.id }}" data-toggle="collapse" data-target="#media-alt-{{ value.id }}" aria-expanded="false" aria-controls="media-alt-{{ value.id }}">
+          Text alternative
+        </button>
+      </p>
+      <div class="collapse" id="media-alt-{{ value.id }}">
+        <div class="pt-2">{{ value.text_alternative|richtext }}</div>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}

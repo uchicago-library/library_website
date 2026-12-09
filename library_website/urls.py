@@ -8,12 +8,12 @@ from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.contrib.sitemaps.views import sitemap
 from wagtail.documents import urls as wagtaildocs_urls
 
-from base.views import chat_status, external_include, json_events, json_hours
-from events.views import events as events_view
+from base.views import chat_status, external_include, json_hours
 from intranethome.views import mail_aliases_view
 from item_servlet.views import item_servlet
 from lib_collections.views import citation_display as citation_display
 from lib_collections.views import collections as collection_view
+from lib_collections.views import collex_root
 from lib_news.views import RSSFeeds, ltdrfr
 from public.views import navigation as navigation_view
 from public.views import spaces as spaces_view
@@ -33,7 +33,6 @@ urlpatterns = [
     re_path(r"^documents/", include(wagtaildocs_urls)),
     re_path(r"^navigation-elements/", navigation_view, name="navigation-view"),
     re_path(r"^json-hours/", json_hours, name="json-hours"),
-    re_path(r"^json-events/", json_events, name="json-events"),
     re_path(r"^external-include/", external_include, name="external-include"),
     re_path(r"^chat-status/", chat_status, name="chat-status"),
     re_path(r"^item-servlet/", item_servlet, name="item-servlet"),
@@ -52,8 +51,12 @@ urlpatterns = [
         r"^about/directory/staff/$",
         RedirectView.as_view(url="/about/directory/?view=staff"),
     ),
-    re_path(r"^about/news-events/events/$", events_view, name="events"),
-    re_path(r"^collex/$", collection_view, name="collection"),
+    re_path(r"^collex/$", collex_root, name="collection"),
+    re_path(
+        r"^collex/(?P<view>collections|exhibits|subjects|subjecttree)/$",
+        collection_view,
+        name="collex_view",
+    ),
     re_path(
         r"^mailaliases/((?P<alias_filter>[A-Za-z]|number)/)?$",
         mail_aliases_view,
@@ -65,8 +68,6 @@ urlpatterns = [
     re_path(r"^design/", include("design_system.urls")),
     re_path(r"^api/mylib/", include("mylib_dashboard.urls")),
     re_path(r"^citation_display$", citation_display, name="citation_display"),
-    re_path(r"^collex/collections/$", RedirectView.as_view(url="/collex/")),
-    re_path(r"^collex/exhibits/$", RedirectView.as_view(url="/collex/?view=exhibits")),
     re_path(r"rss/(?P<slug>[-\w]+)/$", RSSFeeds()),
     re_path(r"", include(wagtail_urls)),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

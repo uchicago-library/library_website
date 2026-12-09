@@ -13,7 +13,8 @@
     "build:design-system:css": "sass --pkg-importer=node --no-source-map --style=compressed --quiet-deps --silence-deprecation=import,global-builtin,color-functions,if-function design_system/scss:design_system/static/design_system/css",
     "build:design-system:js": "node -e \"require('fs').cpSync('node_modules/bootstrap/dist/js/bootstrap.bundle.min.js', 'design_system/static/design_system/js/bootstrap.bundle.min.js')\"",
     "build:design-system:tokens": "node design_system/scripts/tokens.js",
-    "watch:design-system": "npm run build:design-system:css -- --watch"
+    "watch:design-system": "npm run build:design-system:css -- --watch",
+    "test": "node --test base/static/base/js/tests/*.test.js"
   },
   "repository": {
     "type": "git",
@@ -70,7 +71,7 @@
     "ini": "^3.0.1",
     "is-my-json-valid": "^2.20.6",
     "lodash": "^4.17.23",
-    "mermaid": "11.17.2",
+    "mermaid": "12.3.0",
     "mixin-deep": "^2.0.1",
     "oboe": "^2.1.5",
     "prismjs": "^1.30.0",

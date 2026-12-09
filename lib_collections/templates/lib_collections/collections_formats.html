@@ -1,7 +1,9 @@
+{% comment %}
+  A collection's formats, as list items linking to the collections browse
+  filtered by each; the caller supplies the list.
+
+  Context: formats.
+{% endcomment %}
 {% for format in formats %}
-  {% if format == 'Digital' %}
-    <a href="/collex/?view=collections&amp;digital=on">Digital</a><br/>
-  {% else %}
-    <a href="/collex/?view=collections&amp;format={{ format|urlencode }}">{{ format }}</a><br/>
-  {% endif %}
+  <li class="list-inline-item">{% if format == 'Digital' %}<a href="/collex/collections/?digital=on">Digital</a>{% else %}<a href="/collex/collections/?format={{ format|urlencode }}">{{ format }}</a>{% endif %}</li>
 {% endfor %}

@@ -36,23 +36,21 @@ function ReservationItem({ reservation }) {
   const isCancelled = status && status.toLowerCase().includes('cancelled')
 
   return (
-    <div className={`mylib-item${isCancelled ? ' mylib-item--cancelled' : ''}`}>
-      <div className="mylib-item__title">{roomName}</div>
-      <div className="mylib-item__scheduled-date">
+    <div className={`list-group-item px-0${isCancelled ? ' text-muted' : ''}`}>
+      <div className="fw-semibold">{roomName}</div>
+      <div className="small">
         <strong>{formatDateTime(startTime)}</strong> - {formatTime(endTime)}
       </div>
       {status && status !== 'Confirmed' && (
-        <div className="mylib-item__status">
+        <div className="small mb-1">
           {isCancelled && (
-            <span className="mylib-item__badge mylib-item__badge--cancelled">
-              Cancelled
-            </span>
+            <span className="badge text-bg-secondary">Cancelled</span>
           )}
           {!isCancelled && status}
         </div>
       )}
       {checkInCode && !isCancelled && (
-        <div className="mylib-item__check-in">
+        <div className="small">
           <a
             href="https://rooms.lib.uchicago.edu/r/checkin"
             target="_blank"

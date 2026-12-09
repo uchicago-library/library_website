@@ -457,29 +457,7 @@ class IntranetUnitsIndexPage(BasePage):
 
         units = alphabetize_units(units)
 
-        def get_html(currentlevel):
-            if not currentlevel:
-                return ""
-            else:
-                return (
-                    "<ul>"
-                    + "".join(
-                        list(
-                            map(
-                                lambda n: "<li><a href='"
-                                + n["url"]
-                                + "'>"
-                                + n["title"]
-                                + "</a>"
-                                + get_html(n["children"])
-                                + "</li>",
-                                currentlevel,
-                            )
-                        )
-                    )
-                    + "</ul>"
-                )
-
-        units_html = get_html(units[0]["children"])
-        context["units_html"] = units_html
+        # The tree, for intranet_units_index_page.html's escaped list
+        # (base/blocks/page_listing_nodes.html).
+        context["units"] = units[0]["children"]
         return context

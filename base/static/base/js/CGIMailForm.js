@@ -48,12 +48,19 @@ function getType(e) {
   return 'unknown'
 }
 
-function getLabel(e) {
+function getLabel(e, className = 'form-label') {
   const id = e.id || e.name || null
   const required = e.required || null
   const labelText = e.label || null
   if (labelText) {
-    return <Label htmlFor={id} text={htmr(labelText)} required={required} />
+    return (
+      <Label
+        htmlFor={id}
+        text={htmr(labelText)}
+        required={required}
+        className={className}
+      />
+    )
   }
   return ''
 }
@@ -70,10 +77,10 @@ function getHelpText(e) {
   return [null, null]
 }
 
-function getLegend(e) {
+function getLegend(e, muted = false) {
   const text = e.legend || null
   if (text) {
-    return <Legend text={text} />
+    return <Legend text={text} muted={muted} />
   }
   return ''
 }
@@ -115,7 +122,7 @@ function defaultFieldMappings(e, state) {
 }
 
 const SpringsharePPText = () => (
-  <p className="springshare-pp">
+  <p className="springshare-pp small text-muted">
     This form is powered by Springshare and complies with its{' '}
     <a href={SPRINGSHARE_PP}>privacy policy</a>.
   </p>
@@ -171,7 +178,7 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
 
   if (getType(elm) === 'input') {
     return (
-      <div className="form-group">
+      <div className="mb-3 form-group">
         {getLabel(elm)}
         <Input
           id={id}
@@ -192,7 +199,7 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
   }
   if (getType(elm) === 'select') {
     return (
-      <div className="form-group">
+      <div className="mb-3 form-group">
         {getLabel(elm)}
         <Select
           id={id}
@@ -214,7 +221,7 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
   }
   if (getType(elm) === 'textarea') {
     return (
-      <div className="form-group">
+      <div className="mb-3 form-group">
         {getLabel(elm)}
         <TextArea
           id={id}
@@ -234,9 +241,9 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
   }
   if (getType(elm) === 'checkbox') {
     return (
-      <div className="form-check">
-        {getLabel(elm)}
+      <div className="form-check mb-2">
         <input
+          className="form-check-input"
           id={id}
           type={type}
           name={name}
@@ -244,14 +251,15 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
           disabled={isDisabled}
           value={value}
         />
+        {getLabel(elm, 'form-check-label')}
       </div>
     )
   }
   if (getType(elm) === 'radio') {
     return (
-      <div className="form-check">
-        {getLabel(elm)}
+      <div className="form-check mb-2">
         <input
+          className="form-check-input"
           id={id}
           type={type}
           name={name}
@@ -262,6 +270,7 @@ const buildField = (elm, state, handleChange, isDisabled = false) => {
             handleChange(e)
           }}
         />
+        {getLabel(elm, 'form-check-label')}
       </div>
     )
   }
@@ -273,9 +282,9 @@ const buildGroup = (elm, state, handleChange, isDisabled) => {
   const colNum = 12 / len
   const divClassName = `col-sm-${String(colNum)}`
   return (
-    <div className="form-group row">
+    <div className="row">
       {elm.group.elements.map(e => (
-        <div className={divClassName}>
+        <div className={divClassName} key={e.id || e.name}>
           {buildField(e, state, handleChange, isDisabled)}
         </div>
       ))}
@@ -342,19 +351,28 @@ const FormElements = props => {
     // Render as definition list with hidden inputs
     return (
       <>
-        <dl>{elements.map(elm => buildDefinitionListItem(elm, state))}</dl>
+        {/* .panel-default and .panel-body draw the box on Bootstrap 3. */}
+        <div className="panel panel-default mb-4">
+          <div className="panel-body">
+            <dl className="row mb-0">
+              {elements.map(elm => buildDefinitionListItem(elm, state))}
+            </dl>
+          </div>
+        </div>
         {elements.map(elm => buildHiddenInput(elm, state))}
       </>
     )
   }
 
-  return elements.map(elm => {
+  // Keyed by position: the form JSON doesn't change while it's shown.
+  /* eslint-disable react/no-array-index-key */
+  return elements.map((elm, index) => {
     if (Object.keys(elm).includes('fieldset')) {
       const isDisabled = evaluateDisabled(elm.fieldset, state)
       const fieldsetClassName = isDisabled ? 'disabled' : ''
       return (
-        <fieldset className={fieldsetClassName}>
-          {getLegend(elm.fieldset)}
+        <fieldset className={fieldsetClassName} key={index}>
+          {getLegend(elm.fieldset, isDisabled)}
           {elm.fieldset.elements.map(e =>
             Object.keys(e).includes('group')
               ? buildGroup(e, state, handleChange, isDisabled)
@@ -365,11 +383,20 @@ const FormElements = props => {
     }
     if (Object.keys(elm).includes('group')) {
       const isDisabled = evaluateDisabled(elm.group, state)
-      return buildGroup(elm, state, handleChange, isDisabled)
+      return (
+        <React.Fragment key={index}>
+          {buildGroup(elm, state, handleChange, isDisabled)}
+        </React.Fragment>
+      )
     }
     const isDisabled = evaluateDisabled(elm, state)
-    return buildField(elm, state, handleChange, isDisabled)
+    return (
+      <React.Fragment key={index}>
+        {buildField(elm, state, handleChange, isDisabled)}
+      </React.Fragment>
+    )
   })
+  /* eslint-enable react/no-array-index-key */
 }
 
 FormElements.propTypes = {
@@ -491,7 +518,11 @@ const Sections = props => {
 const LoadingItemInfo = props => {
   const { loading } = props
   if (loading === true) {
-    return <p className="text-success">Retrieving item information...</p>
+    return (
+      <p className="text-muted" role="status">
+        Getting the item’s details…
+      </p>
+    )
   }
   return ''
 }
@@ -513,7 +544,10 @@ class FormContainer extends React.Component {
       response: false,
       itemInfo: false, // eslint-disable-line react/no-unused-state
       isLoadingItemInfo: false,
+      sending: false,
+      sendError: false,
     }
+    this.thankYou = React.createRef()
   }
 
   componentDidMount() {
@@ -544,32 +578,49 @@ class FormContainer extends React.Component {
         })
         .catch(error => {
           console.error(error) // eslint-disable-line no-console
+          this.setState({ isLoadingItemInfo: false })
         })
     }
     return null
   }
 
+  componentDidUpdate(prevProps, prevState) {
+    const { submitted } = this.state
+    // Move focus to the thank-you message, which replaces the form.
+    if (submitted && !prevState.submitted && this.thankYou.current) {
+      this.thankYou.current.focus()
+    }
+  }
+
   handleRedirect = res => {
     if (res.status === 200) {
-      res.text().then(body => {
+      // Returned so a failed read reaches handleSubmit's catch.
+      return res.text().then(body => {
         this.setState({
           submitted: true,
           response: body,
+          sending: false,
         })
       })
-    } else {
-      // TODO - Failure message
     }
+    this.setState({ sending: false, sendError: true })
+    return null
   }
 
   handleSubmit = e => {
     e.preventDefault()
     const form = document.forms.cgimail
     const data = new FormData(form)
+    this.setState({ sending: true, sendError: false })
     fetch(CGI_MAIL_SERVICE, {
       method: 'POST',
       body: data,
-    }).then(this.handleRedirect)
+    })
+      .then(this.handleRedirect)
+      .catch(error => {
+        console.error(error) // eslint-disable-line no-console
+        this.setState({ sending: false, sendError: true })
+      })
   }
 
   handleChange(e) {
@@ -585,18 +636,19 @@ class FormContainer extends React.Component {
     if (validate.errors) {
       return <InvalidJSON errors={validate.errors} />
     }
-    const { submitted, response, isLoadingItemInfo } = this.state
+    const { submitted, response, isLoadingItemInfo, sending, sendError } =
+      this.state
     const { form } = FORM_JSON
     const formId = form.id || null
     const hasRequiredFields = form.hasRequiredFields || null
     const hasSpringsharePP = form.hasSpringsharePP || null
 
-    if (submitted && response) {
+    if (submitted) {
       return (
-        <div className="form-container">
+        <div className="form-container" ref={this.thankYou} tabIndex="-1">
           <div className="ty-message">{htmr(THANK_YOU_TXT)}</div>
 
-          <div className="cgi-message">{htmr(response)}</div>
+          {response && <div className="cgi-message">{htmr(response)}</div>}
         </div>
       )
     }
@@ -610,7 +662,15 @@ class FormContainer extends React.Component {
             handleChange={this.handleChange}
             state={this.state}
           />
-          <input type="submit" value="Submit" />
+          {sendError && (
+            <div className="alert alert-danger" role="alert">
+              Your form couldn’t be sent. Please try again, or ask a librarian
+              if it keeps happening.
+            </div>
+          )}
+          <button type="submit" className="btn btn-primary" disabled={sending}>
+            {sending ? 'Sending…' : 'Submit'}
+          </button>
         </form>
         {hasSpringsharePP ? <SpringsharePPText /> : ''}
       </div>

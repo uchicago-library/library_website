@@ -1,18 +1,29 @@
-{% load wagtailcore_tags %}
-<nav class="navbar navbar-news sidebar-offcanvas" aria-label="Secondary menu">
-    <ul class="nav navbar-nav">
-        <li class="dropdown">
-            <a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false" aria-label="Browse by Category for Library news stories">
-                Browse by Category <span class="caret"></span></a>
-            <ul class="dropdown-menu">
-                {% for cat in categories %}
-                    <li><a href="{{ category_url_base }}{{ cat|slugify }}/">{{cat}}</a></li>
-                {% endfor %}
-            </ul>
-        </li>
-        {% for p in nav %}
-            <li>{{p}}</li>
+{% comment %}
+  The news section's navigation: categories in a dropdown, the editor's
+  chosen stories (nav, PageChooserBlocks that render as links), and the
+  news search.
+
+  Context: categories, category_url_base, nav, search_query, csrf_token.
+{% endcomment %}
+<nav class="d-flex flex-wrap align-items-center gap-3 mb-4 pb-3 border-bottom" aria-label="News" data-ga-category="Navigation" data-ga-subcategory="News Navigation">
+  {% if categories %}
+    <div class="dropdown">
+      <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">Browse by category</button>
+      <ul class="dropdown-menu shadow">
+        {% for cat in categories %}
+          <li><a class="dropdown-item" href="{{ category_url_base }}{{ cat|slugify }}/">{{ cat }}</a></li>
         {% endfor %}
+      </ul>
+    </div>
+  {% endif %}
+  {% if nav %}
+    <ul class="list-inline mb-0">
+      {% for p in nav %}
+        <li class="list-inline-item">{{ p }}</li>
+      {% endfor %}
     </ul>
-    {% include 'lib_news/lib_news_search_form.html' %}
+  {% endif %}
+  <div class="ms-md-auto">
+    {% include "lib_news/lib_news_search_form.html" %}
+  </div>
 </nav>

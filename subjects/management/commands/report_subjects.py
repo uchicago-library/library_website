@@ -69,16 +69,12 @@ class Command(BaseCommand):
             output.append("<html><body><ul>")
             for a in Subject.get_top_level_subjects().order_by("name"):
                 output.append(
-                    "<li><a href='/collex/?view=subjects#"
-                    + a.name
-                    + "'>"
-                    + name(a)
-                    + "</a>"
+                    "<li><a href='/collex/subjects/#" + a.name + "'>" + name(a) + "</a>"
                 )
                 output.append("<ul>")
                 for b in a.get_children():
                     output.append(
-                        "<li><a href='/collex/?view=subjects#"
+                        "<li><a href='/collex/subjects/#"
                         + b.name
                         + "'>"
                         + name(b)
@@ -87,7 +83,7 @@ class Command(BaseCommand):
                     output.append("<ul>")
                     for c in b.get_children():
                         output.append(
-                            "<li><a href='/collex/?view=subjects#"
+                            "<li><a href='/collex/subjects/#"
                             + c.name
                             + "'>"
                             + name(c)
@@ -96,7 +92,7 @@ class Command(BaseCommand):
                         output.append("<ul>")
                         for d in c.get_children():
                             output.append(
-                                "<li><a href='/collex/?view=subjects#"
+                                "<li><a href='/collex/subjects/#"
                                 + d.name
                                 + "'>"
                                 + name(d)
@@ -105,7 +101,7 @@ class Command(BaseCommand):
                             output.append("<ul>")
                             for e in d.get_children():
                                 output.append(
-                                    "<li><a href='/collex/?view=subjects#"
+                                    "<li><a href='/collex/subjects/#"
                                     + e.name
                                     + "'>"
                                     + name(e)
@@ -114,7 +110,7 @@ class Command(BaseCommand):
                                 output.append("<ul>")
                                 for f in e.get_children():
                                     output.append(
-                                        "<li><a href='/collex/?view=subjects#"
+                                        "<li><a href='/collex/subjects/#"
                                         + f.name
                                         + "'>"
                                         + name(f)

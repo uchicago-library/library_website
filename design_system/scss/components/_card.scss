@@ -1,0 +1,20 @@
+// Card — Bootstrap's card, plus the hover state of a link card. Documented
+// under Components › Cards.
+
+/// A link card (a card whose title's link takes `.stretched-link`) responds
+/// as a whole: on hover or keyboard focus its border takes the link colour
+/// and its title is underlined, since the whole card is the link.
+.card:has(.stretched-link) {
+  @include transition(border-color 0.15s ease-in-out);
+
+  &:has(.stretched-link:hover),
+  &:has(.stretched-link:focus-visible) {
+    border-color: $link-color;
+
+    .stretched-link {
+      text-decoration: underline;
+      text-decoration-thickness: 0.08em;
+      text-underline-offset: 0.15em;
+    }
+  }
+}

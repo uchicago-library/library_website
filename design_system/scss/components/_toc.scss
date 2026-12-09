@@ -1,0 +1,39 @@
+// Table of contents — the links to a page's headings, at its top or before
+// a long part. Filled by js/toc.js. Documented under Components › Table of
+// Contents.
+
+/// A page's table of contents: a title (`.toc__title`) and a list of links
+/// to the headings below it (`.toc__list`), with h3s nested under their h2.
+/// Set apart from the text by a line at its start, as a quotation is.
+.toc {
+  max-width: $ucl-text-max-width;
+  padding: $spacer * 0.75 $spacer * 1.25;
+  margin-bottom: $spacer * 1.5;
+  background-color: $ucl-greystone-lighter;
+  border-inline-start: 0.25rem solid $ucl-greystone;
+  border-radius: 0 var(--bs-border-radius) var(--bs-border-radius) 0;
+}
+
+/// The table of contents' title: a label, not a heading, so the page's
+/// outline isn't changed.
+.toc__title {
+  margin-bottom: $spacer * 0.5;
+  font-weight: $font-weight-bold;
+}
+
+/// The links, one per line, with h3s indented under their h2.
+.toc__list {
+  padding-inline-start: 0;
+  margin-bottom: 0;
+  list-style: none;
+
+  li {
+    margin-bottom: $spacer * 0.25;
+  }
+
+  ul {
+    padding-inline-start: $spacer;
+    margin-top: $spacer * 0.25;
+    list-style: none;
+  }
+}

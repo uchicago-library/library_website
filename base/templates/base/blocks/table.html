@@ -1,48 +1,49 @@
-<table class="table table-striped">
+{% comment %}
+  Table block (Wagtail's TableBlock), as Typography › Tables describes: a
+  striped .table that scrolls sideways on a narrow screen, with the caption
+  when the editor gives one, and header cells scoped to their column or row.
+
+  Context: table_header, data, first_col_is_header, html_renderer,
+  table_caption (from TableBlock.get_context).
+{% endcomment %}
+<div class="table-responsive">
+  <table class="table table-striped">
+    {% if table_caption %}
+      <caption>{{ table_caption }}</caption>
+    {% endif %}
     {% if table_header %}
-        <thead>
-            <tr>
-                {% for column in table_header %}
-                    <th>
-                        {% if column.strip %}
-                            {% if html_renderer %}
-                                {{ column.strip|safe|linebreaksbr }}
-                            {% else %}
-                                {{ column.strip|linebreaksbr }}
-                            {% endif %}
-                        {% endif %}
-                    </th>
-                {% endfor %}
-            </tr>
-        </thead>
+      <thead>
+        <tr>
+          {% for column in table_header %}
+            <th scope="col">
+              {% if column.strip %}
+                {% if html_renderer %}{{ column.strip|safe|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
+              {% endif %}
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
     {% endif %}
     <tbody>
-        {% for row in data %}
-            <tr>
-                {% for column in row %}
-                    {% if first_col_is_header and forloop.first %}
-                        <th>
-                            {% if column.strip %}
-                                {% if html_renderer %}
-                                    {{ column.strip|safe|linebreaksbr }}
-                                {% else %}
-                                    {{ column.strip|linebreaksbr }}
-                                {% endif %}
-                            {% endif %}
-                        </th>
-                    {% else %}
-                        <td>
-                            {% if column.strip %}
-                                {% if html_renderer %}
-                                    {{ column.strip|safe|linebreaksbr }}
-                                {% else %}
-                                    {{ column.strip|linebreaksbr }}
-                                {% endif %}
-                            {% endif %}
-                        </td>
-                    {% endif %}
-                {% endfor %}
-            </tr>
-        {% endfor %}
+      {% for row in data %}
+        <tr>
+          {% for column in row %}
+            {% if first_col_is_header and forloop.first %}
+              <th scope="row">
+                {% if column.strip %}
+                  {% if html_renderer %}{{ column.strip|safe|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
+                {% endif %}
+              </th>
+            {% else %}
+              <td>
+                {% if column.strip %}
+                  {% if html_renderer %}{{ column.strip|safe|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
+                {% endif %}
+              </td>
+            {% endif %}
+          {% endfor %}
+        </tr>
+      {% endfor %}
     </tbody>
-</table>
+  </table>
+</div>

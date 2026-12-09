@@ -1,20 +1,22 @@
-{% extends "base/public_base.html" %}
+{% extends "base/public_base_bs5.html" %}
 {% load render_bundle from webpack_loader %}
-{% load compress static %}
 {% load wagtailcore_tags %}
+{% comment %}
+  MyLib Dashboard: the React app (MyLibDashboard bundle) mounts on
+  #mylib-dashboard, configured by its data attributes, and draws the
+  main column with right sidebar layout itself (its tabs in <main>, the
+  account links in an <aside>, as Layouts › Main column with right
+  sidebar). So this page replaces the base's layout block with a wide
+  container, the breadcrumbs and the title, instead of nesting the app's
+  <main> in the base's.
+{% endcomment %}
 
-
-{# Styles #}
-{% block styles %}
-    {% compress css %}
-        <link href="{% static "mylib_dashboard/css/mylib_dashboard.scss" %}" rel="stylesheet" type="text/x-scss"/>
-    {% endcompress %}
-{% endblock %}
-
-{# Content #}
-{% block content %}
-    {# React mount point - data attributes pass configuration to the app #}
-    <div
+{% block layout %}
+  <div class="container-lg py-4">
+    {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+    <div id="content" tabindex="-1">
+      <h1>{{ self.title }}</h1>
+      <div
         id="mylib-dashboard"
         data-ga-category="Main"
         data-api-base-url="/api/mylib"
@@ -36,11 +38,8 @@
         data-empty-state-appointments="{{ page.empty_state_appointments|richtext|force_escape }}"
         data-empty-state-material-requests="{{ page.empty_state_material_requests|richtext|force_escape }}"
         data-empty-state-reading-room-reservations="{{ page.empty_state_reading_room_reservations|richtext|force_escape }}"
-    ></div>
-    {% render_bundle 'MyLibDashboard' %}
-{% endblock %}
-
-{# Override right sidebar - dashboard has its own sidebar in React #}
-{% block right_sidebar %}
-    {# Sidebar is rendered by React as part of the dashboard layout #}
+      ></div>
+    </div>
+  </div>
+  {% render_bundle 'MyLibDashboard' %}
 {% endblock %}

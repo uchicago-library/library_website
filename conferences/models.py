@@ -8,12 +8,14 @@ from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     AbstractButton,
-    DefaultBodyFields,
     LinkedTextOrLogo,
     PublicBasePage,
     SocialMediaFields,
+    StandardBodyFields,
 )
+from base.page_theme import page_theme_style
 
 
 # Through tables
@@ -121,7 +123,7 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
     secondary_registration_heading = models.CharField(max_length=40, blank=True)
     secondary_registration_description = models.TextField(blank=True)
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
     )
 
     # Panels and subpage types
@@ -130,7 +132,7 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
         + [
             MultiFieldPanel(
                 [
-                    FieldPanel("banner_image"),
+                    FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP),
                     FieldPanel("banner_title"),
                     FieldPanel("banner_subtitle"),
                 ],
@@ -139,7 +141,8 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
             MultiFieldPanel(
                 [
                     FieldPanel("primary_branding_color"),
-                    FieldPanel("secondary_branding_color"),
+                    # secondary_branding_color is no longer used (one
+                    # emphasis colour per page, D19 of #1109); its data stays.
                     FieldPanel("conference_logo"),
                 ],
                 heading="Branding",
@@ -269,6 +272,9 @@ class ConferencePage(PublicBasePage, SocialMediaFields):
         context["has_banner"] = self.has_conf_banner(current_site)
         context["primary_branding_color"] = self.primary_branding_color
         context["secondary_branding_color"] = self.secondary_branding_color
+        context["page_theme_style"] = page_theme_style(
+            accent=self.primary_branding_color
+        )
         context["conference_logo"] = self.conference_logo
         context["conference_title"] = self.title
         context["has_social_media"] = self.has_social_media
@@ -292,7 +298,7 @@ class ConferenceSubPage(PublicBasePage):
     """
 
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
     )
 
     content_panels = (
@@ -352,6 +358,9 @@ class ConferenceSubPage(PublicBasePage):
 
         context["primary_branding_color"] = parent.primary_branding_color
         context["secondary_branding_color"] = parent.secondary_branding_color
+        context["page_theme_style"] = page_theme_style(
+            accent=parent.primary_branding_color
+        )
         context["conference_logo"] = parent.conference_logo
         context["conference_title"] = parent.title
         context["has_social_media"] = parent.has_social_media

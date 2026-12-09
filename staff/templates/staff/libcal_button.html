@@ -1,5 +1,7 @@
-{% load staff_tags %}
-
+{% comment %}
+  LibCal's "Schedule Appointment" button. libcal_buttons_init.js binds the
+  appointment widget to the id.
+{% endcomment %}
 {% if libcal_id %}
-    <button id="mysched_{{ libcal_id }}" href="#">Schedule Appointment</button>
+  <button id="mysched_{{ libcal_id }}" class="btn btn-default btn-sm" type="button">Schedule an appointment</button>
 {% endif %}

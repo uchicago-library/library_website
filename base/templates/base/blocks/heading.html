@@ -1,0 +1,7 @@
+{% comment %}
+  Heading block: the text at the level the editor chose (h2–h5), with the
+  editor's anchor as its id, so a link to #anchor jumps to it.
+
+  Context: value (text, level, anchor).
+{% endcomment %}
+{% if value.level == "h3" %}<h3{% if value.anchor %} id="{{ value.anchor }}"{% endif %}>{{ value.text }}</h3>{% elif value.level == "h4" %}<h4{% if value.anchor %} id="{{ value.anchor }}"{% endif %}>{{ value.text }}</h4>{% elif value.level == "h5" %}<h5{% if value.anchor %} id="{{ value.anchor }}"{% endif %}>{{ value.text }}</h5>{% else %}<h2{% if value.anchor %} id="{{ value.anchor }}"{% endif %}>{{ value.text }}</h2>{% endif %}

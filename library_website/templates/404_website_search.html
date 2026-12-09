@@ -1,0 +1,12 @@
+{% comment %}
+  The library website search on the 404 page, posted to /switchboard/.
+{% endcomment %}
+<form action="/switchboard/" method="post" role="search">
+  {% csrf_token %}
+  <input type="hidden" name="which-form" value="website">
+  <label class="visually-hidden" for="search-404-website">Search the library website</label>
+  <div class="input-group">
+    <input name="query" type="search" placeholder="Search the library website" class="form-control" id="search-404-website" required>
+    <button class="btn btn-primary" type="submit">Search</button>
+  </div>
+</form>

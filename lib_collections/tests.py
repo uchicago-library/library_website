@@ -1,10 +1,13 @@
 import os
 import time
 import unittest
+from types import SimpleNamespace
 
 import simplejson
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache, caches
+from django.core.paginator import Paginator
+from django.template.loader import render_to_string
 from django.test import RequestFactory, SimpleTestCase, TestCase
 from django.urls import clear_url_caches
 from wagtail.models import Page, Site
@@ -12,7 +15,12 @@ from wagtail.search.backends import get_search_backend
 from wagtailcache.cache import clear_cache
 
 from lib_collections.marklogic import get_record_for_display
-from lib_collections.models import CollectingAreaPage, CollectionPage, ExhibitPage
+from lib_collections.models import (
+    CollectingAreaPage,
+    CollectionPage,
+    ExhibitPage,
+    exhibit_theme_style,
+)
 from lib_collections.utils import CBrowseURL, DisplayBrowse, IIIFDisplay, Testing
 from lib_collections.views import collections
 from public.models import LocationPage, StaffPublicPage
@@ -42,6 +50,37 @@ class test_lib_collections_view(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_old_view_links_redirect_to_paths(self):
+        from lib_collections.views import collex_root
+
+        response = collex_root(
+            self.factory.get("/collex/?view=subjects&subject=Area+%26+Studies")
+        )
+        self.assertEqual(response.status_code, 301)
+        self.assertEqual(response.url, "/collex/subjects/?subject=Area+%26+Studies")
+        self.assertEqual(
+            collex_root(self.factory.get("/collex/")).url, "/collex/collections/"
+        )
+        self.assertEqual(
+            collex_root(self.factory.get("/collex/?view=bogus&digital=on")).url,
+            "/collex/collections/?digital=on",
+        )
+
+    def test_view_from_path_with_filter_bar_and_tabs(self):
+        request = self.factory.get("/collex/exhibits/?search=maps")
+        request.user = self.user
+        html = collections(request, view="exhibits").content.decode()
+        self.assertIn('class="filter-bar"', html)
+        self.assertIn('href="/collex/collections/?search=maps"', html)
+        self.assertIn('action="/collex/exhibits/"', html)
+
+    def test_empty_search_shows_the_full_list(self):
+        request = self.factory.get("/collex/collections/?search=")
+        request.user = self.user
+        response = collections(request, view="collections")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn("Results for", response.content.decode())
+
     def test_view_collections(self):
         request = self.factory.get("/collection/?view=collections")
         request.user = self.user
@@ -56,7 +95,7 @@ class test_lib_collections_view(TestCase):
 
         self.assertContains(
             response,
-            '<input name="digital" type="checkbox" aria-label="limit to digital collections" id="checkboxdigital" checked="checked">',
+            '<option value="on" selected>Digital collections</option>',
             html=True,
         )
 
@@ -1280,3 +1319,178 @@ class TestExhibitFiltering(TestCase):
         finally:
             # Clean up the additional exhibit we created
             another_web_exhibit.delete()
+
+
+class TestCollectionTemplates(TestCase):
+    """Browse and object templates on the design system's base."""
+
+    def render(self, template, **context):
+        return render_to_string(template, {"self": {"title": "A map"}, **context})
+
+    def test_object_page_viewer_citations_and_record(self):
+        html = self.render(
+            "lib_collections/collection_object_page.html",
+            iiif_url="https://iiif.example/viewer",
+            chicago="Chicago <i>style</i>",
+            apa="APA",
+            mla="MLA",
+            marklogic={"Creator": "Rand McNally"},
+        )
+        self.assertIn('class="ratio ratio-4x3', html)
+        self.assertIn('title="Viewer: A map"', html)
+        self.assertIn('data-bs-target="#object-citations"', html)
+        self.assertIn("Chicago <i>style</i>", html)
+        self.assertIn("Rand McNally", html)
+        self.assertNotIn("<script", html.split("<main")[1].split("</main>")[0])
+
+    def test_object_page_without_a_viewer_or_record_says_so(self):
+        html = self.render("lib_collections/collection_object_page.html")
+        self.assertIn("The viewer for this object can't be shown", html)
+        self.assertIn("This object's record can't be shown", html)
+        self.assertNotIn("Cite this", html)
+
+    def test_browse_states(self):
+        html = self.render(
+            "lib_collections/collection_browse.html",
+            browse_is_ready=True,
+            browses={"Maps": "/collex/maps/"},
+        )
+        self.assertIn('class="list-group-item list-group-item-action"', html)
+        html = self.render(
+            "lib_collections/collection_browse.html", internal_error=True
+        )
+        self.assertIn("This list can't be shown right now.", html)
+
+
+class TestCollectingAreaTemplate(TestCase):
+    """collecting_area_page.html on the design system's base."""
+
+    def test_renders_its_features_as_link_cards(self):
+        html = render_to_string(
+            "lib_collections/collecting_area_page.html",
+            {
+                "self": {
+                    "title": "Star Trek",
+                    "first_feature": True,
+                    "has_right_sidebar": True,
+                },
+                "features": [("Deep Space Nine", "/ds9/", "A station.", None)],
+                "related_subject_specialists": [
+                    ("Jean-Luc Picard", "Captain", "", "", [("555", "Bridge")], None)
+                ],
+            },
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertIn('<a class="stretched-link" href="/ds9/"', html)
+        # The faculty exchange showed nowhere before (a misspelled variable).
+        self.assertIn("<br>Bridge", html)
+
+
+class TestExhibitTheme(TestCase):
+    """Web exhibit themes (Components › Page Themes)."""
+
+    def theme(self, **fields):
+        exhibit = SimpleNamespace(**{"font_family": "", "branding_color": "", **fields})
+        return exhibit_theme_style(exhibit)
+
+    def test_dark_enough_colours_also_colour_headings(self):
+        style = self.theme(branding_color="#651b1b", font_family="'Squada One'")
+        self.assertIn("--theme-display-font: 'Squada One'", style)
+        self.assertIn("--theme-accent: #651b1b", style)
+        self.assertIn("--theme-heading-color: #651b1b", style)
+
+    def test_light_colours_stay_decorative(self):
+        style = self.theme(branding_color="#f2c84b")
+        self.assertIn("--theme-accent: #f2c84b", style)
+        self.assertNotIn("--theme-heading-color", style)
+
+    def test_no_theme_without_settings(self):
+        self.assertEqual(self.theme(), "")
+
+    def test_the_theme_reaches_body(self):
+        html = render_to_string(
+            "lib_collections/exhibit_page.html",
+            {
+                "self": {"title": "Soviet Imaginary"},
+                "exhibit_theme_style": "--theme-accent: #651b1b",
+            },
+        )
+        self.assertRegex(html, r'<body [^>]*class="[^"]*page-theme"')
+        self.assertIn('style="--theme-accent: #651b1b"', html)
+
+
+class TestCollectionPageTemplates(TestCase):
+    """Collection pages, listings and web exhibit pages."""
+
+    def test_font_family_cannot_add_declarations(self):
+        style = exhibit_theme_style(
+            SimpleNamespace(
+                font_family="'Roboto'; --theme-heading-color: #ffee00; "
+                "background:url(https://x.example/)",
+                branding_color="",
+            )
+        )
+        self.assertNotIn(";", style.replace("; --theme", ""))
+        self.assertNotIn("url(", style)
+
+    def test_listing_pages_objects_with_the_pagination_partial(self):
+        page = Paginator(
+            [{"title": f"Map {n}", "wagtail_link": "/m/"} for n in range(30)], 10
+        ).page(2)
+        html = render_to_string(
+            "includes/general_listing.html",
+            {"list_objects": page, "root_link": "/collex/maps/"},
+        )
+        self.assertEqual(html.count('class="stretched-link"'), 10)
+        self.assertIn('href="/collex/maps/3" data-ga-label="Next"', html)
+
+    def test_highlights_leave_out_empty_metadata(self):
+        html = render_to_string(
+            "includes/general_listing.html",
+            {"objects": [{"title": "Map", "wagtail_link": "/m/", "creator": "Rand"}]},
+        )
+        self.assertIn('<dt class="col-4">Creator</dt>', html)
+        self.assertNotIn("Publisher", html)
+
+    def test_exhibit_child_page_shows_its_body_in_the_theme(self):
+        html = render_to_string(
+            "lib_collections/exhibit_child_page.html",
+            {
+                "self": {"title": "Media and Style", "body": ""},
+                "exhibit_theme_style": "--theme-accent: #651b1b",
+                "is_web_exhibit": True,
+            },
+        )
+        self.assertIn("page-theme", html)
+        self.assertIn("design_system/css/main.css", html)
+
+
+class TestCollexSorts(SimpleTestCase):
+    """Title sorts ignore a leading article and case; each sort has both
+    orders."""
+
+    def page(self, title, opened=None):
+        import datetime
+
+        return SimpleNamespace(
+            title=title,
+            exhibit_open_date=opened and datetime.date(*opened),
+        )
+
+    def test_title_ignores_articles_and_case(self):
+        from lib_collections.views import title_key
+
+        self.assertEqual(title_key(self.page("The Atlas")), "atlas")
+        self.assertEqual(title_key(self.page("an Index")), "index")
+        self.assertEqual(title_key(self.page("Theater")), "theater")
+
+    def test_both_orders(self):
+        from lib_collections.views import sort_exhibits
+
+        a = self.page("The Zoo", (2020, 1, 1))
+        b = self.page("Atlas", (2024, 1, 1))
+        c = self.page("Maps")
+        self.assertEqual(sort_exhibits([a, b, c], None), [b, c, a])
+        self.assertEqual(sort_exhibits([a, b, c], "title_desc"), [a, c, b])
+        self.assertEqual(sort_exhibits([a, b, c], "exhibit_open_date"), [b, a, c])
+        self.assertEqual(sort_exhibits([a, b, c], "exhibit_open_date_asc"), [c, a, b])

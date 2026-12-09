@@ -14,7 +14,7 @@ function AlertBanner({
   if (overdueCount > 0) {
     alerts.push({
       type: 'overdue',
-      className: 'mylib-alert--danger',
+      className: 'alert-danger',
       message: `${overdueCount} item${overdueCount !== 1 ? 's' : ''} overdue`,
     })
   }
@@ -22,7 +22,7 @@ function AlertBanner({
   if (recalledCount > 0) {
     alerts.push({
       type: 'recalled',
-      className: 'mylib-alert--warning',
+      className: 'alert-warning',
       message: `${recalledCount} item${recalledCount !== 1 ? 's' : ''} recalled`,
     })
   }
@@ -30,7 +30,7 @@ function AlertBanner({
   if (dueSoonCount > 0) {
     alerts.push({
       type: 'due-soon',
-      className: 'mylib-alert--info',
+      className: 'alert-info',
       message: `${dueSoonCount} item${dueSoonCount !== 1 ? 's' : ''} due soon`,
     })
   }
@@ -40,12 +40,11 @@ function AlertBanner({
   }
 
   return (
-    <div className="mylib-alerts" role="status" aria-live="polite">
+    <div className="d-flex flex-wrap gap-2 mb-3" role="status">
       {alerts.map(alert => (
         <div
           key={alert.type}
-          className={`mylib-alert ${alert.className}`}
-          role="alert"
+          className={`alert ${alert.className} py-2 px-3 mb-0`}
         >
           {alert.message}
         </div>

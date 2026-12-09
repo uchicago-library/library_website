@@ -1,36 +1,25 @@
-<div class="col-sm-6">
-  <div class="btn-group spaces-toggle">
-    <a class="btn btn-list-toggle" href="?view=collections"><span class="visually-hidden">Switch to</span> Collections</a>
-    <a class="btn btn-list-toggle" href="?view=exhibits"><span class="visually-hidden">Switch to</span> Exhibits</a>
-    <a class="btn btn-list-toggle active" href="?view=subjects"><span class="visually-hidden">Currently viewing</span> Subjects</a>
-  </div>
-</div>
+{% comment %}
+  The subjects view's tools: views and search, then a filter bar
+  (Components › Forms) for the subject area.
 
-<div class="col-sm-6">
-  <form class="searchbox">
-    <input type="search" required="" onkeyup="buttonUp();" class="searchbox-input" name="search" aria-label="search subjects" placeholder="Search subjects"{% if search %} value="{{ search }}"{% endif %}/>
-    <input name="view" type="hidden" value="subjects"/>
-    <span class="searchbox-icon"><i title="search" class="fa fa-search"></i>
-      <input type="submit" style="background-color: transparent; color: transparent;" class="searchbox-submit"/>
-    </span>
-  </form>
-</div>
+  Context: search, subject, subjects_pulldown.
+{% endcomment %}
+{% include "lib_collections/collex_nav.html" with view="subjects" search=search placeholder="Search subjects" only %}
 
-<div class="col-xs-12 col-sm-7 coll-dropdown">
-  <span class="headline">Browse by</span>
-  <div class="btn-group">
-    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-textonly dropdown-toggle" type="button">
-      <span class="visually-hidden">Browse by</span> Subject Area{% if subject %}: {{ subject }}{% endif %} <span class="caret"></span>
-    </button>
-    <ul id="listings-dropdown" class="dropdown-menu">
-      {% if subject %}<li><a href=".?view=subjects" class="dropdown-item">All Subject Areas</a></li>{% endif %}
-      {% for subject in subjects_pulldown %}
-        <li>
-          <a href=".?view=subjects&amp;subject={{ subject|urlencode }}" class="dropdown-item">{{ subject }}</a>
-        </li>
+<form action="/collex/subjects/" method="get" class="filter-bar" aria-labelledby="collex-filter-label" data-ga-subcategory="Filters">
+  <span id="collex-filter-label" class="filter-bar-label">Filter</span>
+  {% if search %}<input type="hidden" name="search" value="{{ search }}">{% endif %}
+  <div class="filter-bar-field">
+    <label for="collex-subject">Subject area</label>
+    <select class="form-select form-select-sm" id="collex-subject" name="subject">
+      <option value="">All subject areas</option>
+      {% for s in subjects_pulldown %}
+        <option value="{{ s }}"{% if s == subject %} selected{% endif %}>{{ s }}</option>
       {% endfor %}
-    </ul>
+    </select>
   </div>
-</div>
-
-
+  <div class="filter-bar-actions">
+    <button class="btn btn-default btn-sm" type="submit">Apply</button>
+    {% if subject %}<a href="/collex/subjects/{% if search %}?search={{ search|urlencode }}{% endif %}" class="small">Clear filters</a>{% endif %}
+  </div>
+</form>

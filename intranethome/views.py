@@ -269,7 +269,11 @@ def mail_aliases_view(request, *_, **kwargs):
         context = parsed_file
     except KeyError:
         final_data = convert_list_to_dict(parsed_file["ok"], alias_filter)
-        context = {"final_data": final_data, "alphas": alphas}
+        context = {
+            "final_data": final_data,
+            "alphas": alphas,
+            "alias_filter": alias_filter,
+        }
 
     return render(request, "intranethome/mail_aliases.html", context)
 

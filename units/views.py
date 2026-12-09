@@ -73,10 +73,12 @@ def get_libraries():
 def units(request):
     divisions = []
 
-    department = request.GET.get("department", None)
-    library = request.GET.get("library", None)
-    query = request.GET.get("query", None)
-    subject = request.GET.get("subject", None)
+    # An empty value (a cleared search box, a filter left on "All") means no
+    # filter.
+    department = request.GET.get("department") or None
+    library = request.GET.get("library") or None
+    query = (request.GET.get("query") or "").strip() or None
+    subject = request.GET.get("subject") or None
     view = request.GET.get("view", "staff")
 
     if library == "The University of Chicago Library":
@@ -114,9 +116,12 @@ def units(request):
                 )
             else:
                 # get a subject and all it's descendants.
-                subject_and_descendants = Subject.objects.get(
-                    name=subject
-                ).get_descendants()
+                subject_page = Subject.objects.filter(name=subject).first()
+                subject_and_descendants = (
+                    subject_page.get_descendants()
+                    if subject_page
+                    else Subject.objects.none()
+                )
                 # from staff page subject placements, get all of the staff that match those subjects.
                 subject_staff_ids = StaffPageSubjectPlacement.objects.filter(
                     subject__in=subject_and_descendants
@@ -200,7 +205,7 @@ def units(request):
             "subjects": subjects[0],
             "subject": subject,
             "view": view,
-            "self": {"title": title},
+            "self": {"title": title, "has_right_sidebar": True},
             "page_unit": str(unit),
             "page_location": location,
             "address": location_and_hours["address"],

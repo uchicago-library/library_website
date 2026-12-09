@@ -1,31 +1,23 @@
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
+{% load wagtailcore_tags wagtailimages_tags %}
+{% comment %}
+  One related exhibit in a news story's sidebar: its thumbnail and title as
+  one link, its dates and location.
 
-{% if self.exhibit.thumbnail %}
-  <a href="{% pageurl self.exhibit %}" class="event-header">
-    {% image self.exhibit.thumbnail width-260 %}
-  </a>
-{% endif %}
-
-<p>
-  {% if self.exhibit %}
-    <a href="{% pageurl self.exhibit %}" class="event-header">{{self.exhibit}}</a>
+  Context: self (exhibit: an ExhibitPage).
+{% endcomment %}
+{% if self.exhibit %}
+  <div class="mb-3">
+    <a href="{% pageurl self.exhibit %}" class="d-block">
+      {% if self.exhibit.thumbnail %}
+        {% picture self.exhibit.thumbnail format-{avif,jpeg} width-{260,520} sizes="260px" class="img-fluid rounded mb-2" alt="" %}
+      {% endif %}
+      {{ self.exhibit.title }}
+    </a>
     {% if self.exhibit.exhibit_open_date or self.exhibit.exhibit_close_date %}
-      <br/>
-      {% if self.exhibit.is_online_exhibit and self.exhibit.exhibit_open_date %}
-        Online from {{self.exhibit.exhibit_open_date}}
-      {% else %}
-        {{self.exhibit.exhibit_open_date}}
-        {% if self.exhibit.exhibit_open_date and self.exhibit.exhibit_close_date %}
-          —
-        {% endif %}
-        {% if self.exhibit.exhibit_close_date %}
-          {{self.exhibit.exhibit_close_date}}
-        {% endif %}
-      {% endif %}
-      {% if self.exhibit.exhibit_location and self.exhibit.is_physical_exhibit %}
-        <br/>{{self.exhibit.exhibit_location}}
-      {% endif %}
+      <span class="small">
+        {% if self.exhibit.is_online_exhibit and self.exhibit.exhibit_open_date %}Online from {{ self.exhibit.exhibit_open_date }}{% else %}{{ self.exhibit.exhibit_open_date }}{% if self.exhibit.exhibit_open_date and self.exhibit.exhibit_close_date %}–{% endif %}{{ self.exhibit.exhibit_close_date }}{% endif %}
+        {% if self.exhibit.exhibit_location and self.exhibit.is_physical_exhibit %}<br>{{ self.exhibit.exhibit_location }}{% endif %}
+      </span>
     {% endif %}
-  {% endif %}
-</p>
+  </div>
+{% endif %}

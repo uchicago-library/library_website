@@ -1,16 +1,20 @@
-{% extends "base/public_base.html" %}
+{% extends "base/public_base_bs5.html" %}
 {% load wagtailcore_tags %}
-
+{% comment %}
+  A directory browse (such as past exams): the body, then the listing that
+  jquery.dirbrowse.js and the page's own script draw into #dirbrowse
+  (their jQuery is #1118's).
+{% endcomment %}
 
 {% block content %}
-  <article>
-    {% include_block self.body %}
-    <h2 id="dirbrowsetitle"></h2>
-    <div id="dirbrowse"></div>
-  </article>
+  {% include_block self.body %}
+  {# Hidden until the script fills it, so there is no empty heading. #}
+  <h2 id="dirbrowsetitle" hidden></h2>
+  <div id="dirbrowse"></div>
 {% endblock %}
 
 {% block extra_scripts %}
-  <script src="/static/dirbrowse/js/jquery.dirbrowse.js" type="text/javascript"></script>
-  <script src="{{ self.dir_browse_script_url }}" type="text/javascript"></script>
+  {{ block.super }}
+  <script src="/static/dirbrowse/js/jquery.dirbrowse.js"></script>
+  <script src="{{ self.dir_browse_script_url }}"></script>
 {% endblock %}

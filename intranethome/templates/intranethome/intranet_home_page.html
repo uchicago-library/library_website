@@ -1,100 +1,77 @@
-{% extends "base/intranet_base.html" %}
-{% load wagtailcore_tags %}
-{% load core_search_tags %}
-{% load news_tags %}
-{% load wagtailimages_tags %}
+{% extends "base/intranet_base_bs5.html" %}
+{% load wagtailcore_tags wagtailimages_tags news_tags %}
+{% comment %}
+  Loop's home: the news (pinned stories first, then the latest, paged by
+  Newer and Older links) and a sidebar of quick links, the computer
+  problem report, and community links (Layouts › Main column with right
+  sidebar).
 
-{% block content %}
-    <div class="row-fluid "> <!-- Main Row -->
-        <div class="col-xs-12 col-md-9 swnews" role="main">
-            <h1><a href="{{ news_link }}">News</a></h1>
-            {% for sticky_page in sticky_pages %}
-                <div class="sticky">
-                    <div class="media">
-                        {% if sticky_page.thumbnail %}
-                            <div class="media-left">
-                                {% image sticky_page.thumbnail fill-150x150 as sticky_thumb %}
-                                <img src="{{ sticky_thumb.url }}" width="{{ sticky_thumb.width }}" height="{{ sticky_thumb.height }}" alt="{% firstof sticky_page.alt_text sticky_page.thumbnail.title %}" class="media-object" />
-                            </div>
-                        {% endif %}
-                        <div class="media-body">
-                            <span class="date">{{ sticky_page.story_date|date:'F jS' }}</span>
-                            <h2 class="media-heading"><a href="{{ sticky_page.url }}">{{ sticky_page.title }}</a></h2>
-                            {% news_author sticky_page %}
-                            {% news_excerpt sticky_page %}
-                        </div>
-                    </div>
-                </div>
-                <hr/>
-            {% endfor %}
-            {% for news_page in news_pages %}
-                <div class="media">
-                    {% if news_page.thumbnail %}
-                        <div class="media-left">
-                            {% image news_page.thumbnail fill-150x150 as news_thumb %}
-                            <img src="{{ news_thumb.url }}" width="{{ news_thumb.width }}" height="{{ news_thumb.height }}" alt="{% firstof news_page.alt_text news_page.thumbnail.title %}" class="media-object" />
-                        </div>
-                    {% endif %}
-                    <div class="media-body">
-                        <span class="date">{{ news_page.story_date|date:'F jS' }}</span>
-                        <h2><a href="{{ news_page.url }}">{{ news_page.title }}</a></h2>
-                        {% news_author news_page %}
-                        {% news_excerpt news_page %}
-                    </div>
-                </div>
-            {% endfor %}
+  Context: news_link, sticky_pages, news_pages, prev_link, next_link.
+{% endcomment %}
 
-            {% if prev_link or next_link %}
-                <p>
-                    {% if prev_link %}
-                        <a href="{{ prev_link }}">Newer Stories</a>
-                    {% endif %}
-                    {% if prev_link and next_link %}
-                        |
-                    {% endif %}
-                    {% if next_link %}
-                        <a href="{{ next_link }}">Older Stories</a>
-                    {% endif %}
-                </p>
-            {% endif %}
+{% block layout %}
+  <div class="container-lg py-4">
+    <div class="row g-4">
+      <main id="content" tabindex="-1" class="col-lg-8" data-ga-category="Main">
+        {% block content %}
+          <h1><a href="{{ news_link }}" data-ga-label="News">News</a></h1>
+          {% if sticky_pages %}
+            <ul class="list-unstyled mb-0" aria-label="Pinned stories" data-ga-subcategory="Pinned Stories">
+              {% for story in sticky_pages %}
+                <li class="card card-body mb-3">
+                  {% include "intranethome/news_item.html" with story=story pinned=True only %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+          <ul class="list-unstyled" data-ga-subcategory="News">
+            {% for story in news_pages %}
+              <li class="py-3 border-bottom">
+                {% include "intranethome/news_item.html" with story=story only %}
+              </li>
+            {% endfor %}
+          </ul>
+          {% if prev_link or next_link %}
+            <nav aria-label="More news" class="d-flex flex-wrap gap-2 mt-3" data-ga-subcategory="News Pages">
+              {% if prev_link %}<a class="btn btn-default" href="{{ prev_link }}" data-ga-label="Newer Stories"><i class="fa-solid fa-arrow-left me-2" aria-hidden="true"></i>Newer stories</a>{% endif %}
+              {% if next_link %}<a class="btn btn-default" href="{{ next_link }}" data-ga-label="Older Stories">Older stories<i class="fa-solid fa-arrow-right ms-2" aria-hidden="true"></i></a>{% endif %}
+            </nav>
+          {% endif %}
+        {% endblock %}
+      </main>
+
+      <aside class="col-lg-4" aria-label="Loop links" data-ga-category="Sidebar">
+        <div class="sidebar p-4 rounded d-flex flex-column gap-4">
+          <section aria-labelledby="quicklinks-heading" data-ga-subcategory="Quicklinks">
+            <h2 class="h5" id="quicklinks-heading">Quick links</h2>
+            <ul class="list-unstyled mb-0">
+              <li class="mb-1"><a href="https://humanresources.uchicago.edu/benefits/" data-ga-label="Benefits">Benefits</a></li>
+              <li class="mb-1"><a href="https://uchicago.app.box.com" data-ga-label="Box">Box</a></li>
+              <li class="mb-1"><a href="/mailaliases/" data-ga-label="Email Aliases">Email Aliases</a></li>
+              <li class="mb-1"><a href="https://uchicago.libapps.com" data-ga-label="LibApps">LibApps</a></li>
+              <li class="mb-1"><a href="https://uchicago.folio.indexdata.com" data-ga-label="FOLIO">FOLIO</a></li>
+              <li class="mb-1"><a href="https://outlook.office.com/owa/?realm=ad.uchicago.edu" data-ga-label="Outlook">Outlook</a></li>
+              <li class="mb-1"><a href="/staff/" data-ga-label="Staff Directory">Staff Directory</a></li>
+              <li><a href="https://workday.uchicago.edu/" data-ga-label="WorkDay">Workday</a></li>
+            </ul>
+          </section>
+
+          <section aria-labelledby="bugzilla-heading" data-ga-subcategory="Bugzilla">
+            <h2 class="h5" id="bugzilla-heading">Report a computer problem</h2>
+            <a href="http://trouble.lib.uchicago.edu" class="btn btn-default" data-ga-label="Bugzilla">Report it in Bugzilla</a>
+          </section>
+
+          <section aria-labelledby="community-heading" data-ga-subcategory="Community">
+            <h2 class="h5" id="community-heading">Our community</h2>
+            <ul class="list-unstyled mb-0">
+              <li class="mb-1"><a href="/departments/dean/" data-ga-label="Dean's Office">Dean’s Office</a></li>
+              <li class="mb-1"><a href="/departments/dean/message-of-the-week/" data-ga-label="Message of the Week">Message of the Week</a></li>
+              <li class="mb-1"><a href="/departments/dean/staff-meeting/" data-ga-label="Staff Meeting">Staff Meeting</a></li>
+              <li><a href="https://loop.lib.uchicago.edu/admin/pages/587/" data-ga-label="Write a Loop News Post">Write a Loop news post</a></li>
+            </ul>
+          </section>
         </div>
-
-        <div class="col-xs-12 col-md-3 swside-home" role="complementary"> <!-- Right Sidebar -->
-
-            <div class="row-fluid"> <!-- Quicklinks Row -->
-                <h2>Quicklinks</h2>
-                <ul>
-                    <!-- <li><a style="color: #800000;" href="https://loop.lib.uchicago.edu/covid-19-information-staff/">COVID-19 Updates <i class="fa fa-angle-double-right"></i></a></li> -->
-                    <li><a href="https://humanresources.uchicago.edu/benefits/">Benefits</a></li>
-                    <li><a href="https://uchicago.app.box.com">Box</a></li>
-                    <li><a href="/mailaliases/">Email Aliases</a></li>
-                    <li><a href="https://uchicago.libapps.com">LibApps</a></li>
-                    <li><a href="https://uchicago.folio.indexdata.com">FOLIO</a></li>
-                    <li><a href="https://outlook.office.com/owa/?realm=ad.uchicago.edu">Outlook</a></li>
-                    <li><a href="/staff/">Staff Directory</a></li>
-                    <li><a href="https://workday.uchicago.edu/">WorkDay</a></li>
-                </ul>
-            </div> <!-- / Quicklinks Row -->
-
-            <hr/>
-
-            <div class="row-fluid" style="padding: 5px 0 20px 0;"> <!-- Bugzilla Row --> <!-- Dev note: Remove styling for production? -->
-                <h1>Report a Computer Problem</h1>
-                <a href="http://trouble.lib.uchicago.edu" class="btn btn-bugzilla" aria-label="Bugzilla">Bugzilla</a>
-            </div><!-- // Bugzilla Row -->
-
-            <hr/>
-
-            <div class="row-fluid"><!-- Community -->
-                <h2>Our Community</h2>
-                <ul>
-                    <li><a href="/departments/dean/">Dean's Office</a></li>
-                    <li><a href="/departments/dean/message-of-the-week/">Message of the Week</a></li>
-                    <li><a href="/departments/dean/staff-meeting/">Staff Meeting</a></li>
-                    <li><a href="https://loop.lib.uchicago.edu/admin/pages/587/">Write a Loop News Post</a></li>
-                </ul>
-            </div>
-
-        </div><!-- // Right Sidebar -->
-    </div> <!-- // Main row -->
+      </aside>
+    </div>
+  </div>
 {% endblock %}

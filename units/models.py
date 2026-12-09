@@ -322,6 +322,14 @@ class UnitIndexPage(BasePage):
         index.SearchField("intro"),
     ]
 
+    @property
+    def has_right_sidebar(self):
+        """
+        The directory always has its sidebar (quick numbers, ways to ask),
+        drawn by the new base beside the content.
+        """
+        return True
+
     def get_context(self, request):
         context = super(UnitIndexPage, self).get_context(request)
 

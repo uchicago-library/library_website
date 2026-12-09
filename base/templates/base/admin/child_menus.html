@@ -1,0 +1,25 @@
+{% extends "wagtailadmin/base.html" %}
+{% comment %}
+  Confirms ticking "Show in menus" and "Show the sidebar menu on this page"
+  on the pages below a page (base/child_menus.py).
+{% endcomment %}
+{% block titletag %}Show child pages in menus: {{ page.get_admin_display_title }}{% endblock %}
+{% block content %}
+  {% include "wagtailadmin/shared/header.html" with title="Show child pages in menus" subtitle=page.get_admin_display_title icon="list-ul" %}
+  <div class="nice-padding">
+    <p>This ticks <strong>Show in menus</strong> and <strong>Show the sidebar menu on this page</strong> on the pages below this one, in their published version and their draft. Nothing else on them changes, and nothing is published.</p>
+    <form method="post">
+      {% csrf_token %}
+      <fieldset class="w-mb-6">
+        <legend class="w-label-1">Which pages</legend>
+        <p><label><input type="radio" name="scope" value="children" checked> Its child pages ({{ counts.children }})</label></p>
+        <p><label><input type="radio" name="scope" value="descendants"> Every page below it ({{ counts.descendants }})</label></p>
+      </fieldset>
+      {% if not page.start_sidebar_from_here %}
+        <p class="w-mb-6"><label><input type="checkbox" name="start_here" value="1"> Also start a sidebar menu on this page</label></p>
+      {% endif %}
+      <button type="submit" class="button">Update the menu settings</button>
+      <a class="button button-secondary" href="{% url 'wagtailadmin_pages:edit' page.id %}">Cancel</a>
+    </form>
+  </div>
+{% endblock %}

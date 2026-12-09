@@ -1,3 +1,7 @@
+{% comment %}
+  A Loop news story's author, linked to their staff page. Context:
+  author_title, author_url.
+{% endcomment %}
 {% if author_url %}
-  <p class="author">By <a href="{{ author_url }}">{{ author_title }}</a></p>
+  <p class="small text-muted mb-1">By <a href="{{ author_url }}">{{ author_title }}</a></p>
 {% endif %}

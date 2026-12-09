@@ -1,0 +1,26 @@
+{% extends "wagtailcore/shared/block_preview.html" %}
+{% load static %}
+{% comment %}
+  The preview each block shows in the Wagtail block picker, styled by the
+  design system as on the public site. A block opts in with preview_value
+  (and description) in its Meta. Image blocks use a preview_template that
+  extends this one with a fixed image from static (base/blocks/previews/).
+{% endcomment %}
+{% block css %}
+  <link rel="stylesheet" href="{% static "design_system/css/main.css" %}">
+  {# The preview is narrower than md, so lay out columns and cards as a desktop would. #}
+  <style>
+    .ucl-block-preview .row[class*="row-cols-md-2"] > *,
+    .ucl-block-preview .row[class*="row-cols-sm-2"] > *,
+    .ucl-block-preview .row > .col-md-6 { flex: 0 0 auto; width: 50%; }
+  </style>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer">
+{% endblock %}
+{% block content %}
+  <div class="container-md py-4 ucl-block-preview">
+    {{ block.super }}
+  </div>
+{% endblock %}
+{% block js %}
+  <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
+{% endblock %}

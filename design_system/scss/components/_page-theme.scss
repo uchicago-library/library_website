@@ -1,0 +1,26 @@
+// Page theme — the one place a page may step outside the brand palette and
+// typeface: a web exhibit's or a conference's display font and accent
+// colour, set per page as custom properties on <body>. Documented under
+// Components › Page Themes.
+
+/// A web exhibit's or a conference's own look, on its `<body>`. The page sets
+/// `--theme-display-font` (a `font-family`) for its headings and
+/// `--theme-accent` (a colour) for the band under its page header, and
+/// `--theme-heading-color` only when that colour reaches 4.5:1 on white.
+/// Only the page's content takes them (`#content`, the layout's skip-link
+/// target): the site's header, footer and sidebars keep the system's look,
+/// and headings inside a section keep the section's colours.
+.page-theme {
+  #content :is(h1, h2, h3):not(.section *, .sidebar *),
+  .section--header :is(h1, .h1) {
+    font-family: var(--theme-display-font, inherit);
+  }
+
+  #content :is(h1, h2, h3):not(.section *, .sidebar *) {
+    color: var(--theme-heading-color, var(--bs-heading-color));
+  }
+
+  .section--header {
+    border-bottom: 0.5rem solid var(--theme-accent, transparent);
+  }
+}

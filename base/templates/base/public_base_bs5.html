@@ -1,6 +1,7 @@
 {% load render_bundle from webpack_loader %}
 {% load static wagtailuserbar %}
 {% load wagtailcore_tags %}
+{% load css_fixes %}
 {% load wagtailimages_tags %}
 {% comment %}
   Base template for public pages on the design system (Bootstrap 5). Page
@@ -61,9 +62,7 @@
     {% block meta %}{% endblock %}
 
     <link rel="icon" type="image/x-icon" href="https://www.lib.uchicago.edu/web-resources/img/favicon-black.ico">
-    <link rel="stylesheet" href="{% static "design_system/css/main.css" %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer">
-    <link rel="stylesheet" href="{% static "base/css/mermaid.css" %}">
+    {% include "base/includes/bs5/head_assets.html" %}
     {% block styles %}{% endblock %}
 
     <!-- Google tag (gtag.js) -->
@@ -75,9 +74,12 @@
       gtag('config', 'G-EWT5B3NZ15');
       gtag('set', 'content_group', 'public site');
     </script>
+    {# The admin's CSS fixes for this page (Settings › CSS fixes), last so they win. #}
+    {% css_fixes %}
   </head>
 
-  <body id="p-{{ self.id }}" class="{{ page_type|slugify }}">
+  {# A page can add classes and custom properties to <body>: web exhibits set their theme (Components › Exhibit Themes). #}
+  <body id="p-{{ self.id }}" class="{{ page_type|slugify }}{% block body_class %}{% endblock %}"{% block body_style %}{% endblock %}>
     <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
     {% wagtailuserbar %}
 
@@ -88,14 +90,32 @@
     {% include "base/includes/bs5/header.html" %}
 
     {% block banner %}
+      {% if not has_left_sidebar and not self.has_right_sidebar and not wide_layout %}{% firstof "yes" as single_column %}{% endif %}
+      {% comment %}
+        On the banner's own page the banner holds the page's h1: its banner
+        title, else its title. A page can ask for a plain heading instead
+        (banner_heading_tag), when its own h1 says something else, such as a
+        news category.
+        A page using its section's banner (banner_inherited) gets the compact
+        banner naming the section, as a link to it; the page's h1 follows the
+        breadcrumbs (review round 8).
+      {% endcomment %}
       {% if has_banner %}
-        {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature title=banner_title subtitle=banner_subtitle url=banner_url exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location only %}
+        {% if banner_inherited %}
+          {% firstof banner_title banner_page_title as banner_heading %}
+          {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature heading=banner_heading section_url=banner_url subtitle=banner_subtitle exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location single_column=single_column only %}
+        {% else %}
+          {% firstof banner_title object_title self.title as banner_heading %}
+          {% include "base/includes/bs5/banner.html" with image=banner feature=banner_feature heading=banner_heading heading_tag=self.banner_heading_tag|default:"h1" subtitle=banner_subtitle exhibit_open_date=exhibit_open_date exhibit_close_date=exhibit_close_date exhibit_location=exhibit_location single_column=single_column only %}
+        {% endif %}
       {% endif %}
     {% endblock %}
 
     {% comment %}
       The layout picks the columns from what the page has:
-      - neither sidebar: one column at reading width (container-md, col-lg-10);
+      - neither sidebar: one column at reading width (container-md, col-lg-10),
+        or the full container for a listing (wide_layout: collex, spaces,
+        finding aids, search results), lined up with the header;
       - right sidebar: 8/4 from lg;
       - left section navigation: 3/9 from lg, the navigation an offcanvas
         panel below lg;
@@ -106,49 +126,46 @@
     {% endcomment %}
     {% block layout %}
       {% if has_left_sidebar and self.has_right_sidebar %}{% firstof "xl" as nav_bp %}{% else %}{% firstof "lg" as nav_bp %}{% endif %}
-      <div class="{% if has_left_sidebar or self.has_right_sidebar %}container-lg{% else %}container-md{% endif %} py-4">
+      <div class="{% if has_left_sidebar or self.has_right_sidebar or wide_layout %}container-lg{% else %}container-md{% endif %} py-4">
+        {% comment %}
+          The breadcrumbs come first, before the section navigation (and its
+          "In this section" button on small screens): where you are, then
+          where you can go. With the single column they line up with it.
+        {% endcomment %}
+        {% block breadcrumbs %}
+          {% if page_type|slugify != "libnewspage" and page_type|slugify != "libnewsindexpage" %}
+            {% if not has_left_sidebar and not self.has_right_sidebar and not wide_layout %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
+            {% include "base/includes/bs5/breadcrumbs.html" with page=self collection_breadcrumb=collection_breadcrumb collection_final_breadcrumb=collection_final_breadcrumb only %}
+            {% if not has_left_sidebar and not self.has_right_sidebar and not wide_layout %}</div></div>{% endif %}
+          {% endif %}
+        {% endblock %}
         <div class="row g-4">
           {% if has_left_sidebar %}
             <div class="col-{{ nav_bp }}-3">
-              <button class="btn btn-default d-{{ nav_bp }}-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#section-nav" aria-controls="section-nav">
-                <i class="fa-solid fa-bars me-2" aria-hidden="true"></i>In this section
-              </button>
-              <div class="offcanvas-{{ nav_bp }} offcanvas-start" tabindex="-1" id="section-nav" aria-labelledby="section-nav-title">
-                <div class="offcanvas-header">
-                  <p class="h5 offcanvas-title" id="section-nav-title">In this section</p>
-                  <button type="button" class="btn-close" data-bs-dismiss="offcanvas" data-bs-target="#section-nav" aria-label="Close"></button>
-                </div>
-                <div class="offcanvas-body flex-column">
-                  {% include "base/includes/bs5/section_nav.html" with title=sidebartitle title_url=sidebartitleurl items=sidebar current_url=request.path only %}
-                  {% block left_sidebar_extras %}{% endblock %}
-                </div>
-              </div>
+              {% include "base/includes/bs5/section_nav.html" with breakpoint=nav_bp title=sidebartitle title_url=sidebartitleurl items=sidebar current_url=request.path only %}
             </div>
           {% endif %}
 
-          <div class="{% if has_left_sidebar %}col-{{ nav_bp }}-9{% elif self.has_right_sidebar %}col-12{% else %}col-lg-10 mx-auto{% endif %}">
-            {% block breadcrumbs %}
-              {% if page_type|slugify != "libnewspage" and page_type|slugify != "libnewsindexpage" %}
-                {% include "base/includes/bs5/breadcrumbs.html" with page=self collection_breadcrumb=collection_breadcrumb collection_final_breadcrumb=collection_final_breadcrumb only %}
-              {% endif %}
-            {% endblock %}
+          <div class="{% if has_left_sidebar %}col-{{ nav_bp }}-9{% elif self.has_right_sidebar or wide_layout %}col-12{% else %}col-lg-10 mx-auto{% endif %}">
             {% block above_main_content %}{% endblock %}
 
             {% comment %}
               The skip link lands on the title, which spans the main column
               and the right sidebar so it isn't squeezed beside it.
+              A page without the search box, sections or below-content widgets
+              is a document page, and gets the larger heading scale.
             {% endcomment %}
-            <div id="content" tabindex="-1">
+            <div id="content" tabindex="-1"{% if not has_search_widget and not has_sections and not self.has_richtext_widget and not has_featured_lib_expert and not self.news_feed_source %} class="content-document"{% endif %}>
               {% block page_heading %}
-                <h1>{% if object_title %}{{ object_title }}{% else %}{{ self.title }}{% endif %}</h1>
+                {# Hidden on screen on the homepage, as on the old site. Where the page's own banner shows, it holds the h1. #}
+                {% if not has_banner or banner_inherited %}
+                  <h1{% if self.is_site_root %} class="visually-hidden"{% endif %}>{% if object_title %}{{ object_title }}{% else %}{{ self.title }}{% endif %}</h1>
+                {% endif %}
               {% endblock %}
               {% block under_h1 %}{% endblock %}
 
               <div class="row g-4">
                 <main class="{% if self.has_right_sidebar %}col-lg-8{% else %}col-12{% endif %}" data-ga-category="Main">
-                  {% if carousel_items %}
-                    {% include "base/includes/bs5/carousel.html" with items=carousel_items only %}
-                  {% endif %}
 
                   {% block content %}
                     {% for block in self.body %}
@@ -156,9 +173,9 @@
                     {% endfor %}
                   {% endblock %}
 
-                  {% autoescape off %}
-                    {{ index_pages_html }}
-                  {% endautoescape %}
+                  {% if index_pages %}
+                    {% include "base/blocks/page_listing_nodes.html" with nodes=index_pages only %}
+                  {% endif %}
 
                   {% if self.cgi_mail_form %}
                     <div id="cgi-mail-form" data-json="{{ self.cgi_mail_form }}" data-thank-you="{{ self.cgi_mail_form_thank_you_text }}" data-cgi-mail="{{ cgi_mail }}" data-item-servlet="{{ item_servlet }}" data-springshare-pp="{{ springshare_pp }}"></div>
@@ -166,7 +183,8 @@
                   {% endif %}
 
                   {% if self.has_richtext_widget or has_featured_lib_expert %}
-                    <div class="row g-4 mt-2">
+                    {# Widgets, not the page's own parts: the table of contents skips them. #}
+                    <div class="row g-4 mt-2" data-ucl-toc-skip>
                       {% if self.has_richtext_widget %}
                         <div class="col-md">
                           {% include "base/includes/bs5/below_content/rich_text.html" with heading=self.rich_text_heading link_url=self.rt_link link_text=self.rich_text_link_text link_queue=link_queue rich_text=self.rich_text only %}
@@ -181,7 +199,7 @@
                   {% endif %}
 
                   {% if self.news_feed_source and news_feed %}
-                    <div class="mt-4">
+                    <div class="mt-4" data-ucl-toc-skip>
                       {% include "base/includes/bs5/below_content/news.html" with stories=news_feed more_url=news_page only %}
                     </div>
                   {% endif %}
@@ -213,7 +231,7 @@
                       {% endif %}
 
                       {% if self.events_feed_url %}
-                        {% include "base/includes/bs5/sidebar/events.html" only %}
+                        {% include "base/includes/bs5/sidebar/events.html" with feed_url=self.events_feed_url only %}
                       {% endif %}
 
                       {% if self.collection_page %}
@@ -254,9 +272,17 @@
     {% include "base/includes/bs5/footer.html" %}
 
     <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
+    {# Opens images marked data-ucl-lightbox in a modal (Components › Images). #}
+    <script src="{% static "design_system/js/lightbox.js" %}"></script>
+    {# Fills the table of contents block (Components › Table of Contents). #}
+    <script src="{% static "design_system/js/toc.js" %}"></script>
     {# jQuery stays until #1118: the scripts below still use it. #}
     <script src="{% static "base/js/jquery.min.js" %}"></script>
+    {% if is_hours_page %}{% include "base/includes/bs5/libcal_hours.html" %}{% endif %}
     <script src="{% static "base/js/voc-button.js" %}"></script>
+    {% if self.events_feed_url %}
+      <script src="{% static "base/js/events_feed.js" %}"></script>
+    {% endif %}
     <script src="{% static "base/js/library_website.js" %}"></script>
     <script>
       if (document.querySelector('pre.mermaid')) {

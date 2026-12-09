@@ -1,34 +1,27 @@
-{% extends "base/intranet_base.html" %}
-{% load news_tags %}
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
+{% extends "base/intranet_base_bs5.html" %}
+{% load news_tags wagtailcore_tags wagtailimages_tags %}
+{% comment %}
+  A Loop news story: its date, title, author, thumbnail beside the text
+  (Components › Images, .figure-end), and body.
+
+  The thumbnail is the page's own (self.thumbnail); its alt text is
+  required whenever there is one.
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-  <div class="row-fluid">
-    <div class="col-xs-12 col-sm-12 col-md-12 swnews">
-      <article>
-        <div class="media">
-          {% if thumbnail %}
-            <div class="push-left">
-              {% image thumbnail width-200 as thmb %}
-              <img src="{{ thmb.url }}" alt="{% firstof self.alt_text thumbnail.title %}" class="img-responsive media-object" />
-            </div>
-          {% endif %}
-          <div class="media-body">
-            <p><span class="date">{{ self.story_date|date:'F j, Y' }}</span></p>
-            <h1>{{ self.title }}</h1>
-            {% news_author self %}
-            {% for block in self.body %}
-              {% include_block block %}
-            {% endfor %}
-
-            <hr/>
-            <p>Read more <a href="/">news stories</a>.</p>
-          </div>
-        </div>
-      </article>
-    </div>
-  </div>
+  <p class="small text-muted mb-1">{{ self.story_date|date:"F j, Y" }}</p>
+  <h1>{{ self.title }}</h1>
+  {% news_author self %}
+  {% if self.thumbnail %}
+    <figure class="figure figure-end">
+      {% firstof self.alt_text self.thumbnail.title as thumbnail_alt %}
+      {% picture self.thumbnail format-{avif,jpeg} width-{320,640} sizes="(min-width: 768px) 320px, 100vw" class="figure-img img-fluid rounded" alt=thumbnail_alt %}
+    </figure>
+  {% endif %}
+  {% for block in self.body %}
+    {% include_block block %}
+  {% endfor %}
+  <p class="clear-both border-top pt-3 mt-4"><a href="/">More Loop news</a></p>
 {% endblock %}

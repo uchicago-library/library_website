@@ -17,24 +17,16 @@ function ScMaterialItem({ request }) {
   } = request
 
   return (
-    <div className="mylib-item">
-      <div className="mylib-item__title">{title || 'Untitled'}</div>
-      {author && <div className="mylib-item__author">{author}</div>}
-      {callNumber && (
-        <div className="mylib-item__call-number">{callNumber}</div>
-      )}
-      {itemVolume && (
-        <div className="mylib-item__volume">Volume/Box: {itemVolume}</div>
-      )}
-      {activityName && (
-        <div className="mylib-item__activity">Event: {activityName}</div>
-      )}
+    <div className="list-group-item px-0">
+      <div className="fw-semibold">{title || 'Untitled'}</div>
+      {author && <div className="small text-muted">{author}</div>}
+      {callNumber && <div className="small text-muted">{callNumber}</div>}
+      {itemVolume && <div className="small">Volume/Box: {itemVolume}</div>}
+      {activityName && <div className="small">Event: {activityName}</div>}
       {scheduledDate && (
-        <div className="mylib-item__scheduled-date">
-          Scheduled: {formatDate(scheduledDate)}
-        </div>
+        <div className="small">Scheduled: {formatDate(scheduledDate)}</div>
       )}
-      {status && <div className="mylib-item__status">{status}</div>}
+      {status && <div className="small mb-1">{status}</div>}
     </div>
   )
 }

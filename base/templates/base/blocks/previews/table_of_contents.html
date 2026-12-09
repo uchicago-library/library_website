@@ -1,0 +1,19 @@
+{% extends "wagtailcore/shared/block_preview.html" %}
+{% comment %}
+  Block picker preview for the table of contents: a list as toc.js would
+  build it, since the preview has no page headings to list.
+{% endcomment %}
+{% block content %}
+  <div class="container-md py-4 ucl-block-preview">
+    <nav class="toc" aria-label="On this page">
+      <p class="toc__title">On this page</p>
+      <ul class="toc__list">
+        <li><a href="#">Borrowing</a></li>
+        <li><a href="#">Renewing</a>
+          <ul><li><a href="#">Online</a></li><li><a href="#">In person</a></li></ul>
+        </li>
+        <li><a href="#">Returning</a></li>
+      </ul>
+    </nav>
+  </div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "wagtailcore/shared/block_preview.html" %}
+{% load static %}
+{% comment %}
+  Block picker preview for the image block: a fixed image from static, so
+  the preview looks the same on every server, whatever images it holds
+  (review round 3 of #1109).
+{% endcomment %}
+{% block content %}
+  <div class="container-md py-4 ucl-block-preview">
+    <figure class="figure d-block">
+      <img class="figure-img img-fluid" src="{% static 'design_system/img/demo/landscape.jpg' %}" width="1600" height="1000" alt="">
+      <figcaption class="figure-caption">
+        <span class="d-block fw-semibold text-body">The image's title</span>
+        A caption says what the image shows. <span class="d-block">Photographer's name</span>
+      </figcaption>
+    </figure>
+  </div>
+{% endblock %}

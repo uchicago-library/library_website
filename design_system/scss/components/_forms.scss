@@ -1,0 +1,91 @@
+// Forms — additions to Bootstrap's form controls.
+
+/// A `.form-select` inside an `.input-group`, beside a text input, such as a
+/// search box's field picker. Bootstrap shares the row between the two by
+/// content, and a select never shrinks below its longest option, so on a
+/// phone it squeezes the text input to nothing. This one takes its content's
+/// width up to 40% of the row and shrinks first.
+.input-group > .input-group-select {
+  flex: 0 1 auto;
+  width: auto;
+  max-width: 40%;
+  min-width: 0;
+}
+
+/// An input group's outer corners are pills, so a search box's input and its
+/// pill button read as one shape, as the header's search field does.
+.input-group {
+  --bs-border-radius: var(--bs-border-radius-pill);
+
+  > .form-control:first-child {
+    padding-inline-start: $input-padding-x * 1.5;
+  }
+}
+
+/// A filter bar: the filters above a listing, such as the directory's or the
+/// collections', as one GET form. A visible "Filter" label, then each filter
+/// as a small label over a native select, an Apply button and, once a filter
+/// is set, a link that clears them. Native selects stay compact however long
+/// the list of choices, and work with a keyboard, a screen reader and a phone
+/// without script. Choosing doesn't submit by itself (WCAG 3.2.2): Apply does.
+/// On a phone the selects share the row and grow to fill it.
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacer * 0.75;
+  align-items: flex-end;
+  padding: $spacer * 0.75 $spacer;
+  margin-bottom: $spacer * 1.5;
+  background-color: var(--bs-tertiary-bg);
+  border-radius: var(--bs-border-radius);
+
+  .filter-bar-label {
+    flex-basis: 100%;
+    font-weight: $font-weight-bold;
+
+    @include media-breakpoint-up(md) {
+      flex-basis: auto;
+      padding-block: $form-select-padding-y-sm;
+      border-block: var(--bs-border-width) solid transparent;
+    }
+  }
+
+  .filter-bar-field {
+    display: flex;
+    flex: 1 1 9rem;
+    flex-direction: column;
+    gap: $spacer * 0.25;
+
+    @include media-breakpoint-up(md) {
+      flex: 0 1 auto;
+    }
+
+    label {
+      margin: 0;
+      font-size: $font-size-sm;
+      white-space: nowrap;
+    }
+
+    .form-select {
+      width: 100%;
+
+      @include media-breakpoint-up(md) {
+        width: auto;
+        max-width: 13rem;
+      }
+    }
+  }
+
+  .filter-bar-actions {
+    display: flex;
+    gap: $spacer * 0.75;
+    align-items: center;
+  }
+
+  /// The sort sits apart from the filters, at the end of the row.
+  .filter-bar-sort {
+    @include media-breakpoint-up(md) {
+      margin-inline-start: auto;
+    }
+  }
+}

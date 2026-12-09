@@ -140,3 +140,95 @@ def register_frank_menu_item():
         classname="icon icon-download",
         order=10009,
     )
+
+
+@hooks.register("insert_global_admin_css")
+def block_editor_css():
+    """
+    Collapsed panel headings that keep their icons in place, and the closed
+    group for rarely used link fields (review round 3 of #1109).
+    """
+    return format_html(
+        '<link rel="stylesheet" href="{}">', static("base/css/admin/editor.css")
+    )
+
+
+@hooks.register("insert_global_admin_js")
+def chooser_focus_js():
+    """Chooser modals open with the cursor in their search box."""
+    return format_html(
+        '<script src="{}" defer></script>', static("base/js/admin/chooser_focus.js")
+    )
+
+
+@hooks.register("insert_global_admin_js")
+def tab_links_js():
+    """Links to "#tab-promote" and the like switch the editor's tab."""
+    return format_html(
+        '<script src="{}" defer></script>', static("base/js/admin/tab_links.js")
+    )
+
+
+def warn_about_narrow_banner(request, page):
+    """
+    A banner image narrower than BANNER_MIN_WIDTH comes out blurry on a
+    large screen. A warning after saving, not an error, so the page still
+    saves (review round 3 of #1109).
+    """
+    from django.contrib import messages
+
+    from base.models import BANNER_MIN_WIDTH
+
+    image = getattr(page.specific, "banner_image", None)
+    if image and image.width < BANNER_MIN_WIDTH:
+        messages.warning(
+            request,
+            f"The banner image is {image.width} pixels wide, and may look blurry "
+            f"on a large screen. Use one at least {BANNER_MIN_WIDTH} pixels wide.",
+        )
+
+
+hooks.register("after_create_page", warn_about_narrow_banner)
+hooks.register("after_edit_page", warn_about_narrow_banner)
+
+
+def warn_about_alt_text(request, page):
+    """
+    Images whose alt text doesn't describe them (base/alt_text.py): a
+    warning after saving, not an error, so old pages still save (review
+    round 4 of #1109).
+    """
+    from django.contrib import messages
+
+    from base.alt_text import page_alt_text_warnings
+
+    warnings = page_alt_text_warnings(page.specific)
+    if not warnings:
+        return
+    shown = warnings[:5]
+    more = len(warnings) - len(shown)
+    text = "Some images need better alt text. " + " ".join(shown)
+    if more:
+        text += f" And {more} more."
+    messages.warning(request, text)
+
+
+hooks.register("after_create_page", warn_about_alt_text)
+hooks.register("after_edit_page", warn_about_alt_text)
+
+
+@hooks.register("register_admin_urls")
+def child_menus_urls():
+    from base.child_menus import child_menus_view
+
+    return [
+        re_path(r"^pages/(\d+)/child-menus/$", child_menus_view, name="child_menus")
+    ]
+
+
+@hooks.register("register_page_header_buttons")
+def child_menus_header_button(page, user, view_name, next_url=None):
+    """ "Show child pages in menus" in the page's "…" menu (review round 5)."""
+    from base.child_menus import ChildMenusButton
+
+    yield ChildMenusButton(page=page, user=user, priority=72)

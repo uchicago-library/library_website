@@ -10,7 +10,8 @@ Everything else is Bootstrap 5.3's typography, except where this page says so. [
 ## Headings
 
 - Use `<h1>` to `<h6>` in order: one `<h1>` per page, and no level skipped to get a smaller size.
-- The system sets their sizes and weights. `<h1>` is maroon, and `<h6>` is uppercase and muted.
+- Sizes are Bootstrap's, which shrink with the screen below the `xl` breakpoint. The system sets weights, line heights and spacing. Headings are in the body text colour, and `<h6>` is small, uppercase and muted.
+- Document pages, pages of running text, get a larger `<h1>` (`3rem`) and `<h2>` (`2.25rem`), which also shrink on smaller screens. Landing pages, with a search box, sections or widgets, keep Bootstrap's sizes so their many headings don't compete. The Wagtail base marks document pages with `.content-document` on `#content`; elsewhere, add that class to the element around the page's title and content.
 - Display headings, `.display-1` to `.display-4`, are for a hero only, and still go on the heading level the outline needs.
 
 ## Body Text
@@ -18,12 +19,13 @@ Everything else is Bootstrap 5.3's typography, except where this page says so. [
 - `.lead` is for the introductory paragraph under a page title, once per page.
 - `.text-muted` is for secondary information, such as captions, metadata and helper text, and never for anything a reader needs.
 - `<small>` is for fine print and legal notices.
+- `.text-truncate-3` cuts a preview to three lines, such as a news card's excerpt. Use it only where the full text is one click away, and never on text a reader needs.
 
 ## Line Length
 
 Running text stops at about 75 characters a line, whatever the width of its column: lines much longer than that are hard to follow back to the next line. Typographers recommend 45 to 75 characters, and large news sites set their articles at 56 to 66.
 
-The system applies this to paragraphs, block quotes and lists without a class inside `<main>`, through `$ucl-measure` (`58ch`; one `ch` is wider than an average letter). Headings, tables, images, cards and components keep the full width of the column, so a page's grid still lines up. Centred text stays centred. To let a paragraph run the full width, give it `.mw-100`.
+The system applies this to paragraphs, block quotes and lists without a class inside `<main>`, through `$ucl-text-max-width` (`58ch`; one `ch` is wider than an average letter). Headings, tables, images, cards and components keep the full width of the column, so a page's grid still lines up. Centred text stays centred. To let a paragraph run the full width, give it `.mw-100`.
 
 ## Inline Elements
 
@@ -37,6 +39,8 @@ The system applies this to paragraphs, block quotes and lists without a class in
 
 - Links are Lake, from `$link-color`, and never maroon, which is reserved for calls to action. See [Color](/design/guidelines/color/).
 - Leave links in the default colour. Of Bootstrap's `.link-*` classes, only `.link-info` matches the interactive role; the others would make a link read as a status.
+- **A heading that is a link** (a card's title, an item's title in a list of news or exhibits, a page title linking to its index) keeps the heading's colour, without an underline; the underline appears on hover and keyboard focus. The system does this for any `a` directly inside `h1`–`h6` or `.h1`–`.h6`, so templates need no class. Its size and place already say it's a link to the item it names, and a page of underlined, blue headings is hard to scan. Links in running text keep their colour and underline: there, colour alone wouldn't set them apart from the words around them.
+- **A link card** responds as a whole: on hover or focus its border turns Lake and its title is underlined. See [Cards](/design/implementation/components/#cards).
 
 ## Tables
 

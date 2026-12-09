@@ -325,3 +325,43 @@ class ListUnitsWagtail(TestCase):
     def test_report_record_count(self):
         records = self.run_command(all="True")
         self.assertEqual(len(records), 1)
+
+
+class TestDirectoryTemplate(TestCase):
+    """units/unit_index_page.html (the public directory) on the new base."""
+
+    def render(self, **context):
+        from django.template.loader import render_to_string
+
+        return render_to_string(
+            "units/unit_index_page.html",
+            {
+                "self": {"title": "Library Directory", "has_right_sidebar": True},
+                **context,
+            },
+        )
+
+    def test_views_nav_and_sidebar(self):
+        html = self.render(view="staff", quick_nums="<li>Circulation 773</li>")
+        self.assertIn("design_system/css/main.css", html)
+        self.assertIn('href=".?view=staff" aria-current="page"', html)
+        self.assertIn("<aside", html)
+        self.assertIn("Circulation 773", html)
+        self.assertIn("No staff match these choices.", html)
+
+    def test_filter_bar(self):
+        html = self.render(
+            view="staff",
+            libraries=["Crerar"],
+            library="Crerar",
+            subjects=["Arts"],
+        )
+        self.assertIn('class="filter-bar"', html)
+        self.assertIn('<option value="Crerar" selected>', html)
+        self.assertIn("Clear filters", html)
+        self.assertNotIn(" required", html)
+
+    def test_a_search_with_no_matches(self):
+        html = self.render(view="staff", query="zzz")
+        self.assertIn("No departments match.", html)
+        self.assertIn("No staff match.", html)

@@ -1,0 +1,47 @@
+{% load wagtailcore_tags %}
+{% comment %}
+  The navigation bar's items, from the Main navigation setting
+  (site_settings.MainNavigation): dropdowns of grouped links, and links
+  with no dropdown. Editors supply labels and links; this template keeps
+  the markup, ARIA and tracking. A dropdown's columns follow its number of
+  groups (two from md, up to four from lg, wrapping onto a second row);
+  its id comes from its short label, or its label, and its position.
+
+  Context: items (the setting's StreamValue), request (so pageurl gives
+  relative links on a multi-site install).
+{% endcomment %}
+{% for item in items %}
+  {% if item.block_type == "dropdown" %}
+    {% with d=item.value %}
+      {% with groups=d.groups|length %}
+        {% firstof d.short_label d.label as id_label %}
+        <li class="nav-item dropdown" data-ga-subcategory="{{ d.label }}">
+          <a class="nav-link dropdown-toggle text-white" href="#" id="nav-{{ id_label|slugify }}-{{ forloop.counter }}" role="button" data-bs-toggle="dropdown" aria-expanded="false" data-ga-label="{{ d.label }}">
+            {% if d.short_label %}
+              {# One label shows at a time, so screen readers read one: the short one only where the bar is narrow. #}
+              <span class="d-md-none d-{{ d.full_label_from }}-inline">{{ d.label }}</span><span class="d-none d-md-inline d-{{ d.full_label_from }}-none">{{ d.short_label }}</span>
+            {% else %}
+              {{ d.label }}
+            {% endif %}
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="nav-{{ id_label|slugify }}-{{ forloop.counter }}">
+            <li class="dropdown-layout container-lg mx-auto row row-cols-1{% if groups > 1 %} row-cols-md-2{% endif %} {% if groups > 4 %}row-cols-lg-4{% else %}row-cols-lg-{{ groups }}{% endif %} g-0">
+              {% for group in d.groups %}
+                <div class="col">
+                  <p class="dropdown-group-title">{{ group.title }}</p>
+                  {% for link in group.links %}
+                    <a class="dropdown-item text-wrap" href="{% if link.page.url %}{% pageurl link.page %}{% else %}{{ link.url|default:"#" }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a>
+                  {% endfor %}
+                </div>
+              {% endfor %}
+            </li>
+          </ul>
+        </li>
+      {% endwith %}
+    {% endwith %}
+  {% else %}
+    {% with link=item.value %}
+      <li class="nav-item"><a class="nav-link text-white" href="{% if link.page.url %}{% pageurl link.page %}{% else %}{{ link.url|default:"#" }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a></li>
+    {% endwith %}
+  {% endif %}
+{% endfor %}

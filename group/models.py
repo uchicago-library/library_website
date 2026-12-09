@@ -677,5 +677,9 @@ class GroupIndexPage(BasePage):
         groups_active_html = get_html(groups_active[0]["children"])
 
         context["groups_active_html"] = groups_active_html
+        # The tree itself, for the Bootstrap 5 template's escaped list
+        # (base/blocks/page_listing_nodes.html); groups_active_html is
+        # unescaped.
+        context["groups"] = groups_active[0]["children"]
 
         return context
