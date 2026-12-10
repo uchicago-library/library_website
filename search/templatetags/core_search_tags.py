@@ -47,10 +47,8 @@ def pagetype(context, page):
                     top_level = ancestors.first()
                     label = top_level.title
 
-        # Return formatted span with the label
-        if label:
-            return f"<span class='page-type-label'>{label}</span>"
-        return ""
+        # Plain text, which the template escapes and styles (review round 10).
+        return label or ""
     except:  # noqa: E722
         return ""
 

@@ -182,6 +182,21 @@ class TableBlockTestCase(TestCase):
         self.assertIn('class="table-responsive"', html)
         self.assertNotIn("<caption>", self.render())
 
+    def test_cells_keep_formatting_and_links_but_not_scripts(self):
+        html = self.render(
+            data=[
+                ["Day", "Opens"],
+                [
+                    '<em>Mon</em> <a href="https://x.example/" onclick="go()">x</a>',
+                    '<script>alert(1)</script><img src=x onerror="alert(2)">'
+                    '<a href="javascript:alert(3)">y</a>',
+                ],
+            ]
+        )
+        self.assertIn('<em>Mon</em> <a href="https://x.example/">x</a>', html)
+        for unsafe in ["<script", "onerror", "onclick", "<img", "javascript:"]:
+            self.assertNotIn(unsafe, html)
+
 
 class ReusableContentBlockTestCase(TestCase):
     def test_styling_maps_to_a_callout(self):

@@ -5,7 +5,11 @@
 
   Context: table_header, data, first_col_is_header, html_renderer,
   table_caption (from TableBlock.get_context).
+
+  Cells typed as HTML go through table_cell, which keeps only inline
+  formatting, lists and web, email or phone links (table_tags.py).
 {% endcomment %}
+{% load table_tags %}
 <div class="table-responsive">
   <table class="table table-striped">
     {% if table_caption %}
@@ -17,7 +21,7 @@
           {% for column in table_header %}
             <th scope="col">
               {% if column.strip %}
-                {% if html_renderer %}{{ column.strip|safe|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
+                {% if html_renderer %}{{ column.strip|table_cell|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
               {% endif %}
             </th>
           {% endfor %}
@@ -31,13 +35,13 @@
             {% if first_col_is_header and forloop.first %}
               <th scope="row">
                 {% if column.strip %}
-                  {% if html_renderer %}{{ column.strip|safe|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
+                  {% if html_renderer %}{{ column.strip|table_cell|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
                 {% endif %}
               </th>
             {% else %}
               <td>
                 {% if column.strip %}
-                  {% if html_renderer %}{{ column.strip|safe|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
+                  {% if html_renderer %}{{ column.strip|table_cell|linebreaksbr }}{% else %}{{ column.strip|linebreaksbr }}{% endif %}
                 {% endif %}
               </td>
             {% endif %}

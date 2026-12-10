@@ -1,3 +1,4 @@
+import datetime
 from itertools import chain
 
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
@@ -12,6 +13,7 @@ from ask_a_librarian.utils import (
     get_unit_chat_link,
 )
 from base.utils import get_hours_and_location
+from lib_news.models import LibNewsIndexPage
 from library_website.settings import PUBLIC_HOMEPAGE, RESTRICTED
 from public.models import StandardPage
 from searchable_content.models import (
@@ -19,6 +21,19 @@ from searchable_content.models import (
     LibGuidesSearchableContent,
 )
 from units.models import UnitIndexPage
+
+# The filter's choices (review round 10): what kind of result to show.
+KINDS = ["pages", "news", "guides", "databases"]
+SORTS = ["newest"]
+
+
+def result_date(result):
+    """A result's date for the newest-first sort: published, else harvested."""
+    return (
+        getattr(result, "last_published_at", None)
+        or getattr(result, "datestamp", None)
+        or datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+    )
 
 
 def pages_to_exclude():
@@ -48,6 +63,10 @@ def main_search_query(search_query):
 def results(request):
     search_query = request.GET.get("query", None)
     page = request.GET.get("page", 1)
+    kind = request.GET.get("kind", "")
+    kind = kind if kind in KINDS else ""
+    sort = request.GET.get("sort", "")
+    sort = sort if sort in SORTS else ""
 
     # Search
     if search_query:
@@ -76,6 +95,13 @@ def results(request):
 
         if restricted:
             search_results1 = search_results1.not_descendant_of(restricted, True)
+
+        # News is the Library News section; library pages are the rest.
+        news_index = LibNewsIndexPage.objects.first()
+        if news_index and kind == "news":
+            search_results1 = search_results1.descendant_of(news_index, True)
+        elif news_index and kind == "pages":
+            search_results1 = search_results1.not_descendant_of(news_index, True)
 
         # Add final filters that should always exist
         search_results1 = (
@@ -106,10 +132,20 @@ def results(request):
             search_results3[r].searchable_content = "assets"
             r += 1
 
-        search_results = list(chain(search_results1, search_results2, search_results3))
+        groups = {
+            "": [search_results1, search_results2, search_results3],
+            "pages": [search_results1],
+            "news": [search_results1],
+            "guides": [search_results2],
+            "databases": [search_results3],
+        }[kind]
+        search_results = list(chain(*groups))
 
         try:
-            search_results.sort(key=lambda r: r.score, reverse=True)
+            if sort == "newest":
+                search_results.sort(key=result_date, reverse=True)
+            else:
+                search_results.sort(key=lambda r: r.score, reverse=True)
         except TypeError:
             pass
 
@@ -161,7 +197,8 @@ def results(request):
                 "chat_status_css": get_chat_status_css("uofc-ask"),
                 "hours_page_url": home_page.get_hours_page(request),
                 "self": {"title": results_title},
-                "wide_layout": True,
+                "kind": kind,
+                "sort": sort,
             },
         )
 
@@ -176,6 +213,7 @@ def results(request):
                 "search_results": search_results,
                 "search_picks": search_picks,
                 "self": {"title": results_title},
-                "wide_layout": True,
+                "kind": kind,
+                "sort": sort,
             },
         )
