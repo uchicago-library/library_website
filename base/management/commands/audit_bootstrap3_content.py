@@ -7,6 +7,10 @@ Scans every RichTextField, StreamField and raw-HTML TextField of every model:
 live pages (each counted once, by its own type) and snippets. Reports each
 page or snippet with the patterns found, and for each pattern whether a data
 migration could fix it (a class-for-class swap) or it needs editing by hand.
+Every raw HTML instance (each raw HTML block, and each raw-HTML field) is
+listed, with a count of 0 when it holds none of the patterns, so the list
+doubles as an inventory of raw HTML. Rich text is listed only where a
+pattern is found.
 It never changes content. Drafts and old revisions aren't scanned: check
 pages with unpublished changes by hand before publishing them. A pattern
 inside a code sample counts too.
@@ -23,11 +27,18 @@ from collections import Counter, defaultdict
 from django.apps import apps
 from django.core.management.base import BaseCommand
 from django.db.models import TextField
+from wagtail.blocks import RawHTMLBlock
 from wagtail.fields import RichTextField, StreamField
 from wagtail.models import Page
 
+from base.streams import walk_blocks
+
 MIGRATION = "data migration"
 HAND = "edit by hand"
+NONE = "none"
+RICH_TEXT = "rich text"
+RAW_BLOCK = "raw HTML block"
+RAW_FIELD = "raw HTML field"
 
 # Class tokens: (pattern name, regex on one class token, action, note).
 CLASS_PATTERNS = [
@@ -163,6 +174,14 @@ def is_content_field(field):
     )
 
 
+def raw_html_blocks(obj, field):
+    """The markup of each raw HTML block in a StreamField, nested ones too."""
+    for child in getattr(obj, field.name, None) or ():
+        for block, value in walk_blocks(child.block, child.value):
+            if isinstance(block, RawHTMLBlock):
+                yield str(value or "")
+
+
 def stored_text(obj, field):
     if isinstance(field, StreamField):
         raw = getattr(obj, field.name).raw_data
@@ -213,40 +232,89 @@ class Command(BaseCommand):
         rows = []
         totals = Counter()
         objects = defaultdict(set)
+        raw_instances = Counter()
         for model, fields, qs in targets:
             for obj in qs.iterator():
+                url = (obj.url if isinstance(obj, Page) else "") or ""
+                base = {
+                    "model": model._meta.label,
+                    "id": obj.pk,
+                    "title": str(obj)[:80],
+                    "url": url,
+                }
                 for field in fields:
-                    found = find_patterns(stored_text(obj, field))
-                    if not found:
-                        continue
-                    url = obj.url if isinstance(obj, Page) else ""
-                    for name, count in sorted(found.items()):
-                        action, note = ACTIONS[name]
-                        rows.append(
-                            {
-                                "model": model._meta.label,
-                                "id": obj.pk,
-                                "title": str(obj)[:80],
-                                "url": url or "",
-                                "field": field.name,
-                                "pattern": name,
-                                "count": count,
-                                "action": action,
-                                "replace_with": note,
-                            }
-                        )
-                        totals[name] += count
-                        objects[name].add((model._meta.label, obj.pk))
+                    # (kind, location, patterns found) for each instance.
+                    instances = []
+                    whole = find_patterns(stored_text(obj, field))
+                    if isinstance(field, StreamField):
+                        in_raw = Counter()
+                        for n, html in enumerate(raw_html_blocks(obj, field), 1):
+                            found = find_patterns(html)
+                            in_raw.update(found)
+                            instances.append(
+                                (RAW_BLOCK, f"{field.name} (raw HTML {n})", found)
+                            )
+                        rest = whole - in_raw
+                        if rest:
+                            instances.append((RICH_TEXT, field.name, rest))
+                    elif isinstance(field, RichTextField):
+                        if whole:
+                            instances.append((RICH_TEXT, field.name, whole))
+                    else:
+                        instances.append((RAW_FIELD, field.name, whole))
+                    for kind, location, found in instances:
+                        if kind != RICH_TEXT:
+                            raw_instances["all"] += 1
+                            if not found:
+                                raw_instances["clean"] += 1
+                                rows.append(
+                                    dict(
+                                        base,
+                                        kind=kind,
+                                        field=location,
+                                        pattern="",
+                                        count=0,
+                                        action=NONE,
+                                        replace_with="",
+                                    )
+                                )
+                                continue
+                        for name, count in sorted(found.items()):
+                            action, note = ACTIONS[name]
+                            rows.append(
+                                dict(
+                                    base,
+                                    kind=kind,
+                                    field=location,
+                                    pattern=name,
+                                    count=count,
+                                    action=action,
+                                    replace_with=note,
+                                )
+                            )
+                            totals[name] += count
+                            objects[name].add((model._meta.label, obj.pk))
 
         by_object = defaultdict(list)
         for r in rows:
             by_object[(r["model"], r["id"], r["title"], r["url"])].append(r)
         for (label, pk, title, url), found in sorted(by_object.items()):
-            hand = any(r["action"] == HAND for r in found)
+            if all(r["action"] == NONE for r in found):
+                verdict = "nothing to fix"
+            elif any(r["action"] == HAND for r in found):
+                verdict = HAND
+            else:
+                verdict = MIGRATION
             self.stdout.write(
-                f"{label} {pk} {title!r} {url} — "
-                f"{'edit by hand' if hand else 'data migration'}: "
-                + ", ".join(f"{r['field']}.{r['pattern']}×{r['count']}" for r in found)
+                f"{label} {pk} {title!r} {url} — {verdict}: "
+                + ", ".join(
+                    (
+                        f"{r['field']}.{r['pattern']}×{r['count']}"
+                        if r["pattern"]
+                        else f"{r['field']} ×0"
+                    )
+                    for r in found
+                )
             )
         self.stdout.write("")
         self.stdout.write("Pattern totals (occurrences, objects, action):")
@@ -258,10 +326,18 @@ class Command(BaseCommand):
         needs_hand = {
             k for k, v in by_object.items() if any(r["action"] == HAND for r in v)
         }
+        with_patterns = {
+            k for k, v in by_object.items() if any(r["action"] != NONE for r in v)
+        }
         self.stdout.write(
-            f"{len(by_object)} pages and snippets use Bootstrap 3 or Font Awesome 4 "
-            f"markup; {len(needs_hand)} need editing by hand, "
-            f"{len(by_object) - len(needs_hand)} could be fixed by a data migration."
+            f"{len(with_patterns)} pages and snippets use Bootstrap 3 or Font "
+            f"Awesome 4 markup; {len(needs_hand)} need editing by hand, "
+            f"{len(with_patterns) - len(needs_hand)} could be fixed by a data "
+            "migration."
+        )
+        self.stdout.write(
+            f"{raw_instances['all']} raw HTML instances, {raw_instances['clean']} "
+            "of them with none of the patterns (listed with ×0)."
         )
 
         if options["csv"]:
@@ -273,6 +349,7 @@ class Command(BaseCommand):
                         "id",
                         "title",
                         "url",
+                        "kind",
                         "field",
                         "pattern",
                         "count",

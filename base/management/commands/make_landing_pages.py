@@ -1,0 +1,587 @@
+"""
+Recompose five landing pages with the redesign's blocks (#1109), so the
+departmental review on the test server sees them as engaging pages rather
+than old content in new styling: the home page, the Center for Digital
+Scholarship, Support the Library, the Special Collections Research Center
+and the East Asian Collection.
+
+Meant for the test server, which holds a copy of production. The text comes
+from the live pages (December 2026), tightened; owners should rewrite it.
+Pages are found by their path on the default site, links by path too
+(falling back to the production address), and images are the page's own:
+its banner image or an image already in its body, with the home page's
+spotlight using the newest web exhibit's image. Sections without an image
+use the plain layout.
+
+Each page gets a new revision, so its earlier content stays in its history
+(Wagtail: History › Revisions › Review this version, or Replace current
+draft). Without --publish the revisions are drafts; preview them from the
+admin. Without --page, all five.
+
+    ./manage.py make_landing_pages --dry-run
+    ./manage.py make_landing_pages [--page home|cds|support|scrc|eastasia] [--publish]
+"""
+
+import json
+
+from django.contrib.auth import get_user_model
+from django.core.management.base import BaseCommand, CommandError
+from wagtail.models import Page, Site
+
+from base.streams import walk_blocks
+
+PRODUCTION = "https://www.lib.uchicago.edu"
+
+PAGES = {
+    "home": "/",
+    "cds": "/research/scholar/",
+    "support": "/about/thelibrary/supportus/",
+    "scrc": "/scrc/",
+    "eastasia": "/about/directory/departments/eastasia/",
+}
+
+
+class Builder:
+    """Finds pages and images on this database and writes block values."""
+
+    def __init__(self, site):
+        self.site = site
+        self.root_path = site.root_page.url_path
+
+    def page(self, path):
+        """The live page at a path on the default site, or None."""
+        url_path = self.root_path + path.lstrip("/")
+        return Page.objects.live().filter(url_path=url_path).first()
+
+    def target(self, where):
+        """Link fields for a path on the site or a full address."""
+        found = None if where.startswith("http") else self.page(where.split("?")[0])
+        if found and "?" not in where:
+            return {"link_page": found.id, "link_external": "", "link_document": None}
+        url = where if where.startswith("http") else PRODUCTION + where
+        return {"link_page": None, "link_external": url, "link_document": None}
+
+    def button(self, text, where):
+        return dict(text=text, **self.target(where))
+
+    def buttons(self, *pairs, main="first"):
+        return {
+            "main_action": main,
+            "buttons": [self.button(text, where) for text, where in pairs],
+        }
+
+    def card(self, title, where, description="", icon=""):
+        return dict(
+            title=title,
+            description=description,
+            image=None,
+            icon=icon,
+            **self.target(where),
+        )
+
+    @staticmethod
+    def section(heading, text, buttons, image=None, layout="image", theme="dark"):
+        return {
+            "type": "section",
+            "value": {
+                "layout": layout if image else "plain",
+                "theme": theme,
+                "image": image,
+                "image_alt": "",
+                "heading": heading,
+                "text": text,
+                "buttons": buttons,
+            },
+        }
+
+    @staticmethod
+    def paragraph(html):
+        return {"type": "paragraph", "value": {"paragraph": html}}
+
+    @staticmethod
+    def heading(text, level="h2"):
+        return {"type": "heading", "value": {"text": text, "level": level}}
+
+    @staticmethod
+    def cards(*cards):
+        return {"type": "link_cards", "value": {"cards": list(cards)}}
+
+    @staticmethod
+    def own_images(page):
+        """Image ids the page already uses: banner first, then its body."""
+        ids = []
+        if getattr(page, "banner_image_id", None):
+            ids.append(page.banner_image_id)
+        for child in getattr(page, "body", None) or ():
+            for _, value in walk_blocks(child.block, child.value):
+                image = getattr(value, "get", lambda k: None)("image")
+                image_id = getattr(image, "id", None)
+                if image_id and image_id not in ids:
+                    ids.append(image_id)
+        return ids
+
+
+def home(b, page):
+    """The Minimalist home page mockup, as composed on dev in round 10."""
+    from lib_collections.models import ExhibitPage
+    from public.models import (
+        StandardPageIconLinkItem,
+        StandardPageSidebarReusableContent,
+    )
+    from reusable_content.models import ReusableContent
+
+    exhibit = (
+        ExhibitPage.objects.live()
+        .filter(web_exhibit=True)
+        .exclude(thumbnail=None, banner_image=None)
+        .order_by("-exhibit_open_date", "-first_published_at")
+        .first()
+    )
+    body = []
+    if exhibit:
+        image = exhibit.banner_image_id or exhibit.thumbnail_id
+        body.append(
+            b.section(
+                exhibit.title,
+                f"<p>{exhibit.short_abstract}</p>" if exhibit.short_abstract else "",
+                {
+                    "main_action": "",
+                    "buttons": [
+                        dict(
+                            text="Explore the exhibit",
+                            link_page=exhibit.id,
+                            link_external="",
+                            link_document=None,
+                        )
+                    ],
+                },
+                image=image,
+            )
+        )
+    page.body = json.dumps(body)
+    page.rich_text_heading = ""
+    page.rich_text = ""
+    page.featured_library_experts = json.dumps([])
+    page.featured_library_expert_fallback = json.dumps([])
+    page.quicklinks_title = "Quicklinks"
+    page.enable_find_spaces = False
+    page.widget_title = "Popular resources"
+    ask = b.page("/research/help/ask-librarian/")
+    page.icon_link_items = [
+        StandardPageIconLinkItem(
+            icon="fa-comments",
+            link_label="Ask us anything",
+            link_page_id=ask.id if ask else None,
+            link_external="" if ask else PRODUCTION + "/research/help/ask-librarian/",
+        ),
+        StandardPageIconLinkItem(
+            icon="fa-door-open",
+            link_label="Book a room",
+            link_external="https://rooms.lib.uchicago.edu/",
+        ),
+        StandardPageIconLinkItem(
+            icon="fa-book-open",
+            link_label="Research guides",
+            link_external="https://guides.lib.uchicago.edu/",
+        ),
+    ]
+
+    def a(text, path):
+        found = b.page(path)
+        if found:
+            return f'<li><a id="{found.id}" linktype="page">{text}</a></li>'
+        return f'<li><a href="{PRODUCTION}{path}">{text}</a></li>'
+
+    snippet, _ = ReusableContent.objects.get_or_create(
+        title="Help and contact (home page)",
+        defaults=dict(
+            sidebar_heading="Help and contact",
+            content="<ul>"
+            '<li><a href="/results/">Search the website</a></li>'
+            + a("Ask a librarian", "/research/help/ask-librarian/")
+            + a(
+                "Where to start: information for visitors",
+                "/borrow/access-privileges/visitors/",
+            )
+            + a("Departments and staff", "/about/directory/")
+            + "</ul>",
+        ),
+    )
+    page.reusable_content = [StandardPageSidebarReusableContent(content=snippet)]
+    return f"exhibit spotlight: {exhibit.title if exhibit else 'none found'}"
+
+
+def cds(b, page):
+    images = b.own_images(page)
+    s = "/research/scholar/our-services/"
+    page.body = json.dumps(
+        [
+            b.paragraph(
+                "<p>The Center for Digital Scholarship is a hub for digital "
+                "methods in research and learning. We offer consultations and "
+                "services for digital projects, data and sharing your research, "
+                "and connect scholars and students with resources across the "
+                "Library and campus.</p>"
+            ),
+            b.heading("What we can help with"),
+            b.cards(
+                b.card(
+                    "Data Management & Analysis",
+                    s + "data-management-analysis/",
+                    "Plan, organise, analyse and share research data.",
+                    "chart-column",
+                ),
+                b.card(
+                    "Digital Projects & Exhibits",
+                    s + "digital-projects-exhibitions/",
+                    "Build a website, collection or exhibit for your research.",
+                    "display",
+                ),
+                b.card(
+                    "GIS & Mapping",
+                    s + "gis-mapping/",
+                    "Map, visualise and analyse places and spatial data.",
+                    "map-location-dot",
+                ),
+                b.card(
+                    "UChicago Knowledge Repository",
+                    s + "preserve-research-knowledgeuchicago-repository/",
+                    "Preserve your work and make it openly available.",
+                    "box-archive",
+                ),
+                b.card(
+                    "Publishing, Copyright & Open Access",
+                    s + "research-sharing/",
+                    "Publish openly and understand your rights as an author.",
+                    "book-open",
+                ),
+                b.card(
+                    "Dissertations",
+                    "/research/scholar/phd/",
+                    "Formatting, submission and deposit, with the Dissertation "
+                    "Office.",
+                    "graduation-cap",
+                ),
+            ),
+            b.section(
+                "Have a digital project in mind?",
+                "<p>Tell us about it. We'll meet with you to talk through "
+                "methods, tools and the support available.</p>",
+                b.buttons(
+                    (
+                        "Request help with a project",
+                        "/research/scholar/request-help-digital-scholarship-project/",
+                    ),
+                    ("Contact us", "/research/scholar/contact-cds/"),
+                ),
+                image=images[0] if images else None,
+                layout="split-end",
+            ),
+            {
+                "type": "columns_block",
+                "value": [
+                    column(
+                        b,
+                        "Visit the Center",
+                        "Find us, our hours and the equipment you can use.",
+                        ("Visit us", "/research/scholar/visit-cds/"),
+                    ),
+                    column(
+                        b,
+                        "Our projects",
+                        "See what scholars and students have built with us.",
+                        ("Browse projects", "/research/scholar/cds-projects/"),
+                    ),
+                    column(
+                        b,
+                        "About us",
+                        "Who we are and how we work with departments.",
+                        ("About the Center", "/research/scholar/about-us/"),
+                    ),
+                ],
+            },
+        ]
+    )
+    return f"{len(images)} image(s) of its own"
+
+
+def column(b, heading, text, button):
+    return {
+        "type": "new_column",
+        "value": [
+            {"type": "text", "value": f"<h3>{heading}</h3><p>{text}</p>"},
+            {
+                "type": "buttons",
+                "value": {"buttons": [b.button(*button)]},
+            },
+        ],
+    }
+
+
+def support(b, page):
+    images = b.own_images(page)
+    s = "/about/thelibrary/supportus/"
+    give = (
+        "https://givetoday.uchicago.edu/campaigns/83865/donations/new"
+        "?designation=Library+Annual+Fund"
+    )
+    page.body = json.dumps(
+        [
+            b.paragraph(
+                "<p>The Library is the heart of the University: an effective, "
+                "inclusive and sustainable home for knowledge that responds to "
+                "the changing needs of scholars, students and the world. With "
+                "your support, we can:</p>"
+                "<ul><li>bring our digital collections and research to your "
+                "fingertips through UChicagoNode and digitization;</li>"
+                "<li>enrich teaching and learning with programs, spaces and "
+                "support for students in every discipline;</li>"
+                "<li>preserve rare and unique collections for present and future "
+                "generations;</li>"
+                "<li>bring the Library to the world through public programs, "
+                "exhibitions and outreach, for more than 1.2 million visits a "
+                "year.</li></ul>"
+            ),
+            b.section(
+                "Make a gift today",
+                "<p>Every gift to the Library Annual Fund strengthens access, "
+                "expertise and preservation across the University.</p>",
+                b.buttons(("Give now", give), ("Ways to give", s + "how-to-give/")),
+                image=images[0] if images else None,
+            ),
+            b.heading("Get involved"),
+            b.cards(
+                b.card(
+                    "Fundraising Priorities",
+                    s + "fundraising-priorities/",
+                    "The projects your gift can support.",
+                    "bullseye",
+                ),
+                b.card(
+                    "The Library Society",
+                    s + "libsoc/",
+                    "Events and programs for friends of the Library.",
+                    "people-group",
+                ),
+                b.card(
+                    "Library Council",
+                    s + "library-council/",
+                    "The advisory council that champions the Library.",
+                    "landmark",
+                ),
+                b.card(
+                    "Choose Your Own Library Adventure",
+                    s + "choose-your-own-library-adventure/",
+                    "Find the part of the Library that matters most to you.",
+                    "compass",
+                ),
+                b.card(
+                    "How to Give",
+                    s + "how-to-give/",
+                    "Gifts of cash, stock, estates and collections.",
+                    "hand-holding-heart",
+                ),
+                b.card(
+                    "Contact us",
+                    s + "contact/",
+                    "Talk with our development team.",
+                    "envelope",
+                ),
+            ),
+            {
+                "type": "blockquote",
+                "value": {
+                    "quote": "<p>Let knowledge grow from more to more; and so be "
+                    "human life enriched.</p>",
+                    "attribution": "The University of Chicago's motto",
+                },
+            },
+        ]
+    )
+    return f"{len(images)} image(s) of its own"
+
+
+def scrc(b, page):
+    images = b.own_images(page)
+    page.body = json.dumps(
+        [
+            b.paragraph(
+                "<p>The Hanna Holborn Gray Special Collections Research Center "
+                "holds the Library's rare books, manuscripts and the University "
+                "Archives. Our collections are open to all researchers; members "
+                "of the public need an appointment.</p>"
+            ),
+            {
+                "type": "button_group",
+                "value": b.buttons(
+                    ("Plan your visit", "/scrc/visiting/"),
+                    ("Search finding aids", "/scrc/finding-aids/"),
+                    (
+                        "My SCRC account",
+                        "https://forms2.lib.uchicago.edu/lib/aon/aeon.php",
+                    ),
+                ),
+            },
+            b.heading("Explore the collections"),
+            b.cards(
+                b.card(
+                    "Rare Books",
+                    "/scrc/rarebooks/",
+                    "Early printing, fine bindings and rare editions.",
+                    "book",
+                ),
+                b.card(
+                    "Manuscripts",
+                    "/scrc/manuscript/",
+                    "Personal papers and the records of organisations.",
+                    "feather-pointed",
+                ),
+                b.card(
+                    "University Archives",
+                    "/scrc/archives/",
+                    "The history of the University of Chicago.",
+                    "building-columns",
+                ),
+                b.card(
+                    "Digital Resources",
+                    "/scrc/digital/",
+                    "Digitized collections you can use online.",
+                    "laptop",
+                ),
+                b.card(
+                    "Exhibits",
+                    "/scrc/exhibits/",
+                    "Current, upcoming and online exhibitions.",
+                    "image",
+                ),
+                b.card(
+                    "About the Center",
+                    "/scrc/about/",
+                    "Our history, staff and policies.",
+                    "circle-info",
+                ),
+            ),
+            b.section(
+                "Teach with special collections",
+                "<p>Bring your class to work with rare books, manuscripts and "
+                "archives, in a session planned with our staff.</p>",
+                b.buttons(
+                    ("Request a class", "/scrc/visiting/teaching/request-instruction/"),
+                    ("Contact us", "/scrc/visiting/contact/"),
+                ),
+                image=images[0] if images else None,
+                layout="split-start",
+                theme="light",
+            ),
+        ]
+    )
+    return f"{len(images)} image(s) of its own"
+
+
+def eastasia(b, page):
+    images = b.own_images(page)
+    e = "/about/directory/departments/eastasia/"
+    page.body = json.dumps(
+        [
+            b.paragraph(
+                "<p>The East Asian Collection holds the Library's materials in "
+                "Chinese, Japanese and Korean, and supports research and teaching "
+                "on East Asia across the University.</p>"
+            ),
+            b.heading("Collections by area"),
+            b.cards(
+                b.card(
+                    "Chinese Studies",
+                    e + "chinese-studies/",
+                    "Resources, guides and the subject librarian.",
+                    "book-open",
+                ),
+                b.card(
+                    "Japanese Studies",
+                    e + "japanese-studies/",
+                    "Resources, guides and the subject librarian.",
+                    "book-open",
+                ),
+                b.card(
+                    "Korean Studies",
+                    e + "korean-studies/",
+                    "Resources, guides and the subject librarian.",
+                    "book-open",
+                ),
+            ),
+            b.section(
+                "Finding East Asian materials",
+                "<p>Where the collection is shelved in Regenstein, and who to "
+                "ask for help.</p>",
+                b.buttons(
+                    ("Locations of materials", e + "locations/"),
+                    ("Staff directory", e + "staff-directory/"),
+                ),
+                image=images[0] if images else None,
+                layout="split-end",
+                theme="light",
+            ),
+        ]
+    )
+    return f"{len(images)} image(s) of its own"
+
+
+BUILDERS = {
+    "home": home,
+    "cds": cds,
+    "support": support,
+    "scrc": scrc,
+    "eastasia": eastasia,
+}
+
+
+class Command(BaseCommand):
+    help = "Recompose five landing pages with the redesign's blocks (#1109)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--page", choices=list(PAGES), action="append")
+        parser.add_argument(
+            "--publish",
+            action="store_true",
+            help="Publish the new revisions. Without it they're drafts.",
+        )
+        parser.add_argument(
+            "--dry-run",
+            action="store_true",
+            help="Only say which pages would change.",
+        )
+
+    def handle(self, *args, **options):
+        site = Site.objects.get(is_default_site=True)
+        b = Builder(site)
+        user = get_user_model().objects.filter(is_superuser=True).order_by("id").first()
+        for key in options["page"] or list(PAGES):
+            found = b.page(PAGES[key])
+            if found is None:
+                self.stdout.write(f"{key}: no live page at {PAGES[key]}; skipped.")
+                continue
+            page = found.specific
+            if not hasattr(page, "body"):
+                raise CommandError(f"{key}: {type(page).__name__} has no body.")
+            if options["dry_run"]:
+                self.stdout.write(
+                    f"{key}: would recompose {type(page).__name__} {page.id} "
+                    f"{page.title!r}."
+                )
+                continue
+            if page.latest_revision_id is None:
+                # Keep the current content in the history first.
+                found.specific.save_revision(user=user, log_action=False)
+                page.refresh_from_db()
+            previous = page.latest_revision_id
+            note = BUILDERS[key](b, page)
+            # Validate the body as the editor would, before saving.
+            page.body.stream_block.clean(page.body)
+            revision = page.save_revision(user=user, log_action=True)
+            if options["publish"]:
+                revision.publish(user=user)
+            self.stdout.write(
+                f"{key}: {page.title!r} ({page.id}) "
+                f"{'published' if options['publish'] else 'draft'} revision "
+                f"{revision.id}, previous {previous}; {note}."
+            )
