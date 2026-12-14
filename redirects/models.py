@@ -1,3 +1,5 @@
+from django.core.exceptions import ValidationError
+from django.http import Http404
 from django.shortcuts import redirect
 from wagtail.admin.panels import (
     FieldPanel,
@@ -13,7 +15,34 @@ from wagtail.models import Page
 from base.models import BasePage, DefaultBodyFields, LinkFields, PublicBasePage
 
 
-class RedirectPage(PublicBasePage, LinkFields):
+class RedirectTargetMixin:
+    """
+    A redirect page needs somewhere to go (review round 11): saving asks for
+    a page, an external link or a document. A target page unpublished later
+    leaves the redirect with nowhere to go, which is a 404, not an error.
+    """
+
+    def clean(self):
+        super().clean()
+        if not (self.link_page_id or self.link_document_id or self.link_external):
+            raise ValidationError(
+                {
+                    "link_page": "Choose a page, enter an external link, or "
+                    "choose a document to redirect to."
+                }
+            )
+
+    def serve(self, request):
+        """
+        Override the serve method to create a redirect.
+        """
+        link = self.link
+        if not link:
+            raise Http404("This redirect has no target.")
+        return redirect(link, permanent=True)
+
+
+class RedirectPage(RedirectTargetMixin, PublicBasePage, LinkFields):
     """
     Page object for setting up redirects that need to
     appear in the sidebar in a given section of the site.
@@ -65,14 +94,8 @@ class RedirectPage(PublicBasePage, LinkFields):
 
     search_fields = []
 
-    def serve(self, request):
-        """
-        Override the serve method to create a redirect.
-        """
-        return redirect(self.link, permanent=True)
 
-
-class LoopRedirectPage(BasePage, LinkFields):
+class LoopRedirectPage(RedirectTargetMixin, BasePage, LinkFields):
     """
     Page object for setting up redirects in loop that need to
     appear in the sidebar in a given section of the site.
@@ -96,9 +119,3 @@ class LoopRedirectPage(BasePage, LinkFields):
     )
 
     search_fields = []
-
-    def serve(self, request):
-        """
-        Override the serve method to create a redirect.
-        """
-        return redirect(self.link, permanent=True)

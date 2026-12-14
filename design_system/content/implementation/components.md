@@ -23,6 +23,7 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 - A select beside a text input in an `.input-group`, such as a search box's field picker, takes `.input-group-select`, so the text input keeps most of the row on a phone.
 - An `.input-group` has pill outer corners, so a search box's input and its pill button read as one shape, like the header's search field.
 - **A filter bar** (`.filter-bar`) holds the filters above a listing, such as the directory's or the collections', as one GET form: a visible "Filter" label (`.filter-bar-label`), each filter a small label over a native `.form-select-sm` (`.filter-bar-field`), then an Apply button and, once a filter is set, a "Clear filters" link (`.filter-bar-actions`). A sort goes last, in `.filter-bar-field.filter-bar-sort`, and moves to the end of the row. Native selects stay compact however long the list, and need no script. Don't submit on change (WCAG 3.2.2): Apply submits. The first option means no filter, such as "All subjects", with an empty value.
+- **A collapsible filter bar** (`details.filter-panel` around the `.filter-bar`, its `summary` a `.btn.btn-default.btn-sm` reading "Filter and sort") keeps the filters out of the way where most visitors won't need them, such as search results. It starts closed, and is rendered `open` when a filter or sort is set, so what's applied stays visible; the summary also says how many are set. A native disclosure needs no script and reports its state to screen readers.
 
 ## Cards
 

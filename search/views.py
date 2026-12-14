@@ -8,8 +8,23 @@ from base.wagtail_hooks import (
     has_permission,
     redirect_users_without_permissions,
 )
+from group.models import GroupMeetingMinutesPage, GroupPage, GroupReportsPage
+from intranetunits.models import IntranetUnitsPage, IntranetUnitsReportsPage
 from library_website.settings import EBOOKS_SEARCH
-from units.models import UnitIndexPage
+from news.models import NewsPage
+from staff.models import StaffPage
+from units.models import UnitIndexPage, UnitPage
+
+# Loop search's filter (review round 11): the kinds of result and their page
+# types. "pages" is everything the others don't cover.
+LOOP_KINDS = {
+    "news": [NewsPage],
+    "people": [StaffPage],
+    "groups": [GroupPage, IntranetUnitsPage, UnitPage],
+    "minutes": [GroupMeetingMinutesPage, GroupReportsPage, IntranetUnitsReportsPage],
+}
+LOOP_KINDS["pages"] = []
+LOOP_SORTS = ["newest"]
 
 
 def ebooks_search(request):
@@ -34,18 +49,31 @@ def loop_search(request):
 
     search_query = request.GET.get("query", None)
     page = request.GET.get("page", 1)
+    kind = request.GET.get("kind", "")
+    kind = kind if kind in LOOP_KINDS else ""
+    sort = request.GET.get("sort", "")
+    sort = sort if sort in LOOP_SORTS else ""
 
     # Search
     search_results_count = 0
 
     if search_query:
         unit_index_page = UnitIndexPage.objects.first()
-        search_results = (
+        pages = (
             Page.objects.live()
             .descendant_of(loop_homepage, True)
             .not_descendant_of(unit_index_page, True)
-            .search(search_query)
         )
+        if kind == "pages":
+            pages = pages.not_type(*[t for ts in LOOP_KINDS.values() for t in ts])
+        elif kind:
+            pages = pages.type(*LOOP_KINDS[kind])
+        if sort == "newest":
+            search_results = pages.order_by("-last_published_at").search(
+                search_query, order_by_relevance=False
+            )
+        else:
+            search_results = pages.search(search_query)
         search_results_count = search_results.count()
         query = Query.get(search_query)
 
@@ -75,5 +103,7 @@ def loop_search(request):
             "search_results": search_results,
             "search_results_count": search_results_count,
             "search_picks": search_picks,
+            "kind": kind,
+            "sort": sort,
         },
     )

@@ -89,3 +89,37 @@
     }
   }
 }
+
+/// A collapsible filter bar: a native disclosure (`<details>`) whose summary
+/// is a small button, closed by default and open when a filter is set, so
+/// the filters take no room until wanted and an active one stays in view.
+/// It needs no script, and the browser tells screen readers whether it's open.
+.filter-panel {
+  margin-bottom: $spacer * 1.5;
+
+  > summary {
+    display: inline-flex;
+    gap: $spacer * 0.5;
+    align-items: center;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+  }
+
+  /// The summary's chevron (`<i class="fa-solid fa-chevron-down
+  /// filter-panel-icon" aria-hidden="true">`) turns when it opens.
+  .filter-panel-icon {
+    @include transition(transform 0.15s ease-in-out);
+  }
+
+  &[open] .filter-panel-icon {
+    transform: rotate(180deg);
+  }
+
+  > .filter-bar {
+    margin-top: $spacer * 0.5;
+    margin-bottom: 0;
+  }
+}

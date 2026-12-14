@@ -3,8 +3,8 @@
 {% comment %}
   Website search results, in the single reading column: the search box
   (posted to /switchboard/ like the site's other searches), the count, a
-  filter bar (Components › Forms) to show one kind of result and sort by
-  relevance or date, editors' picks, then the results, each labelled with
+  collapsible filter bar (Components › Forms), closed until a filter is
+  set, to show one kind of result and sort by relevance or date, editors' picks, then the results, each labelled with
   its kind or its section of the site, paged with the pagination partial.
 
   Context: search_query, search_picks, search_results (a Page), kind, sort.
@@ -24,31 +24,34 @@
   </form>
 
   {% if search_query %}
-    <form action="{% url 'results' %}" method="get" class="filter-bar mb-4" aria-labelledby="results-filter-label" data-ga-subcategory="Filters">
-      <span id="results-filter-label" class="filter-bar-label">Filter</span>
-      <input type="hidden" name="query" value="{{ search_query }}">
-      <div class="filter-bar-field">
-        <label for="results-kind">Show</label>
-        <select class="form-select form-select-sm" id="results-kind" name="kind">
-          <option value="">All results</option>
-          <option value="pages"{% if kind == 'pages' %} selected{% endif %}>Library pages</option>
-          <option value="news"{% if kind == 'news' %} selected{% endif %}>News</option>
-          <option value="guides"{% if kind == 'guides' %} selected{% endif %}>Research guides</option>
-          <option value="databases"{% if kind == 'databases' %} selected{% endif %}>Databases</option>
-        </select>
-      </div>
-      <div class="filter-bar-field filter-bar-sort">
-        <label for="results-sort">Sort by</label>
-        <select class="form-select form-select-sm" id="results-sort" name="sort">
-          <option value="">Relevance</option>
-          <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
-        </select>
-      </div>
-      <div class="filter-bar-actions">
-        <button type="submit" class="btn btn-default btn-sm">Apply</button>
-        {% if kind or sort %}<a href="{% url 'results' %}?query={{ search_query|urlencode }}">Clear filters</a>{% endif %}
-      </div>
-    </form>
+    <details class="filter-panel"{% if kind or sort %} open{% endif %}>
+      <summary class="btn btn-default btn-sm">Filter and sort{% if kind and sort %} (2 set){% elif kind or sort %} (1 set){% endif %} <i class="fa-solid fa-chevron-down filter-panel-icon" aria-hidden="true"></i></summary>
+      <form action="{% url 'results' %}" method="get" class="filter-bar" aria-labelledby="results-filter-label" data-ga-subcategory="Filters">
+        <span id="results-filter-label" class="filter-bar-label">Filter</span>
+        <input type="hidden" name="query" value="{{ search_query }}">
+        <div class="filter-bar-field">
+          <label for="results-kind">Show</label>
+          <select class="form-select form-select-sm" id="results-kind" name="kind">
+            <option value="">All results</option>
+            <option value="pages"{% if kind == 'pages' %} selected{% endif %}>Library pages</option>
+            <option value="news"{% if kind == 'news' %} selected{% endif %}>News</option>
+            <option value="guides"{% if kind == 'guides' %} selected{% endif %}>Research guides</option>
+            <option value="databases"{% if kind == 'databases' %} selected{% endif %}>Databases</option>
+          </select>
+        </div>
+        <div class="filter-bar-field filter-bar-sort">
+          <label for="results-sort">Sort by</label>
+          <select class="form-select form-select-sm" id="results-sort" name="sort">
+            <option value="">Relevance</option>
+            <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+          </select>
+        </div>
+        <div class="filter-bar-actions">
+          <button type="submit" class="btn btn-default btn-sm">Apply</button>
+          {% if kind or sort %}<a href="{% url 'results' %}?query={{ search_query|urlencode }}">Clear filters</a>{% endif %}
+        </div>
+      </form>
+    </details>
   {% endif %}
 
   {% if search_picks %}

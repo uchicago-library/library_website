@@ -1,12 +1,14 @@
 {% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags core_search_tags %}
 {% comment %}
-  Loop search results: the search box, a pointer to the document library,
-  editors' picks, then the results with their place in Loop, paged with the
-  pagination partial.
+  Loop search results: the search box, a collapsible filter bar
+  (Components › Forms) to show one kind of result and sort by relevance or
+  date, as on the public site's results (review round 11), a pointer to the
+  document library, editors' picks, then the results, each labelled with its
+  section of Loop and showing its place, paged with the pagination partial.
 
   Context: search_query, search_results (a Page), search_results_count,
-  search_picks.
+  search_picks, kind, sort.
 {% endcomment %}
 
 {% block body_class %}template-searchresults{% endblock %}
@@ -24,6 +26,35 @@
   </form>
 
   {% if search_query %}
+    <details class="filter-panel"{% if kind or sort %} open{% endif %}>
+      <summary class="btn btn-default btn-sm">Filter and sort{% if kind and sort %} (2 set){% elif kind or sort %} (1 set){% endif %} <i class="fa-solid fa-chevron-down filter-panel-icon" aria-hidden="true"></i></summary>
+      <form action="{% url 'search' %}" method="get" class="filter-bar" aria-labelledby="loop-filter-label" data-ga-subcategory="Filters">
+        <span id="loop-filter-label" class="filter-bar-label">Filter</span>
+        <input type="hidden" name="query" value="{{ search_query }}">
+        <div class="filter-bar-field">
+          <label for="loop-kind">Show</label>
+          <select class="form-select form-select-sm" id="loop-kind" name="kind">
+            <option value="">All results</option>
+            <option value="pages"{% if kind == 'pages' %} selected{% endif %}>Pages</option>
+            <option value="news"{% if kind == 'news' %} selected{% endif %}>News</option>
+            <option value="people"{% if kind == 'people' %} selected{% endif %}>People</option>
+            <option value="groups"{% if kind == 'groups' %} selected{% endif %}>Departments and groups</option>
+            <option value="minutes"{% if kind == 'minutes' %} selected{% endif %}>Minutes and reports</option>
+          </select>
+        </div>
+        <div class="filter-bar-field filter-bar-sort">
+          <label for="loop-sort">Sort by</label>
+          <select class="form-select form-select-sm" id="loop-sort" name="sort">
+            <option value="">Relevance</option>
+            <option value="newest"{% if sort == 'newest' %} selected{% endif %}>Newest first</option>
+          </select>
+        </div>
+        <div class="filter-bar-actions">
+          <button type="submit" class="btn btn-default btn-sm">Apply</button>
+          {% if kind or sort %}<a href="{% url 'search' %}?query={{ search_query|urlencode }}">Clear filters</a>{% endif %}
+        </div>
+      </form>
+    </details>
     <p class="text-muted" role="status">{{ search_results_count }} result{{ search_results_count|pluralize }} for “{{ search_query }}”</p>
   {% endif %}
 
@@ -49,7 +80,8 @@
       {% for result in search_results %}
         <li class="py-3 border-bottom">
           <h3 class="h5 mb-1"><a href="{% pageurl result %}" data-ga-position="{{ forloop.counter }}">{{ result }}</a></h3>
-          <p class="small text-muted mb-1">{% pagepath result %}{% if result.latest_revision_created_at %} · Updated {{ result.latest_revision_created_at|date:"N j, Y" }}{% endif %}</p>
+          {% pagetype result as label %}
+          <p class="small text-muted mb-1">{% if label %}<span class="badge rounded-pill text-bg-light border me-2">{{ label }}</span>{% endif %}{% pagepath result %}{% firstof result.last_published_at result.latest_revision_created_at as updated %}{% if updated %} · Updated {{ updated|date:"N j, Y" }}{% endif %}</p>
           {% if result.search_description %}
             <p class="mb-0">{{ result.search_description|safe }}</p>
           {% elif result.specific.intro %}
@@ -61,10 +93,12 @@
       {% endfor %}
     </ul>
     {% url 'search' as search_url %}
-    {% with query=search_query|urlencode %}
-      {% include "base/includes/bs5/pagination.html" with page_obj=search_results url_prefix=search_url|add:"?query="|add:query|add:"&page=" label="Pages of results" only %}
+    {% with query=search_query|urlencode k=kind|default:"" s=sort|default:"" %}
+      {% with filters="&kind="|add:k|add:"&sort="|add:s %}
+        {% include "base/includes/bs5/pagination.html" with page_obj=search_results url_prefix=search_url|add:"?query="|add:query|add:filters|add:"&page=" label="Pages of results" only %}
+      {% endwith %}
     {% endwith %}
   {% elif search_query %}
-    <p>Nothing in Loop matches “{{ search_query }}”. Try fewer or different words.</p>
+    <p>Nothing {% if kind %}of this kind {% endif %}in Loop matches “{{ search_query }}”. Try fewer or different words{% if kind %}, or <a href="{% url 'search' %}?query={{ search_query|urlencode }}">show all results</a>{% endif %}.</p>
   {% endif %}
 {% endblock %}
