@@ -33,7 +33,7 @@ PRIZES = "/about/thelibrary/prizes-fellowships/"
 
 NEW_DROPDOWNS = [
     _dropdown(
-        "Info/Visit",
+        "Using the Library",
         _group(
             "Help",
             ("Ask Us", "/research/help/ask-librarian/"),

@@ -26,6 +26,22 @@ Two bands. `.logo-bar` carries the logo, the shortcut links and the mobile toggl
 
 The `id` is the analytics hook only — `jquery.track-everything.js` uses it to attribute navigation events. All styling is on the `.global-navbar` class, so a second navigation bar can reuse the appearance without claiming the id.
 
+### Dropdown groups
+
+A dropdown holds titled groups of links. With `.dropdown-layout-balanced`, the groups flow down two columns from md, so a short group leaves no gap beside a long one, and sit one per column from lg. Set `--dropdown-columns` to the number of groups, five at most; add `.dropdown-layout-single` when there's only one. The older row grid (`row row-cols-*` with `.col` groups) still works, for headers already pasted into other platforms.
+
+```html
+<ul class="dropdown-menu" aria-labelledby="nav-borrow-1">
+  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 2">
+    <div class="dropdown-group">
+      <p class="dropdown-group-title">Borrow</p>
+      <a class="dropdown-item text-wrap" href="…">Due Dates &amp; Loan Periods</a>
+    </div>
+    <div class="dropdown-group"><!-- the next group --></div>
+  </li>
+</ul>
+```
+
 ## Simple header
 
 A header without navigation: a maroon band with the white logo. It reuses `.global-navbar`, so the colour follows the brand token.
