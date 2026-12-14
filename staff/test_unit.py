@@ -1,5 +1,6 @@
 import os
 from tempfile import NamedTemporaryFile
+from unittest.mock import patch
 
 from django.contrib.auth.models import Group, Permission, User
 from django.core import management
@@ -614,12 +615,15 @@ class ListStaffWagtail(TestCase):
 
         # Out of sync report should also not crash
         tempfile = NamedTemporaryFile(delete=False, suffix=".xlsx")
-        management.call_command(
-            "list_staff_wagtail",
-            filename=tempfile.name,
-            output_format="excel",
-            report_out_of_sync_staff=True,
-        )
+        with patch(
+            "staff.utils.get_all_library_cnetids_from_directory", return_value=[]
+        ):
+            management.call_command(
+                "list_staff_wagtail",
+                filename=tempfile.name,
+                output_format="excel",
+                report_out_of_sync_staff=True,
+            )
 
         wb = load_workbook(tempfile.name)
         # Should have at least one worksheet
