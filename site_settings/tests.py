@@ -95,7 +95,8 @@ class TestMainNavigationSetting(TestCase):
         html = render_to_string("base/includes/bs5/main_nav.html", {"items": items})
         self.assertIn('data-ga-subcategory="Borrow &amp; Request"', html)
         self.assertIn('<span class="d-none d-md-inline d-lg-none">Borrow</span>', html)
-        self.assertIn("row-cols-md-2 row-cols-lg-2", html)
+        self.assertIn('dropdown-layout-balanced container-lg mx-auto" ', html)
+        self.assertIn('style="--dropdown-columns: 2"', html)
         self.assertIn(
             'href="/k/" data-ga-label="KnowledgeUChicago">Knowledge@UChicago</a>', html
         )

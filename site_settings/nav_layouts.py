@@ -128,6 +128,7 @@ NEW_DROPDOWNS = [
             ("Database Finder", "/h/atoz"),
             ("Ejournals", "/ejournals"),
             ("Knowledge@UChicago", "https://knowledge.uchicago.edu/"),
+            ("Node", "https://node.uchicago.edu/"),
             ("Sp. Collections Finding Aids", "/scrc/archives/search-finding-aids/"),
             ("Database Trials", "https://guides.lib.uchicago.edu/az.php?t=41934"),
             ("Proxy & Off-Campus Access", "https://guides.lib.uchicago.edu/off-campus"),
@@ -237,5 +238,3 @@ NEW_INTERIM_LINKS = [
     ("Community Members", "the visitors page"),
     ("Website Search", "the search results page (/results/), not the homepage tab"),
 ]
-# In globalNav.json but left out, because nothing on the site matches.
-NEW_LEFT_OUT = [("Node", "Resources › Search Tools")]

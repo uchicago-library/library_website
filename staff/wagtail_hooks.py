@@ -75,13 +75,13 @@ def urlconf_time():
     return [re_path(r"^list_staff_wagtail/$", admin_view, name="list_staff_wagtail")]
 
 
-@hooks.register("register_settings_menu_item")
-def register_frank_menu_item():
+@hooks.register("register_reports_menu_item")
+def register_staff_reporting_menu_item():
     return MenuItem(
         "Staff Reporting",
         reverse("list_staff_wagtail"),
-        classname="icon icon-mail",
-        order=9990,
+        icon_name="user",
+        order=1010,
     )
 
 

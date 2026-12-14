@@ -20,16 +20,16 @@
           <li class="nav-item">
             <a class="nav-link" href="{{ chat_url }}" data-ga-label="Ask a Librarian">
               <i class="fa-solid fa-comment" aria-hidden="true"></i>
-              <span>Ask a{% if unfriendly_a %}n{% endif %} {{ self.friendly_name }} Librarian</span>
+              <span>Ask Us Anything</span>
             </a>
           </li>
           <li class="nav-item">
             <a class="nav-link" href="{{ hours_page_url }}" data-ga-label="Library Hours">
               <i class="fa-solid fa-clock" aria-hidden="true"></i>
               {% if settings.site_settings.EmergencyHours.enable %}
-                <span>{{ settings.site_settings.EmergencyHours.link_text|default:"View hours" }}</span>
+                <span>{{ settings.site_settings.EmergencyHours.link_text|default:"Hours" }}</span>
               {% else %}
-                <span>View hours</span>
+                <span>Hours</span>
               {% endif %}
             </a>
           </li>
@@ -42,7 +42,7 @@
           <li class="nav-item">
             <a class="nav-link" href="https://www.lib.uchicago.edu/mylib-dashboard/" data-ga-label="MyLib Dashboard">
               <i class="fa-solid fa-circle-user" aria-hidden="true"></i>
-              <span>MyLib Dashboard</span>
+              <span>Dashboard</span>
             </a>
           </li>
         </ul>
@@ -66,16 +66,16 @@
               <li class="nav-item">
                 <a class="nav-link" href="{{ chat_url }}" data-ga-label="Ask a Librarian">
                   <i class="fa-solid fa-comment me-2" aria-hidden="true"></i>
-                  Ask a{% if unfriendly_a %}n{% endif %} {{ self.friendly_name }} Librarian
+                  Ask Us Anything
                 </a>
               </li>
               <li class="nav-item">
                 <a class="nav-link" href="{{ hours_page_url }}" data-ga-label="Library Hours">
                   <i class="fa-solid fa-clock me-2" aria-hidden="true"></i>
                   {% if settings.site_settings.EmergencyHours.enable %}
-                    {{ settings.site_settings.EmergencyHours.link_text|default:"View hours" }}
+                    {{ settings.site_settings.EmergencyHours.link_text|default:"Hours" }}
                   {% else %}
-                    View hours
+                    Hours
                   {% endif %}
                 </a>
               </li>
@@ -88,7 +88,7 @@
               <li class="nav-item">
                 <a class="nav-link" href="https://www.lib.uchicago.edu/mylib-dashboard/" data-ga-label="MyLib Dashboard">
                   <i class="fa-solid fa-circle-user me-2" aria-hidden="true"></i>
-                  MyLib Dashboard
+                  Dashboard
                 </a>
               </li>
             </ul>

@@ -151,6 +151,38 @@ header[role='banner'] {
       padding: 0;
       width: 100%;
 
+      /// Balanced groups, as the site's own header uses them: from md,
+      /// two columns that the groups flow down, so a short group leaves
+      /// no gap beside a long one; from lg, one column per group, as many
+      /// as `--dropdown-columns` says (the template sets it from the
+      /// number of groups, five at most). Each group is a `.dropdown-group`.
+      /// Without this modifier the layout is Bootstrap's row grid, as
+      /// LibGuides' header uses it.
+      &.dropdown-layout-balanced {
+        @media (min-width: 768px) {
+          columns: 2;
+          column-gap: 0;
+        }
+
+        @media (min-width: 992px) {
+          display: grid;
+          grid-template-columns: repeat(
+            var(--dropdown-columns, 4),
+            minmax(0, 1fr)
+          );
+          columns: auto;
+        }
+
+        &.dropdown-layout-single {
+          columns: auto;
+        }
+
+        > .dropdown-group {
+          break-inside: avoid;
+          padding-bottom: $spacer * 0.5;
+        }
+      }
+
       /// Heading for one group of links inside `.dropdown-layout`.
       /// Only valid inside `.global-navbar`. Named in Bootstrap's
       /// `.dropdown-*` namespace but defined here, not by Bootstrap.

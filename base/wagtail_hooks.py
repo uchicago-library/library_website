@@ -132,13 +132,13 @@ def urlconf_time():
     return [re_path(r"^page_owners_report/$", admin_view, name="page_owners_report")]
 
 
-@hooks.register("register_settings_menu_item")
-def register_frank_menu_item():
+@hooks.register("register_reports_menu_item")
+def register_page_owners_report_menu_item():
     return MenuItem(
         "Page Owners Report",
         reverse("page_owners_report"),
-        classname="icon icon-download",
-        order=10009,
+        icon_name="download",
+        order=1000,
     )
 
 

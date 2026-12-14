@@ -68,5 +68,3 @@ class Command(BaseCommand):
         if options["layout"] == "new":
             for text, why in nav_layouts.NEW_INTERIM_LINKS:
                 self.stdout.write(f"  Interim link: {text} ({why}).")
-            for text, where in nav_layouts.NEW_LEFT_OUT:
-                self.stdout.write(f"  Left out: {text} in {where} (no address).")

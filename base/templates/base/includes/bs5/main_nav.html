@@ -3,9 +3,10 @@
   The navigation bar's items, from the Main navigation setting
   (site_settings.MainNavigation): dropdowns of grouped links, and links
   with no dropdown. Editors supply labels and links; this template keeps
-  the markup, ARIA and tracking. A dropdown's columns follow its number of
-  groups (two from md, up to four from lg, wrapping onto a second row);
-  its id comes from its short label, or its label, and its position.
+  the markup, ARIA and tracking. A dropdown's groups flow down two balanced
+  columns from md, so a short group leaves no gap, and sit one per column
+  from lg (up to five, then a second row): .dropdown-layout-balanced. Its id
+  comes from its short label, or its label, and its position.
 
   Context: items (the setting's StreamValue), request (so pageurl gives
   relative links on a multi-site install).
@@ -25,9 +26,9 @@
             {% endif %}
           </a>
           <ul class="dropdown-menu" aria-labelledby="nav-{{ id_label|slugify }}-{{ forloop.counter }}">
-            <li class="dropdown-layout container-lg mx-auto row row-cols-1{% if groups > 1 %} row-cols-md-2{% endif %} {% if groups > 4 %}row-cols-lg-4{% else %}row-cols-lg-{{ groups }}{% endif %} g-0">
+            <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto{% if groups == 1 %} dropdown-layout-single{% endif %}" style="--dropdown-columns: {% if groups > 5 %}5{% else %}{{ groups }}{% endif %}">
               {% for group in d.groups %}
-                <div class="col">
+                <div class="dropdown-group">
                   <p class="dropdown-group-title">{{ group.title }}</p>
                   {% for link in group.links %}
                     <a class="dropdown-item text-wrap" href="{% if link.page.url %}{% pageurl link.page %}{% else %}{{ link.url|default:"#" }}{% endif %}" data-ga-label="{% firstof link.tracking_label link.text %}">{{ link.text }}</a>
