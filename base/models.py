@@ -1310,8 +1310,7 @@ class ButtonGroupBlock(StructBlock):
     """
     One to six buttons side by side, wrapping on a narrow screen
     (Components › Buttons). Replaces the single button block (#1123). The
-    first or the last can be the main action (review round 3); before that
-    only the first could, through highlight_first, which upgrade() reads.
+    first or the last can be the main action.
     """
 
     main_action = ChoiceBlock(
@@ -1322,39 +1321,6 @@ class ButtonGroupBlock(StructBlock):
         "per page.",
     )
     buttons = ListBlock(ButtonLinkBlock(), min_num=1, max_num=6, label="Buttons")
-
-    @staticmethod
-    def upgrade(value):
-        """
-        A stored group from before review round 3: highlight_first becomes
-        main_action "first", and a button marked primary (round 2's
-        checkbox, briefly on dev) becomes "first" or "last" by its place; a
-        middle one can't be the main action any more. Read here rather than
-        by a data migration, so stored content and old revisions need no
-        change.
-        """
-        if not isinstance(value, dict) or "main_action" in value:
-            return value
-        value = dict(value)
-        buttons = list(value.get("buttons") or [])
-        items = [
-            b.get("value") if isinstance(b, dict) and "value" in b else b
-            for b in buttons
-        ]
-        flags = [bool(isinstance(i, dict) and i.get("primary")) for i in items]
-        main = ""
-        if value.pop("highlight_first", False) or (flags and flags[0]):
-            main = "first"
-        elif flags and flags[-1]:
-            main = "last"
-        value["main_action"] = main
-        return value
-
-    def to_python(self, value):
-        return super().to_python(self.upgrade(value))
-
-    def bulk_to_python(self, values):
-        return super().bulk_to_python([self.upgrade(value) for value in values])
 
     class Meta:
         icon = "link"

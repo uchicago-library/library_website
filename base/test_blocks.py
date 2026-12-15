@@ -268,7 +268,7 @@ class ButtonGroupBlockTestCase(TestCase):
         block = ButtonGroupBlock()
         value = block.to_python(
             {
-                "highlight_first": highlight,
+                "main_action": "first" if highlight else "",
                 "buttons": [
                     {"text": "Book a room", "link_external": "https://a.example/"},
                     {"text": "See spaces", "link_external": "https://b.example/"},
@@ -303,7 +303,7 @@ class ButtonGroupBlockTestCase(TestCase):
             block.clean(block.to_python({"link_external": "https://a.example/"}))
         self.assertEqual(value["text"], "")
 
-    def test_a_stored_highlight_makes_the_first_button_the_main_action(self):
+    def test_the_first_button_can_be_the_main_action(self):
         html = self.render(True)
         self.assertIn('class="btn btn-primary" href="https://a.example/"', html)
         self.assertIn('class="btn btn-default" href="https://b.example/"', html)

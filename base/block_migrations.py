@@ -2,8 +2,9 @@
 StreamField data migrations for the redesign's block changes (#1113, #1123).
 
 Each operation works on the raw JSON of a StreamBlock's children, so a migration keeps working whatever the block
-definitions become later. Every app with a DefaultBodyFields field runs them
-from its own migration, with body_field_migrations().
+definitions become later. Every app with a DefaultBodyFields field runs
+RedesignBlocksOperation, which applies them all, from its own migration, with
+body_field_migrations().
 """
 
 import json
@@ -142,9 +143,9 @@ def paragraphs_to_text(html):
 
 class ButtonToButtonGroupOperation(BaseBlockOperation):
     """
-    Each button becomes a button group of one (D6). A Primary button turns
-    the group's "Highlight the first button" on. Secondary and Reservation
-    become plain buttons: the design system has no reservation style.
+    Each button becomes a button group of one (D6). A Primary button becomes
+    the group's main action. Secondary and Reservation become plain buttons:
+    the design system has no reservation style.
     """
 
     def apply(self, block_value):
@@ -162,7 +163,9 @@ class ButtonToButtonGroupOperation(BaseBlockOperation):
                     **child,
                     "type": "button_group",
                     "value": {
-                        "highlight_first": value.get("button_type") == "btn-primary",
+                        "main_action": (
+                            "first" if value.get("button_type") == "btn-primary" else ""
+                        ),
                         "buttons": [
                             {"type": "item", "value": item, "id": str(uuid.uuid4())}
                         ],
@@ -190,14 +193,10 @@ class ButtonGroupToButtonOperation(ButtonToButtonGroupOperation):
                 mapped.append(child)
                 continue
             value = child["value"] or {}
-            for index, item in enumerate(value.get("buttons") or []):
+            buttons = value.get("buttons") or []
+            main = value.get("main_action") or ""
+            for index, item in enumerate(buttons):
                 button = item.get("value", item) if isinstance(item, dict) else {}
-                # Before review round 3 only the first could be the main
-                # action (highlight_first); since then the first or the last.
-                buttons = value.get("buttons") or []
-                main = value.get("main_action") or (
-                    "first" if value.get("highlight_first") else ""
-                )
                 primary = (main == "first" and index == 0) or (
                     main == "last" and index == len(buttons) - 1
                 )
@@ -380,6 +379,47 @@ class LinkCardsToImageLinksOperation(ImageLinksToLinkCardsOperation):
     @property
     def operation_name_fragment(self):
         return "link_cards_to_image_links"
+
+
+class RedesignBlocksOperation(BaseBlockOperation):
+    """
+    All five block changes of the redesign in one pass, so each page and
+    revision is read and written once: headings, quotes, buttons, columns,
+    image links. The reverse undoes them in the opposite order.
+    """
+
+    FORWARD = (
+        HeadingBlocksToHeadingOperation,
+        QuotesToRichTextOperation,
+        ButtonToButtonGroupOperation,
+        ColumnsToStreamsOperation,
+        ImageLinksToLinkCardsOperation,
+    )
+
+    def apply(self, block_value):
+        for operation in self.FORWARD:
+            block_value = operation().apply(block_value)
+        return block_value
+
+    @property
+    def operation_name_fragment(self):
+        return "redesign_blocks"
+
+
+class RedesignBlocksReverseOperation(RedesignBlocksOperation):
+    """The reverse of RedesignBlocksOperation."""
+
+    FORWARD = (
+        LinkCardsToImageLinksOperation,
+        StreamsToColumnsOperation,
+        ButtonGroupToButtonOperation,
+        QuotesToPlainTextOperation,
+        HeadingToHeadingBlocksOperation,
+    )
+
+    @property
+    def operation_name_fragment(self):
+        return "redesign_blocks_reverse"
 
 
 class StreamDataMigration(RunPython):

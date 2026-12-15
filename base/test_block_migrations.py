@@ -20,6 +20,8 @@ from base.block_migrations import (
     LinkCardsToImageLinksOperation,
     QuotesToPlainTextOperation,
     QuotesToRichTextOperation,
+    RedesignBlocksOperation,
+    RedesignBlocksReverseOperation,
     StreamDataMigration,
     StreamsToColumnsOperation,
 )
@@ -201,8 +203,8 @@ class ButtonOperationTestCase(TestCase):
         self.assertEqual([c["type"] for c in migrated], ["button_group"] * 2)
         self.assertEqual([c["id"] for c in migrated], ["a", "b"])
         first, second = (c["value"] for c in migrated)
-        self.assertTrue(first["highlight_first"])
-        self.assertFalse(second["highlight_first"])  # Reservation: plain
+        self.assertEqual(first["main_action"], "first")
+        self.assertEqual(second["main_action"], "")  # Reservation: plain
         self.assertEqual(
             first["buttons"][0]["value"],
             {
@@ -327,3 +329,24 @@ class OddStoredDataTestCase(TestCase):
         ]
         reverted = StreamsToColumnsOperation().apply(stream)
         self.assertEqual(reverted[0]["value"][0]["value"], "")
+
+
+class RedesignBlocksOperationTestCase(TestCase):
+    def test_runs_every_operation_in_one_pass_and_reverses(self):
+        stream = (
+            HEADINGS
+            + ButtonOperationTestCase.BUTTONS
+            + [
+                {"type": "pullquote", "value": {"quote": "<p>Pulled</p>"}, "id": "p"},
+                {"type": "new_column", "value": "<p>Not in columns</p>", "id": "n"},
+            ]
+        )
+        migrated = RedesignBlocksOperation().apply(stream)
+        self.assertEqual(
+            [c["type"] for c in migrated],
+            ["heading", "paragraph", "heading", "heading", "h6"]
+            + ["button_group", "button_group", "blockquote", "new_column"],
+        )
+        self.assertEqual(migrated[5]["value"]["main_action"], "first")
+        reverted = RedesignBlocksReverseOperation().apply(migrated)
+        self.assertEqual(reverted[:6], stream[:6])
