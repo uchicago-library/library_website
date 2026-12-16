@@ -171,6 +171,15 @@ class StreamDataMigrationTestCase(TestCase):
         self.revision.refresh_from_db()
         self.assertNotIn("body", self.revision.content)
 
+    def test_a_revision_saved_before_the_stream_field_is_skipped(self):
+        for legacy in ("<p>Old rich text</p>", "", '"<p>A JSON string</p>"'):
+            self.store(HEADINGS)
+            self.revision.content["body"] = legacy
+            self.revision.save(update_fields=["content"])
+            self.migration().run_forward(apps, None)
+            self.revision.refresh_from_db()
+            self.assertEqual(self.revision.content["body"], legacy)
+
 
 class ButtonOperationTestCase(TestCase):
     BUTTONS = [

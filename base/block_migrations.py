@@ -422,6 +422,21 @@ class RedesignBlocksReverseOperation(RedesignBlocksOperation):
         return "redesign_blocks_reverse"
 
 
+def stream_data(stored):
+    """
+    The list of blocks a stored StreamField value holds, or None when it holds
+    none. Values saved before the field was a StreamField (old rich text) and
+    empty strings aren't JSON: Wagtail loads them as an empty stream that
+    keeps the text, so they have no blocks to convert and are left alone.
+    """
+    if isinstance(stored, str):
+        try:
+            stored = json.loads(stored)
+        except ValueError:
+            return None
+    return stored if isinstance(stored, list) else None
+
+
 class StreamDataMigration(RunPython):
     """
     Applies `forward` to the top-level stream of one StreamField, in the live
@@ -471,9 +486,7 @@ class StreamDataMigration(RunPython):
         changed = []
         queryset = model.objects.annotate(raw_content=Cast(F(field), JSONField()))
         for instance in queryset.iterator(chunk_size=CHUNK_SIZE):
-            raw = instance.raw_content
-            if isinstance(raw, str):
-                raw = json.loads(raw)
+            raw = stream_data(instance.raw_content)
             if not raw:
                 continue
             new = operation.apply(raw)
@@ -507,7 +520,7 @@ class StreamDataMigration(RunPython):
             stored = content.get(field)
             if stored is None:
                 continue
-            raw = json.loads(stored) if isinstance(stored, str) else stored
+            raw = stream_data(stored)
             if not raw:
                 continue
             new = operation.apply(raw)
