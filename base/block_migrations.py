@@ -482,8 +482,11 @@ class StreamDataMigration(RunPython):
             stream_block = getattr(instance, field).stream_block
             setattr(instance, field, StreamValue(stream_block, new, is_lazy=True))
             changed.append(instance)
-        for start in range(0, len(changed), CHUNK_SIZE):
-            model.objects.bulk_update(changed[start : start + CHUNK_SIZE], [field])
+            if len(changed) >= CHUNK_SIZE:
+                model.objects.bulk_update(changed, [field])
+                changed = []
+        if changed:
+            model.objects.bulk_update(changed, [field])
 
         ContentType = apps.get_model("contenttypes", "ContentType")
         Revision = apps.get_model("wagtailcore", "Revision")
@@ -513,10 +516,13 @@ class StreamDataMigration(RunPython):
             content[field] = json.dumps(new) if isinstance(stored, str) else new
             revision.content = content
             changed.append(revision)
-        for start in range(0, len(changed), CHUNK_SIZE):
-            Revision.objects.bulk_update(
-                changed[start : start + CHUNK_SIZE], ["content"]
-            )
+            # Written a batch at a time, so memory stays flat however many
+            # revisions a page type has (production has over 140,000).
+            if len(changed) >= CHUNK_SIZE:
+                Revision.objects.bulk_update(changed, ["content"])
+                changed = []
+        if changed:
+            Revision.objects.bulk_update(changed, ["content"])
 
 
 def body_field_migrations(app_label, fields, forward, backward):
