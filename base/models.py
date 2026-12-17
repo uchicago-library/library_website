@@ -2513,22 +2513,27 @@ class BasePageWithoutStaffPageForeignKeys(
                     break
                 a = a - 1
 
-            children = sidebar_parent.get_children().in_menu().live().specific()
-            for child in children:
-                new_child = {
-                    "title": child.title,
-                    "url": child.relative_url(current_site),
+            def menu_item(page):
+                # "current" marks this page; "in_trail" a page above it, so
+                # a page deeper than the menu's two levels still shows
+                # where it sits (review round 16).
+                url = page.relative_url(current_site)
+                return {
+                    "title": page.title,
+                    "url": url,
+                    "current": url == request.path,
+                    "in_trail": bool(url)
+                    and url != request.path
+                    and request.path.startswith(url),
                     "children": [],
                 }
+
+            children = sidebar_parent.get_children().in_menu().live().specific()
+            for child in children:
+                new_child = menu_item(child)
                 grandchildren = child.get_children().in_menu().live().specific()
                 for grandchild in grandchildren:
-                    new_child["children"].append(
-                        {
-                            "title": grandchild.title,
-                            "url": grandchild.relative_url(current_site),
-                            "children": [],
-                        }
-                    )
+                    new_child["children"].append(menu_item(grandchild))
 
                 sidebar.append(new_child)
         context["sidebar"] = sidebar

@@ -15,3 +15,27 @@
     border-bottom-color: var(--bs-primary);
   }
 }
+
+/// Section navigation (`.nav.flex-column.nav-section`, Layouts › Section
+/// navigation). The current page (`.active` with `aria-current="page"`) is
+/// bold, in the body text colour, beside a maroon bar; a page above it in
+/// the trail (`.in-trail`) is semibold, for pages deeper than the menu
+/// lists. Every link keeps a transparent bar, so marking one doesn't shift
+/// its text.
+.nav-section {
+  .nav-link {
+    border-left: 3px solid transparent;
+    padding-left: $spacer * 0.75;
+  }
+
+  .nav-link.active {
+    border-left-color: var(--bs-primary);
+    color: var(--bs-body-color);
+    font-weight: $font-weight-bold;
+  }
+
+  .nav-link.in-trail {
+    color: var(--bs-body-color);
+    font-weight: $font-weight-semibold;
+  }
+}

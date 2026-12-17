@@ -5,6 +5,8 @@
   each input keeps its own hidden label. base/js/search-widget.js shows that
   form and copies a query typed in one form to the others; the tabs are
   Bootstrap's.
+  The panes aren't tab stops (no tabindex): each starts with a form field,
+  so Tab goes from the tabs straight into it.
 
   jquery.track-everything.js reads #search-widget, the data-ga-* attributes,
   .btn-search on the submit buttons and .btn-searchtype on the catalog's field
@@ -29,7 +31,7 @@
 
     <div class="tab-content">
     {# Catalogs #}
-      <div class="tab-pane active" id="tab-1" role="tabpanel" aria-labelledby="t-1" tabindex="0" data-ga-subcategory="Tab Catalog">
+      <div class="tab-pane active" id="tab-1" role="tabpanel" aria-labelledby="t-1" data-ga-subcategory="Tab Catalog">
         <form action="/switchboard/" method="post" data-ga-label="Library Catalog">
           {% csrf_token %}
           <input type="hidden" name="which-form" value="catalog">
@@ -65,7 +67,7 @@
       </div>
 
     {# Articles, Journals & Databases: the radio buttons, first in reading order, pick the form below them #}
-      <div class="tab-pane" id="tab-2" role="tabpanel" aria-labelledby="t-2" tabindex="0" data-ga-subcategory="Tab Articles">
+      <div class="tab-pane" id="tab-2" role="tabpanel" aria-labelledby="t-2" data-ga-subcategory="Tab Articles">
         <fieldset class="mb-2">
           <legend class="float-start w-auto fs-6 fw-semibold mb-0 me-3">Searching for</legend>
           <div class="form-check form-check-inline">
@@ -131,7 +133,7 @@
       </div>
 
     {# Website #}
-      <div class="tab-pane" id="tab-3" role="tabpanel" aria-labelledby="t-3" tabindex="0" data-ga-subcategory="Tab Website">
+      <div class="tab-pane" id="tab-3" role="tabpanel" aria-labelledby="t-3" data-ga-subcategory="Tab Website">
         <form action="/switchboard/" method="post" data-ga-label="Website Search">
           {% csrf_token %}
           <input type="hidden" name="which-form" value="website">

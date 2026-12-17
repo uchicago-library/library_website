@@ -35,7 +35,7 @@ Put the page title above the row, so it spans the main column and the sidebar in
 
 ## Section navigation
 
-A column of links to the other pages in the current section, on the left. From `lg` it is a column of three; below `lg` it moves into an offcanvas panel opened by an "In this section" button, so the content starts near the top of a phone screen. With a right sidebar too, it collapses at `xl` instead (see below). Mark the current page with `aria-current="page"` as well as `.active`.
+A column of links to the other pages in the current section, on the left. From `lg` it is a column of three; below `lg` it moves into an offcanvas panel opened by an "In this section" button, so the content starts near the top of a phone screen. With a right sidebar too, it collapses at `xl` instead (see below). Give each list `.nav-section`, and mark the current page with `aria-current="page"` as well as `.active`: it gets a maroon bar and bold text. When the current page is deeper than the menu lists, mark the listed page above it `.in-trail` (semibold).
 
 ```html
 <div class="container-lg">
@@ -52,7 +52,7 @@ A column of links to the other pages in the current section, on the left. From `
         </div>
         <div class="offcanvas-body flex-column">
           <nav aria-label="Section">
-            <ul class="nav flex-column"><!-- .nav-item > .nav-link --></ul>
+            <ul class="nav flex-column nav-section"><!-- .nav-item > .nav-link --></ul>
           </nav>
         </div>
       </div>

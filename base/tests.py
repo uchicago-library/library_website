@@ -1270,8 +1270,19 @@ class TestDesignSystemBase(TestCase):
 
     def test_section_navigation_marks_the_current_page(self):
         sidebar = [
-            {"title": "The Great Link", "url": "/the-great-link-test/", "children": []},
+            {
+                "title": "The Great Link",
+                "url": "/the-great-link-test/",
+                "current": True,
+                "children": [],
+            },
             {"title": "Ten Forward", "url": "/ten-forward/", "children": []},
+            {
+                "title": "Deep Space Nine",
+                "url": "/ds9/",
+                "in_trail": True,
+                "children": [],
+            },
         ]
         html = self.render_base(
             self.page,
@@ -1281,13 +1292,19 @@ class TestDesignSystemBase(TestCase):
         )
         self.assertIn('id="section-nav"', html)
         self.assertInHTML(
-            '<a class="nav-link px-0 active fw-bold" href="/the-great-link-test/" '
+            '<a class="nav-link active" href="/the-great-link-test/" '
             'aria-current="page" data-ga-label="The Great Link">The Great Link</a>',
             html,
         )
         self.assertInHTML(
-            '<a class="nav-link px-0" href="/ten-forward/" '
+            '<a class="nav-link" href="/ten-forward/" '
             'data-ga-label="Ten Forward">Ten Forward</a>',
+            html,
+        )
+        # A page above the current one, when it's deeper than the menu.
+        self.assertInHTML(
+            '<a class="nav-link in-trail" href="/ds9/" '
+            'data-ga-label="Deep Space Nine">Deep Space Nine</a>',
             html,
         )
 
