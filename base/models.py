@@ -1341,6 +1341,7 @@ class ButtonGroupBlock(StructBlock):
 # right sidebar goes to a Sidebar tab; what shows in the main column (the
 # search box, the list of child pages, forms, the bands below the body)
 # stays on Widgets. A panel goes to Sidebar when it edits one of these.
+# Workshops and events moved to the main column in review round 16.
 SIDEBAR_WIDGET_FIELDS = {
     "quicklinks",
     "quicklinks_title",
@@ -1348,7 +1349,6 @@ SIDEBAR_WIDGET_FIELDS = {
     "view_more_link_label",
     "change_to_callout",
     "display_hours_in_right_sidebar",
-    "events_feed_url",
     "enable_find_spaces",
     "book_a_room_link",
     "collection_page",
@@ -2949,7 +2949,9 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
         Returns:
             boolean
         """
-        fields = [strip_tags(self.quicklinks), self.events_feed_url]
+        # Workshops and events left the sidebar for the main column in
+        # review round 16.
+        fields = [strip_tags(self.quicklinks)]
         has_social_media = hasattr(self, "has_social_media") and self.has_social_media
         return (
             self.has_field(fields)

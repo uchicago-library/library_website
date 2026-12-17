@@ -1,6 +1,7 @@
 {% comment %}
-  Up to three links, each with a Font Awesome icon that editors name by its
-  class (such as fa-book).
+  Up to three links as link tiles (Components › Link Tiles, review round
+  16), each with a Font Awesome icon that editors name by its class (such as
+  fa-book).
 
   Context: title, items (icon, link, link_label), more_url, more_label.
 {% endcomment %}
@@ -8,12 +9,13 @@
   {% if title %}
     <h2 class="h5">{{ title }}</h2>
   {% endif %}
-  <ul class="list-unstyled{% if not more_url or not more_label %} mb-0{% endif %}">
+  <ul class="link-tiles{% if more_url and more_label %} mb-3{% endif %}">
     {% for item in items %}
       <li>
-        {% if item.link %}<a href="{{ item.link }}" data-ga-label="{{ item.link_label }}">{% endif %}
-        <i class="fa-solid {{ item.icon }} fa-fw me-2" aria-hidden="true"></i>{{ item.link_label }}
-        {% if item.link %}</a>{% endif %}
+        {% if item.link %}<a class="link-tile" href="{{ item.link }}" data-ga-label="{{ item.link_label }}">{% else %}<span class="link-tile">{% endif %}
+        <span class="link-tile__icon"><i class="fa-solid {{ item.icon }} fa-fw" aria-hidden="true"></i></span>
+        <span class="link-tile__label">{{ item.link_label }}</span>
+        {% if item.link %}</a>{% else %}</span>{% endif %}
       </li>
     {% endfor %}
   </ul>

@@ -47,6 +47,44 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 </ul>
 ```
 
+## Event Lists
+
+Upcoming events, such as a page's Workshops & Events, as a set of [link cards](#cards), each led by a date badge (`_event-list.scss`).
+
+- `ul.event-list.row.list-unstyled`, two across from `sm`, with each event a link card in `li.col`: its title's link takes `.stretched-link`.
+- **The date badge** (`.date-badge`, with `.date-badge__month` over `.date-badge__day`) shows the start date at a glance, in white on Greystone Black. It repeats the date, so it takes `aria-hidden="true"`, and the text under the title says the date to screen readers (`.visually-hidden`) before the times, or "Through" the end date for an event over several days.
+- The title is a paragraph, not a heading, as in any set of link cards; give the list a heading before it.
+- On the site, `library_website.js` builds the list from the LiveWhale feed, in place of a "Loading events…" line (`data-events-layout="list"`).
+
+```html
+<ul class="event-list row row-cols-1 row-cols-sm-2 g-3 list-unstyled mb-0">
+  <li class="col">
+    <div class="card h-100">
+      <div class="card-body">
+        <span class="date-badge" aria-hidden="true"><span class="date-badge__month">Oct</span><span class="date-badge__day">29</span></span>
+        <div>
+          <p class="card-title fw-semibold mb-1"><a class="stretched-link" href="…">Latex with Overleaf Pro: the Basics</a></p>
+          <p class="card-text small text-body-secondary mb-0"><span class="visually-hidden">Oct 29, 2026, </span>12:00 pm – 1:00 pm</p>
+        </div>
+      </div>
+    </div>
+  </li>
+</ul>
+```
+
+## Link Tiles
+
+A short list of links, up to three or four, each led by an icon in a Lake disc: a sidebar's popular resources, for example (`_link-tiles.scss`). Use link cards where the links need an image or a sentence.
+
+- `ul.link-tiles` of `li > a.link-tile`, holding `span.link-tile__icon` (the icon, `aria-hidden="true"`) and `span.link-tile__label`.
+- The whole row is the link: on hover or keyboard focus its border turns Lake and its label is underlined, as a link card's. A tile without a link (`span.link-tile`) doesn't react.
+
+```html
+<ul class="link-tiles">
+  <li><a class="link-tile" href="…"><span class="link-tile__icon"><i class="fa-solid fa-door-open fa-fw" aria-hidden="true"></i></span><span class="link-tile__label">Book a room</span></a></li>
+</ul>
+```
+
 ## Images
 
 - **An image with a caption is a figure**, as Bootstrap writes it: `figure.figure > img.figure-img.img-fluid` and a `figcaption.figure-caption`. A figure that should take its own line at the column's width gets `.d-block` and `.clear-both`, so it never squeezes in beside an image floated above it.

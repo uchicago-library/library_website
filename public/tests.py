@@ -1,4 +1,5 @@
 import warnings
+from datetime import date, timedelta
 from unittest.mock import patch
 from urllib import parse
 
@@ -18,6 +19,7 @@ from wagtail.models import Page
 from wagtailcache.cache import clear_cache
 
 from base.tests import add_generic_request_meta_fields, boiler_plate
+from lib_collections.models import ExhibitPage
 from library_website.settings import IDRESOLVE_URL
 from public.models import (
     FloorPlanPage,
@@ -28,6 +30,7 @@ from public.models import (
 from public.utils import articles_search_url, doi_lookup, doi_lookup_base_url, mk_url
 from results.views import main_search_query, pages_to_exclude
 from reusable_content.models import ReusableContent
+from staff.models import StaffPageEmailAddresses
 
 example_doi1 = "10.1007/s11050-007-9022-y"
 example_doi2 = "10.1017/S0960129518000324"
@@ -451,3 +454,96 @@ class TestSpacesBrowseView(TestCase):
         self.assertContains(
             response, '<span class="visually-hidden">Feature: </span>No Food'
         )
+
+
+class TestStandardPageFeaturedWidgets(TestCase):
+    """The featured expert, research guide and collections (review round 16)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        boiler_plate(cls)
+        StaffPageEmailAddresses.objects.create(
+            page=cls.staff, email="picard@example.com"
+        )
+
+    def expert(self, person):
+        return [
+            {
+                "type": "person",
+                "value": {
+                    "library_expert": person.id,
+                    "libguides": [
+                        {
+                            "link_text": "Diplomacy",
+                            "link_external": "https://example.com/",
+                            "link_page": None,
+                        }
+                    ],
+                },
+            }
+        ]
+
+    def guide(self, title, start=None, end=None):
+        return {
+            "type": "guide",
+            "value": {
+                "title": title,
+                "url": "https://guides.example.com/",
+                "description": "",
+                "image": None,
+                "start_date": start,
+                "end_date": end,
+            },
+        }
+
+    def test_staff_page_expert_shows(self):
+        self.page.featured_library_expert_fallback = self.expert(self.staff)
+        self.assertEqual(self.page.get_featured_lib_expert()[0], True)
+
+    def test_expert_stored_as_another_page_type_is_skipped(self):
+        # Before round 16 the chooser offered any page.
+        self.page.featured_library_expert_fallback = self.expert(self.unit)
+        self.assertEqual(self.page.get_featured_lib_expert(), (False, None))
+
+    def test_dated_guide_shows_in_its_dates_else_the_undated_one(self):
+        today = date.today()
+        self.page.featured_subject_guides = [
+            self.guide("Past", today - timedelta(days=9), today - timedelta(days=2)),
+            self.guide("Always"),
+            self.guide("Now", today - timedelta(days=1), today + timedelta(days=1)),
+        ]
+        self.assertEqual(self.page.get_featured_subject_guide()["title"], "Now")
+        self.page.featured_subject_guides = [
+            self.guide("Past", today - timedelta(days=9), today - timedelta(days=2)),
+            self.guide("Always"),
+        ]
+        self.assertEqual(self.page.get_featured_subject_guide()["title"], "Always")
+
+    def test_featured_pages_skip_repeats_and_drafts(self):
+        exhibit = ExhibitPage(
+            title="Treaty of Algeron",
+            short_abstract="A treaty.",
+            page_maintainer=self.staff,
+            editor=self.staff,
+            content_specialist=self.staff,
+            unit=self.unit,
+        )
+        self.homepage.add_child(instance=exhibit)
+        draft = ExhibitPage(
+            title="Unfinished",
+            short_abstract="Not yet.",
+            live=False,
+            page_maintainer=self.staff,
+            editor=self.staff,
+            content_specialist=self.staff,
+            unit=self.unit,
+        )
+        self.homepage.add_child(instance=draft)
+        self.page.featured_pages = [
+            {"type": "page", "value": exhibit.id},
+            {"type": "page", "value": exhibit.id},
+            {"type": "page", "value": draft.id},
+        ]
+        self.assertEqual(self.page.get_featured_pages(), [exhibit])
+        # Featured pages show in the main column, not in a sidebar.
+        self.assertFalse(self.page.has_right_sidebar)

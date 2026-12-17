@@ -1,0 +1,18 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  Featured research guide (review round 16): one guide as a card, beside the
+  featured library expert. StandardPage.get_featured_subject_guide picks it.
+
+  Context: guide (title, url, description, image).
+{% endcomment %}
+<section class="card h-100" aria-labelledby="featured-guide-heading" data-ga-subcategory="Featured Guide Widget">
+  {% if guide.image %}
+    {% picture guide.image format-{avif,jpeg} fill-{400x200,800x400} sizes="(min-width: 768px) 400px, 100vw" alt="" class="card-img-top h-auto" %}
+  {% endif %}
+  <div class="card-body d-flex flex-column">
+    <h2 id="featured-guide-heading" class="h4">Featured research guide</h2>
+    <p class="h5 mb-2"><a href="{{ guide.url }}" data-ga-label="{{ guide.title }}">{{ guide.title }}</a></p>
+    {% if guide.description %}<p class="text-truncate-3">{{ guide.description }}</p>{% endif %}
+    <p class="mt-auto mb-0"><a href="https://guides.lib.uchicago.edu/" data-ga-label="All research guides">All research guides</a></p>
+  </div>
+</section>

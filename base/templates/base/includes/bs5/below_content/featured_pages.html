@@ -1,0 +1,36 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  Featured collections and exhibits (review round 16): each is a section
+  (Components › Sections), its thumbnail beside the text. All are rendered
+  and the first shows; library_website.js (showRandomFeaturedItem) shows one
+  at random instead, since the page itself is cached.
+
+  Context: pages (CollectionPage or ExhibitPage, specific).
+{% endcomment %}
+<div data-featured-items data-ucl-toc-skip>
+  {% for page in pages %}
+    {% if page.content_type.model == "exhibitpage" %}{% firstof "exhibit" as kind %}{% else %}{% firstof "collection" as kind %}{% endif %}
+    <section class="section section--light{% if page.thumbnail %} section--split{% endif %}" aria-labelledby="featured-{{ page.pk }}" data-ga-subcategory="Featured {{ kind|title }}" data-featured-item{% if not forloop.first %} hidden{% endif %}>
+      {% if page.thumbnail %}
+        <div class="section__media">
+          {% picture page.thumbnail format-{avif,jpeg} fill-{480x360,960x720}-c75 sizes="(min-width: 992px) 380px, (min-width: 768px) 50vw, 100vw" class="section__image" alt="" %}
+        </div>
+      {% endif %}
+      <div class="section__inner">
+        <div class="section__content">
+          <p class="small text-uppercase fw-semibold text-body-secondary mb-1">Featured {{ kind }}</p>
+          <h2 id="featured-{{ page.pk }}">{{ page.title }}</h2>
+          {% if page.short_abstract %}<p class="text-truncate-3">{{ page.short_abstract }}</p>{% endif %}
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" href="{{ page.url }}" data-ga-label="{{ page.title }}">{% if kind == "exhibit" %}Visit the exhibit{% else %}Explore the collection{% endif %}</a>
+            {% if kind == "exhibit" %}
+              <a class="btn btn-default" href="/collex/exhibits/" data-ga-label="All exhibits">All exhibits</a>
+            {% else %}
+              <a class="btn btn-default" href="/collex/collections/" data-ga-label="All collections">All collections</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </section>
+  {% endfor %}
+</div>

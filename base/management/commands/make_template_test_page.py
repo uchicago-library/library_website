@@ -456,7 +456,10 @@ class Command(BaseCommand):
         page.enable_find_spaces = True
         page.book_a_room_link = "https://rooms.lib.uchicago.edu/"
         page.events_feed_url = "https://events.uchicago.edu/"
-        page.collection_page = first_live(CollectionPage)
+        collection = first_live(CollectionPage)
+        page.featured_pages = (
+            [{"type": "page", "value": collection.id}] if collection else []
+        )
         page.twitter_page = "https://twitter.com/UChicagoLibrary"
         page.facebook_page = "https://www.facebook.com/UChicagoLibrary"
         page.instagram_page = "https://www.instagram.com/uchicagolibrary/"

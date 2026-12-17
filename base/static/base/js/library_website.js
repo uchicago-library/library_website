@@ -49,6 +49,69 @@ function eventParagraph(event) {
   return p;
 }
 
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/*
+ * One event as a link card with a date badge (Components › Event Lists),
+ * for containers with data-events-layout="list". The badge repeats the
+ * start date, so it is hidden from screen readers and the date is said in
+ * the text below the title instead.
+ */
+function eventCard(event) {
+  var li = el('li', 'col');
+  var card = el('div', 'card h-100');
+  var body = el('div', 'card-body');
+  var badge = el('span', 'date-badge');
+  badge.setAttribute('aria-hidden', 'true');
+  badge.appendChild(el('span', 'date-badge__month', event.month));
+  badge.appendChild(el('span', 'date-badge__day', event.day));
+  body.appendChild(badge);
+
+  var text = el('div');
+  var title = el('p', 'card-title fw-semibold mb-1');
+  var link = el(EventsFeed.isSafeLink(event.link) ? 'a' : 'span', '', event.name);
+  if (link.tagName === 'A') {
+    link.className = 'stretched-link';
+    link.setAttribute('href', event.link);
+    link.setAttribute('data-ga-label', event.name);
+  }
+  title.appendChild(link);
+  text.appendChild(title);
+
+  var when = el('p', 'card-text small text-body-secondary mb-0');
+  if (event.multiDay) {
+    when.appendChild(el('span', 'visually-hidden', 'From ' + event.startDate + ' '));
+    when.appendChild(document.createTextNode('Through ' + event.endDate));
+  } else {
+    when.appendChild(
+      el('span', 'visually-hidden', event.startDate + (event.startTime ? ', ' : ''))
+    );
+    if (event.startTime) {
+      when.appendChild(
+        document.createTextNode(
+          event.startTime + (event.endTime ? ' – ' + event.endTime : '')
+        )
+      );
+    } else {
+      when.appendChild(document.createTextNode('All day'));
+    }
+  }
+  text.appendChild(when);
+  body.appendChild(text);
+  card.appendChild(body);
+  li.appendChild(card);
+  return li;
+}
+
 function renderEvents() {
   var container = document.getElementById('events');
   var target = document.getElementById('events-target');
@@ -60,7 +123,17 @@ function renderEvents() {
   EventsFeed.loadEvents(fetch, feed, new Date(), EVENTS_FEED_TIMEOUT_MS)
     .then(function (events) {
       var fragment = document.createDocumentFragment();
-      if (events.length) {
+      var asList = container.getAttribute('data-events-layout') === 'list';
+      if (events.length && asList) {
+        var list = el(
+          'ul',
+          'event-list row row-cols-1 row-cols-sm-2 g-3 list-unstyled mb-0'
+        );
+        events.forEach(function (event) {
+          list.appendChild(eventCard(event));
+        });
+        fragment.appendChild(list);
+      } else if (events.length) {
         events.forEach(function (event) {
           fragment.appendChild(eventParagraph(event));
         });
@@ -71,6 +144,24 @@ function renderEvents() {
       }
       target.replaceWith(fragment);
     });
+}
+
+/*
+ * Featured collections and exhibits (and any other [data-featured-items]
+ * group): every item is in the page, the first shown. Show one at random
+ * instead, here rather than on the server, because pages are cached.
+ */
+function showRandomFeaturedItem() {
+  document.querySelectorAll('[data-featured-items]').forEach(function (group) {
+    var items = group.querySelectorAll('[data-featured-item]');
+    if (items.length < 2) {
+      return;
+    }
+    var pick = Math.floor(Math.random() * items.length);
+    items.forEach(function (item, index) {
+      item.hidden = index !== pick;
+    });
+  });
 }
 
 /*
@@ -197,8 +288,9 @@ $(document).ready(function () {
     $(this).closest('form').submit();
   });
 
-  // Render events widget html in the right sidebar
+  // Render the workshops and events widget, and pick a featured item
   renderEvents();
+  showRandomFeaturedItem();
 
   // Apply chat status
   renderBannerChatStatus();

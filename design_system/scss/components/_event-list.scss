@@ -1,0 +1,36 @@
+// Event list — upcoming events as link cards with a date badge. Documented
+// under Components › Event Lists.
+
+/// A set of events: `ul.event-list.row.list-unstyled`, one `li.col` per
+/// event, each a link card (`.card`, its title's link `.stretched-link`).
+.event-list .card-body {
+  display: flex;
+  gap: $spacer;
+  align-items: flex-start;
+}
+
+/// The event's start date, month over day, in a small dark block. It repeats
+/// the date the card's text gives, so it is `aria-hidden="true"`.
+.date-badge {
+  display: flex;
+  flex: 0 0 3.5rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  line-height: 1.1;
+  color: #fff;
+  background-color: var(--bs-dark);
+  border-radius: var(--bs-border-radius);
+}
+
+.date-badge__month {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  text-transform: uppercase;
+}
+
+.date-badge__day {
+  font-size: $h4-font-size;
+  font-weight: $font-weight-bold;
+}

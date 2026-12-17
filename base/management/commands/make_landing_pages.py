@@ -9,9 +9,9 @@ Meant for the test server, which holds a copy of production. The text comes
 from the live pages (December 2026), tightened; owners should rewrite it.
 Pages are found by their path on the default site, links by path too
 (falling back to the production address), and images are the page's own:
-its banner image or an image already in its body, with the home page's
-spotlight using the newest web exhibit's image. Sections without an image
-use the plain layout.
+its banner image or an image already in its body. Sections without an image
+use the plain layout. The home page features its current exhibits and
+collections in the featured section rather than its body (review round 16).
 
 Each page gets a new revision, so its earlier content stays in its history
 (Wagtail: History › Revisions › Review this version, or Replace current
@@ -26,6 +26,7 @@ import json
 
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand, CommandError
+from django.db.models import F
 from wagtail.models import Page, Site
 
 from base.streams import walk_blocks
@@ -121,48 +122,101 @@ class Builder:
         return ids
 
 
-def home(b, page):
-    """The Minimalist home page mockup, as composed on dev in round 10."""
-    from lib_collections.models import ExhibitPage
-    from public.models import (
-        StandardPageIconLinkItem,
-        StandardPageSidebarReusableContent,
-    )
-    from reusable_content.models import ReusableContent
+# The rich text widget ("Explore Research Guides" on production) and the
+# featured library expert, restored from the page's history if a run of this
+# command before review round 16 cleared them.
+RICH_TEXT_FIELDS = [
+    "rich_text_heading",
+    "rich_text",
+    "rich_text_link",
+    "rich_text_external_link",
+    "rich_text_link_text",
+]
+EXPERT_FIELDS = [
+    "featured_library_expert_fallback",
+    "featured_library_experts",
+    "expert_link",
+]
 
-    exhibit = (
+
+def restore_from_history(page, fields, filled):
+    """
+    If the field named filled is empty on the page, copy fields from the
+    newest revision where it isn't. Returns whether anything was restored.
+    """
+    if getattr(page, filled) and str(getattr(page, filled)) not in ("", "[]"):
+        return False
+    for revision in page.revisions.order_by("-created_at", "-id"):
+        content = revision.content or {}
+        if content.get(filled) in (None, "", "[]", []):
+            continue
+        for field in fields:
+            key = field + "_id" if field == "rich_text_link" else field
+            if field in content:
+                setattr(page, key, content[field])
+        return True
+    return False
+
+
+def home(b, page):
+    """
+    The Minimalist home page mockup, as composed on dev in round 10, with
+    the widgets of review round 16: current exhibits and collections in the
+    featured section, the expert and a research guide side by side, and the
+    rich text below them. No reusable content in the sidebar.
+    """
+    from lib_collections.models import CollectionPage, ExhibitPage
+    from public.models import StandardPageIconLinkItem
+    from searchable_content.models import LibGuidesSearchableContent
+
+    exhibits = list(
         ExhibitPage.objects.live()
-        .filter(web_exhibit=True)
-        .exclude(thumbnail=None, banner_image=None)
-        .order_by("-exhibit_open_date", "-first_published_at")
+        .exclude(thumbnail=None)
+        .order_by(F("exhibit_open_date").desc(nulls_last=True), "-first_published_at")[
+            :3
+        ]
+    )
+    collections = list(
+        CollectionPage.objects.live()
+        .exclude(thumbnail=None)
+        .order_by("-first_published_at")[:2]
+    )
+    featured = exhibits + collections
+    page.body = json.dumps([])
+    page.featured_pages = json.dumps(
+        [{"type": "page", "value": p.id} for p in featured]
+    )
+    restored = []
+    if restore_from_history(page, RICH_TEXT_FIELDS, "rich_text"):
+        restored.append("rich text")
+    if restore_from_history(page, EXPERT_FIELDS, "featured_library_expert_fallback"):
+        restored.append("expert")
+
+    guide = (
+        LibGuidesSearchableContent.objects.exclude(description="")
+        .order_by("-datestamp")
         .first()
     )
-    body = []
-    if exhibit:
-        image = exhibit.banner_image_id or exhibit.thumbnail_id
-        body.append(
-            b.section(
-                exhibit.title,
-                f"<p>{exhibit.short_abstract}</p>" if exhibit.short_abstract else "",
+    if guide:
+        description = guide.description.strip()
+        if len(description) > 200:
+            description = description[:197].rsplit(" ", 1)[0] + "…"
+        page.featured_subject_guides = json.dumps(
+            [
                 {
-                    "main_action": "",
-                    "buttons": [
-                        dict(
-                            text="Explore the exhibit",
-                            link_page=exhibit.id,
-                            link_external="",
-                            link_document=None,
-                        )
-                    ],
-                },
-                image=image,
-            )
+                    "type": "guide",
+                    "value": {
+                        "title": guide.title[:120],
+                        "url": guide.url,
+                        "description": description,
+                        "image": None,
+                        "start_date": None,
+                        "end_date": None,
+                    },
+                }
+            ]
         )
-    page.body = json.dumps(body)
-    page.rich_text_heading = ""
-    page.rich_text = ""
-    page.featured_library_experts = json.dumps([])
-    page.featured_library_expert_fallback = json.dumps([])
+
     page.quicklinks_title = "Quicklinks"
     page.enable_find_spaces = False
     page.widget_title = "Popular resources"
@@ -185,30 +239,12 @@ def home(b, page):
             link_external="https://guides.lib.uchicago.edu/",
         ),
     ]
-
-    def a(text, path):
-        found = b.page(path)
-        if found:
-            return f'<li><a id="{found.id}" linktype="page">{text}</a></li>'
-        return f'<li><a href="{PRODUCTION}{path}">{text}</a></li>'
-
-    snippet, _ = ReusableContent.objects.get_or_create(
-        title="Help and contact (home page)",
-        defaults=dict(
-            sidebar_heading="Help and contact",
-            content="<ul>"
-            '<li><a href="/results/">Search the website</a></li>'
-            + a("Ask a librarian", "/research/help/ask-librarian/")
-            + a(
-                "Where to start: information for visitors",
-                "/borrow/access-privileges/visitors/",
-            )
-            + a("Departments and staff", "/about/directory/")
-            + "</ul>",
-        ),
+    page.reusable_content = []
+    return (
+        f"featured: {', '.join(p.title for p in featured) or 'none found'}; "
+        f"guide: {guide.title if guide else 'none found'}; "
+        f"restored: {', '.join(restored) or 'nothing needed'}"
     )
-    page.reusable_content = [StandardPageSidebarReusableContent(content=snippet)]
-    return f"exhibit spotlight: {exhibit.title if exhibit else 'none found'}"
 
 
 def cds(b, page):

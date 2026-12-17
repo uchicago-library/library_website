@@ -155,7 +155,7 @@
               A page without the search box, sections or below-content widgets
               is a document page, and gets the larger heading scale.
             {% endcomment %}
-            <div id="content" tabindex="-1"{% if not has_search_widget and not has_sections and not self.has_richtext_widget and not has_featured_lib_expert and not self.news_feed_source %} class="content-document"{% endif %}>
+            <div id="content" tabindex="-1"{% if not has_search_widget and not has_sections and not self.has_richtext_widget and not has_featured_lib_expert and not featured_subject_guide and not featured_pages and not self.events_feed_url and not self.news_feed_source %} class="content-document"{% endif %}>
               {% block page_heading %}
                 {# Hidden on screen on the homepage, as on the old site. Where the page's own banner shows, it holds the h1. #}
                 {% if not has_banner or banner_inherited %}
@@ -182,19 +182,41 @@
                     {% render_bundle 'CGIMailForm' %}
                   {% endif %}
 
-                  {% if self.has_richtext_widget or has_featured_lib_expert %}
-                    {# Widgets, not the page's own parts: the table of contents skips them. #}
+                  {% if featured_pages %}
+                    <div class="mt-4">
+                      {% include "base/includes/bs5/below_content/featured_pages.html" with pages=featured_pages only %}
+                    </div>
+                  {% endif %}
+
+                  {% comment %}
+                    Widgets, not the page's own parts: the table of contents
+                    skips them. The expert and the research guide share a
+                    row; the rich text comes last, on its own row when both
+                    are there (review round 16).
+                  {% endcomment %}
+                  {% if self.has_richtext_widget or has_featured_lib_expert or featured_subject_guide %}
                     <div class="row g-4 mt-2" data-ucl-toc-skip>
-                      {% if self.has_richtext_widget %}
+                      {% if has_featured_lib_expert %}
                         <div class="col-md">
+                          {% include "base/includes/bs5/below_content/featured_expert.html" with name=featured_lib_expert_name image=featured_lib_expert_image profile_url=featured_lib_expert_profile topics=featured_lib_expert_topics experts_url=self.expert_link friendly_name=self.friendly_name chat_url=chat_url has_libcal_schedule=has_libcal_schedule staff_page=staff_page email=email only %}
+                        </div>
+                      {% endif %}
+                      {% if featured_subject_guide %}
+                        <div class="col-md">
+                          {% include "base/includes/bs5/below_content/featured_guide.html" with guide=featured_subject_guide only %}
+                        </div>
+                      {% endif %}
+                      {% if self.has_richtext_widget %}
+                        <div class="{% if has_featured_lib_expert and featured_subject_guide %}col-12{% else %}col-md{% endif %}">
                           {% include "base/includes/bs5/below_content/rich_text.html" with heading=self.rich_text_heading link_url=self.rt_link link_text=self.rich_text_link_text link_queue=link_queue rich_text=self.rich_text only %}
                         </div>
                       {% endif %}
-                      {% if has_featured_lib_expert %}
-                        <div class="col-md">
-                          {% include "base/includes/bs5/below_content/featured_expert.html" with name=featured_lib_expert_name image=featured_lib_expert_image profile_url=featured_lib_expert_profile links=featured_lib_expert_links experts_url=self.expert_link friendly_name=self.friendly_name chat_url=chat_url has_libcal_schedule=has_libcal_schedule staff_page=staff_page email=email only %}
-                        </div>
-                      {% endif %}
+                    </div>
+                  {% endif %}
+
+                  {% if self.events_feed_url %}
+                    <div class="mt-4" data-ucl-toc-skip>
+                      {% include "base/includes/bs5/below_content/events.html" with feed_url=self.events_feed_url only %}
                     </div>
                   {% endif %}
 
@@ -228,14 +250,6 @@
 
                       {% if self.has_find_spaces %}
                         {% include "base/includes/bs5/sidebar/find_spaces.html" with quiet_url=quiet_spaces_link collaborative_url=collaborative_spaces_link book_url=self.book_a_room_link all_url=all_spaces_link friendly_name=self.friendly_name only %}
-                      {% endif %}
-
-                      {% if self.events_feed_url %}
-                        {% include "base/includes/bs5/sidebar/events.html" with feed_url=self.events_feed_url only %}
-                      {% endif %}
-
-                      {% if self.collection_page %}
-                        {% include "base/includes/bs5/sidebar/featured_collection.html" with collection=self.collection_page only %}
                       {% endif %}
 
                       {% if self.has_social_media %}

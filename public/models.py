@@ -18,6 +18,7 @@ from wagtail.admin.panels import (
 from wagtail.api import APIField
 from wagtail.blocks import RichTextBlock
 from wagtail.fields import RichTextField, StreamField
+from wagtail.images.blocks import ImageChooserBlock
 from wagtail.images.models import Image
 from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
@@ -60,9 +61,13 @@ class FeaturedLibraryExpertBaseBlock(blocks.StructBlock):
     Base streamfield block for "Featured Library Experts".
     """
 
-    library_expert = blocks.PageChooserBlock(  # In the future Wagtail plans to allow the limiting of PageChooserBlock by page type. This will improve when we have that.
+    # Staff pages only (review round 16): the widget reads the staff page's
+    # photo and email. Values stored before then that aren't staff pages
+    # are skipped (StandardPage.expert_from_block).
+    library_expert = blocks.PageChooserBlock(
+        page_type="staff.StaffPage",
         required=False,
-        help_text="Be sure to select a StaffPage (not a StaffPublicPage)",
+        help_text="A staff page, from the staff directory.",
     )
     libguides = blocks.ListBlock(LinkBlock(), icon="link")
 
@@ -97,6 +102,47 @@ class FeaturedLibraryExpertFields(blocks.StreamBlock):
         icon="view",
         required=False,
         template="public/blocks/featured_library_expert.html",
+    )
+
+
+class FeaturedSubjectGuideBlock(blocks.StructBlock):
+    """
+    One research guide for the "Featured research guide" widget below the
+    content (review round 16). Dates are optional: a guide with dates shows
+    while they include today; otherwise the first guide without dates shows.
+    """
+
+    title = blocks.CharBlock(max_length=120)
+    url = blocks.URLBlock(label="Link", help_text="The guide's address.")
+    description = blocks.TextBlock(
+        required=False,
+        help_text="A sentence or two on what the guide helps with.",
+    )
+    image = ImageChooserBlock(
+        required=False, help_text="Optional. Shown above the title; decorative."
+    )
+    start_date = blocks.DateBlock(required=False)
+    end_date = blocks.DateBlock(required=False)
+
+    class Meta:
+        icon = "doc-full"
+        label = "Research guide"
+
+
+class FeaturedSubjectGuideFields(blocks.StreamBlock):
+    guide = FeaturedSubjectGuideBlock()
+
+
+class FeaturedPagesFields(blocks.StreamBlock):
+    """
+    Collections and exhibits for the "Featured" section below the content.
+    One of them shows, picked at random on each visit.
+    """
+
+    page = blocks.PageChooserBlock(
+        page_type=["lib_collections.CollectionPage", "lib_collections.ExhibitPage"],
+        label="Collection or exhibit",
+        icon="image",
     )
 
 
@@ -167,13 +213,33 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         max_length=100, blank=True, verbose_name="View More Link Label"
     )
 
-    # Featured collections
+    # Featured collections. Replaced by featured_pages in review round 16
+    # (its data migration copies the collection over); no longer edited or
+    # shown, and kept until after the release.
     collection_page = models.ForeignKey(
         "lib_collections.CollectionPage",
         null=True,
         blank=True,
         related_name="+",
         on_delete=models.SET_NULL,
+    )
+
+    featured_pages = StreamField(
+        FeaturedPagesFields(required=False),
+        blank=True,
+        default=[],
+        verbose_name="Featured collections and exhibits",
+        help_text="Add one or more. Each visit shows one of them, at random, as "
+        "a section below the page's content.",
+    )
+
+    featured_subject_guides = StreamField(
+        FeaturedSubjectGuideFields(required=False),
+        blank=True,
+        default=[],
+        verbose_name="Featured research guides",
+        help_text="One shows at a time: the first whose dates include today, "
+        "otherwise the first without dates.",
     )
 
     # Featured Library Expert
@@ -279,10 +345,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             heading="Find Spaces",
         ),
         MultiFieldPanel(
-            [
-                PageChooserPanel("collection_page", "lib_collections.CollectionPage"),
-            ],
-            heading="Featured Collection",
+            [FieldPanel("featured_pages")],
+            heading="Featured Collections and Exhibits",
         ),
         MultiFieldPanel(
             [
@@ -307,9 +371,30 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             heading="Custom Icon Links",
         ),
         InlinePanel("reusable_content", label="Reusable Content Blocks"),
-        FieldPanel("expert_link"),
-        FieldPanel("featured_library_expert_fallback"),
-        FieldPanel("featured_library_experts"),
+        # One panel since review round 16: the scheduled experts only show
+        # when the fallback is set, and the link sits under both.
+        MultiFieldPanel(
+            [
+                FieldPanel(
+                    "featured_library_expert_fallback",
+                    heading="Default expert",
+                    help_text="Required for the widget to show. Shown whenever "
+                    "no scheduled expert's dates include today.",
+                ),
+                FieldPanel(
+                    "featured_library_experts",
+                    heading="Scheduled experts",
+                    help_text="Optional. Each shows between its start and end "
+                    "dates, in place of the default.",
+                ),
+                FieldPanel(
+                    "expert_link",
+                    heading="View all experts link",
+                ),
+            ],
+            heading="Featured Library Expert",
+        ),
+        FieldPanel("featured_subject_guides"),
         MultiFieldPanel(
             [
                 FieldPanel("cgi_mail_form_thank_you_text"),
@@ -386,6 +471,19 @@ class StandardPage(PublicBasePage, SocialMediaFields):
                 return False
         return True
 
+    @staticmethod
+    def is_staff_expert(streamblock):
+        """
+        Whether a featured expert block holds a staff page with an email.
+        The chooser only offers staff pages since review round 16; values
+        stored before then can hold any page, and are skipped.
+        """
+        person = streamblock.value.get("library_expert")
+        if person is None:
+            return False
+        staff = person.specific
+        return isinstance(staff, StaffPage) and staff.staff_page_email.exists()
+
     def has_featured_lib_expert_fallback(self):
         """
         Test to see if a page has a "Featured
@@ -395,8 +493,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             Boolean
         """
         try:
-            return self.streamblock_has_all_fields(
-                self.featured_library_expert_fallback[0], ["library_expert"]
+            return self.is_staff_expert(
+                self.featured_library_expert_fallback[0]
             ) and self.streamblock_has_link(
                 self.featured_library_expert_fallback[0], "libguides"
             )
@@ -425,14 +523,16 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             # print(block.value.get('library_expert'))
             has_fields = self.streamblock_has_all_fields(
                 block, ["library_expert", "start_date", "end_date"]
-            )
+            ) and self.is_staff_expert(block)
             # Could misfire, just an estimation
             has_links = self.streamblock_has_link(block, "libguides")
+            if not (fallback and has_fields and has_links):
+                continue
             in_range = (
                 block.value.get("start_date") <= today
                 and block.value.get("end_date") >= today
             )
-            if (fallback and (has_fields and has_links)) and in_range:
+            if in_range:
                 return (True, block)
         if fallback:
             return (True, self.featured_library_expert_fallback[0])
@@ -472,6 +572,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         profile = public_person.relative_url(current_site) if public_person else None
 
         links = []
+        topics = []
         for guide in libguides:
             link_text = guide["link_text"]
             url = (
@@ -481,12 +582,14 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             )
             html = '<a href="%s">%s</a>' % (url, link_text)
             links.append(html)
+            topics.append({"url": url, "text": link_text})
 
         return {
             "person": person,
             "image": image,
             "profile": profile,
             "links": links,
+            "topics": topics,
             "email": email,
         }
 
@@ -522,15 +625,44 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         Returns:
             boolean
         """
-        fields = [self.collection_page]
-        if self.base_has_right_sidebar():
-            return True
-        elif self.has_social_media:
-            return True
-        elif self.has_find_spaces:
-            return True
-        else:
-            return self.has_field(fields)
+        # The featured collection left the sidebar for a section in the main
+        # column in review round 16 (featured_pages).
+        return bool(
+            self.base_has_right_sidebar()
+            or self.has_social_media
+            or self.has_find_spaces
+        )
+
+    def get_featured_pages(self):
+        """
+        The live collections and exhibits chosen for the "Featured" section,
+        in the editor's order, without repeats.
+        """
+        pages, seen = [], set()
+        for block in self.featured_pages:
+            page = block.value
+            if page is None or not page.live or page.pk in seen:
+                continue
+            seen.add(page.pk)
+            pages.append(page.specific)
+        return pages
+
+    def get_featured_subject_guide(self):
+        """
+        The research guide to feature today: the first whose start and end
+        dates include today, otherwise the first without dates. A guide with
+        only one date counts from or until it.
+        """
+        today = date.today()
+        undated = None
+        for block in self.featured_subject_guides:
+            value = block.value
+            start, end = value.get("start_date"), value.get("end_date")
+            if not start and not end:
+                undated = undated or value
+            elif (not start or start <= today) and (not end or end >= today):
+                return value
+        return undated
 
     def get_context(self, request):
         """
@@ -553,7 +685,10 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             context["featured_lib_expert_profile"] = lib_expert_block["profile"]
             context["featured_lib_expert_links"] = lib_expert_block["links"]
             context["email"] = lib_expert_block["email"]
+            context["featured_lib_expert_topics"] = lib_expert_block["topics"]
 
+        context["featured_pages"] = self.get_featured_pages()
+        context["featured_subject_guide"] = self.get_featured_subject_guide()
         context["has_search_widget"] = self.enable_search_widget
 
         return context
