@@ -48,7 +48,7 @@
     {% block extra_css %}
     {# Override this in templates to add extra stylesheets #}
     {% endblock %}
-    <link rel="icon" type="image/x-icon; charset=binary" href="{% static 'base/images/favicon.png' %}"/>
+    <link rel="icon" href="{{ loop_favicon_url }}"/>
   </head>
 
   <body id="p-{{self.id}}" class="{% block body_class %}{% endblock %}">

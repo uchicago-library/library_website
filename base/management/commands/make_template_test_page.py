@@ -458,6 +458,8 @@ class Command(BaseCommand):
         page.events_feed_url = "https://events.uchicago.edu/"
         page.collection_page = first_live(CollectionPage)
         page.exhibit_page = first_live(ExhibitPage)
+        # One of each layout (review round 18).
+        page.exhibit_style = "image"
         page.twitter_page = "https://twitter.com/UChicagoLibrary"
         page.facebook_page = "https://www.facebook.com/UChicagoLibrary"
         page.instagram_page = "https://www.instagram.com/uchicagolibrary/"

@@ -105,6 +105,14 @@ class FeaturedLibraryExpertFields(blocks.StreamBlock):
     )
 
 
+# The featured collection's and exhibit's section styles (review round 18):
+# Components › Sections' split and image layouts.
+FEATURED_SECTION_STYLES = [
+    ("split", "Image beside the text"),
+    ("image", "Text over the image"),
+]
+
+
 def live_or_none(page):
     """The page if it's published, else None: a featured page left as a draft."""
     return page if page is not None and page.live else None
@@ -223,6 +231,20 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         on_delete=models.SET_NULL,
     )
 
+    # How each featured section shows its page's thumbnail (review round 18).
+    collection_style = models.CharField(
+        max_length=10,
+        choices=FEATURED_SECTION_STYLES,
+        default="split",
+        verbose_name="Style",
+    )
+    exhibit_style = models.CharField(
+        max_length=10,
+        choices=FEATURED_SECTION_STYLES,
+        default="split",
+        verbose_name="Style",
+    )
+
     featured_subject_guides = StreamField(
         FeaturedSubjectGuideFields(required=False),
         blank=True,
@@ -307,22 +329,11 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="CGIMail Form",
         ),
-        MultiFieldPanel(
-            [PageChooserPanel("collection_page", "lib_collections.CollectionPage")],
-            heading="Featured Collection",
-        ),
-        MultiFieldPanel(
-            [PageChooserPanel("exhibit_page", "lib_collections.ExhibitPage")],
-            heading="Featured Exhibit",
-        ),
         # One panel since review round 16: the scheduled experts only show
-        # when the default is set.
+        # when the default is set. The "View all experts" link left the
+        # widget in review round 18; expert_link keeps its stored values.
         MultiFieldPanel(
             [
-                FieldPanel(
-                    "expert_link",
-                    heading="View all experts link",
-                ),
                 FieldPanel(
                     "featured_library_expert_fallback",
                     heading="Default expert",
@@ -346,12 +357,33 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             [
                 FieldPanel("rich_text_heading"),
                 FieldPanel("rich_text"),
-                PageChooserPanel("rich_text_link"),
-                FieldPanel("rich_text_external_link"),
-                FieldPanel("rich_text_link_text"),
+                # The link is the heading's since review round 18, so its
+                # own text (rich_text_link_text) no longer shows.
+                PageChooserPanel(
+                    "rich_text_link", help_text="Optional. Links the heading."
+                ),
+                FieldPanel(
+                    "rich_text_external_link",
+                    help_text="Optional. Links the heading, in place of a page.",
+                ),
                 FieldPanel("link_queue"),
             ],
             heading="Rich Text",
+        ),
+        # Below the expert and the research guide since review round 18.
+        MultiFieldPanel(
+            [
+                PageChooserPanel("collection_page", "lib_collections.CollectionPage"),
+                FieldPanel("collection_style"),
+            ],
+            heading="Featured Collection",
+        ),
+        MultiFieldPanel(
+            [
+                PageChooserPanel("exhibit_page", "lib_collections.ExhibitPage"),
+                FieldPanel("exhibit_style"),
+            ],
+            heading="Featured Exhibit",
         ),
         MultiFieldPanel(
             [

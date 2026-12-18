@@ -538,3 +538,40 @@ class TestStandardPageFeaturedWidgets(TestCase):
         exhibit.unpublish()
         self.page.exhibit_page.refresh_from_db()
         self.assertIsNone(self.page.get_context(request)["featured_exhibit"])
+
+
+class TestFeaturedPageSection(TestCase):
+    """The featured collection's and exhibit's layouts (review round 18)."""
+
+    def render(self, style, thumbnail=True):
+        image = Image.objects.create(title="t", file=get_test_image_file())
+        page = type(
+            "P",
+            (),
+            {
+                "title": "Zines",
+                "url": "/collex/zines/",
+                "short_abstract": "Small press.",
+                "thumbnail": image if thumbnail else None,
+            },
+        )()
+        return render_to_string(
+            "base/includes/bs5/below_content/featured_page.html",
+            {"page": page, "kind": "collection", "style": style},
+        )
+
+    def test_split_puts_the_image_beside_the_text(self):
+        html = self.render("split")
+        self.assertIn("section--light section--split", html)
+        self.assertIn("btn btn-primary", html)
+
+    def test_image_puts_the_text_over_it_with_light_buttons(self):
+        html = self.render("image")
+        self.assertIn('class="section section--image"', html)
+        self.assertIn("btn btn-light", html)
+        self.assertIn("btn btn-outline-white", html)
+
+    def test_without_a_thumbnail_either_style_is_a_plain_band(self):
+        html = self.render("image", thumbnail=False)
+        self.assertIn('class="section section--light"', html)
+        self.assertNotIn("<img", html)

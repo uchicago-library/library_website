@@ -95,13 +95,23 @@
   object-position: var(--section-focus, 50% 50%);
 }
 
-/// Image beside the text, half and half from `md` when the section spans the
-/// page (`.section--bleed`). Below `md`, and in a column beside a sidebar
-/// where halves would be too narrow, the image sits above the text. Combine
-/// with a theme for the text's half. The image may carry meaning, so it takes
-/// alt text unless it is decorative.
+/// Image beside the text from `md`; below `md`, on a phone, the image sits
+/// above the text (review round 18). Spanning the page (`.section--bleed`)
+/// the two are halves; in a column, such as beside a sidebar, the image takes
+/// two fifths, so the text keeps a readable width. Combine with a theme for
+/// the text's part. The image may carry meaning, so it takes alt text unless
+/// it is decorative.
 .section--split {
   display: grid;
+
+  @include media-breakpoint-up(md) {
+    grid-template-columns: 2fr 3fr;
+
+    // A column is narrower than the page: less padding leaves the text room.
+    &:not(.section--bleed) > .section__inner {
+      padding: $spacer * 2;
+    }
+  }
 }
 
 .section--split.section--bleed {
@@ -123,10 +133,20 @@
 }
 
 /// Modifier for `.section--split` that puts the image after the text where
-/// the halves sit side by side. Stacked, the image stays above it.
-.section--split-end.section--bleed > .section__media {
+/// the two sit side by side. Stacked, the image stays above it.
+.section--split-end {
   @include media-breakpoint-up(md) {
-    order: 2;
+    grid-template-columns: 3fr 2fr;
+
+    > .section__media {
+      order: 2;
+    }
+  }
+}
+
+.section--split-end.section--bleed {
+  @include media-breakpoint-up(md) {
+    grid-template-columns: 1fr 1fr;
   }
 }
 

@@ -81,6 +81,19 @@ A short list of links, up to three or four, each led by an icon in a Lake disc: 
 </ul>
 ```
 
+## Heading Links
+
+A section's heading can link to the full listing it previews, such as a page's News or Workshops & Events, in place of a separate "View all" link beside it (`_heading-link.scss`).
+
+- `h2 > a.heading-link`, then the arrow: `i.fa-solid.fa-arrow-right.heading-link__icon` with `aria-hidden="true"`. The heading keeps its colour; the arrow, in the link colour, shows it is a link. On hover or keyboard focus the heading is underlined and the arrow moves on.
+- **The heading must name where the link goes:** "News" for the news, "Workshops & Events" for the calendar. A screen reader announces it as a link with the heading's text, so a heading that names something else ("Explore") makes a vague link. Where the destination differs from what the heading says, keep a separate link with its own text.
+- One link per heading, around the whole heading text. Don't link part of a heading.
+- Widgets that feature a single item, such as an expert or a research guide, don't link their heading to a listing: the item itself is the link.
+
+```html
+<h2 id="news-heading"><a class="heading-link" href="/about/news/">News<i class="fa-solid fa-arrow-right heading-link__icon" aria-hidden="true"></i></a></h2>
+```
+
 ## Images
 
 - **An image with a caption is a figure**, as Bootstrap writes it: `figure.figure > img.figure-img.img-fluid` and a `figcaption.figure-caption`. A figure that should take its own line at the column's width gets `.d-block` and `.clear-both`, so it never squeezes in beside an image floated above it.
@@ -115,7 +128,7 @@ A section sets one part of a page apart as a band, for a call to action or the p
 - **Text over a photograph stays readable whatever the image.** `$ucl-scrim` (Greystone Black at 65%) darkens it, keeping white text at least 5.18:1 even over a white image, and the focus outline turns white. Don't lighten it to show more of the photograph. A photograph behind text is decorative, `alt=""`, since the text carries the message.
 - **Crop round the focal point.** `.section__image` fills its area with `object-fit: cover`, positioned by `--section-focus` (an `object-position`, such as `30% 40%`), so the subject stays in view at every width. Serve it in several sizes with `srcset`.
 - **A photograph beside the text may carry meaning.** Give it alt text, or `alt=""` when it is decorative.
-- **On a phone** the image layout keeps its text over the photograph, and the split layout puts the image above the text, whichever side it takes from `md`. Side by side, the text stays within the site header's container (`.container-lg`), however wide the screen. On a page with a sidebar the split layout stacks from `lg`, where halves of the column would be too narrow to read; below `lg` it spans the viewport and its halves sit side by side from `md`.
+- **On a phone** the image layout keeps its text over the photograph, and the split layout puts the image above the text, whichever side it takes from `md`. Side by side, the text stays within the site header's container (`.container-lg`), however wide the screen. The split layout stacks only below `md`, on a phone. From `md` the image and the text sit side by side, halves when the section spans the viewport; in a column, such as beside a sidebar, the image takes two fifths and the text three, so the text keeps a readable width.
 - **Headings.** The section's heading is an `<h2>`: a section is one of the page's main parts. Name the section with `aria-labelledby` pointing at it.
 - **Width.** On a page with no sidebar, add `.section--bleed`: the band spans the viewport, and its content sits in the page's single column (`.container-md > .row > .col-lg-10.mx-auto`, as in [Layouts](/design/implementation/layouts/#single-column)), so it lines up with the text above and below. On a page with a sidebar, use `.section--bleed-below-lg`: below `lg`, where the sidebars stack under the content or collapse into a menu, the band spans the viewport; from `lg` it's a rounded panel at the column's width, since breaking out of a column with a sidebar beside it would cover the sidebar.
 - **Buttons** on the dark theme and on a photograph are `.btn-light` for the main action and `.btn-outline-white` for the rest.

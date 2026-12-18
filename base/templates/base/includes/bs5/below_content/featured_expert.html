@@ -2,11 +2,11 @@
 {% comment %}
   The section's featured library expert (review rounds 16 and 17): photo,
   name and title, the topics to ask about, and the ways to reach them, kept
-  light: a small heading, links rather than a row of buttons, no box.
+  light: a small heading, links rather than a row of buttons, no box. No
+  link to all the experts since review round 18.
 
   Context: name (StaffPage), image, profile_url, topics (url, text),
-  experts_url, friendly_name, chat_url, has_libcal_schedule, staff_page,
-  email.
+  chat_url, has_libcal_schedule, staff_page, email.
 {% endcomment %}
 <section aria-labelledby="featured-expert-heading" data-ga-subcategory="Expert Widget">
   <h2 id="featured-expert-heading" class="small text-uppercase fw-semibold text-body-secondary mb-2">Ask a library expert</h2>
@@ -25,6 +25,5 @@
   <p class="small mb-0 d-flex flex-wrap align-items-center gap-3">
     {% if has_libcal_schedule %}{% libcal_button staff_page email %}{% endif %}
     <a href="{{ chat_url }}" data-ga-label="Ask a Librarian">Ask a Librarian</a>
-    <a href="{{ experts_url }}" data-ga-label="View All Experts">All {{ friendly_name }} experts</a>
   </p>
 </section>

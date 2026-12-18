@@ -3,7 +3,7 @@
   Featured research guide (review rounds 16 and 17): one guide beside the
   featured library expert, kept as light as it: a small heading, the guide's
   title and a sentence, no box. StandardPage.get_featured_subject_guide
-  picks it.
+  picks it. No link to all the guides since review round 18.
 
   Context: guide (title, url, description, image).
 {% endcomment %}
@@ -15,6 +15,5 @@
     {% endif %}
     <p class="h5 mb-0"><a href="{{ guide.url }}" data-ga-label="{{ guide.title }}">{{ guide.title }}</a></p>
   </div>
-  {% if guide.description %}<p class="text-truncate-3 mb-2">{{ guide.description }}</p>{% endif %}
-  <p class="small mb-0"><a href="https://guides.lib.uchicago.edu/" data-ga-label="All research guides">All research guides</a></p>
+  {% if guide.description %}<p class="text-truncate-3 mb-0">{{ guide.description }}</p>{% endif %}
 </section>

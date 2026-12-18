@@ -1343,6 +1343,10 @@ class ButtonGroupBlock(StructBlock):
 # stays on Widgets. A panel goes to Sidebar when it edits one of these.
 # Workshops and events, and the featured collection, moved to the main
 # column in review round 16.
+# This is the only list of sidebar widgets to keep up to date: whether the
+# Bootstrap 5 base shows the sidebar depends on what its widgets render
+# (right_sidebar_html in public_base_bs5.html, review round 18), not on these
+# fields or on has_right_sidebar, which only the old base still reads.
 SIDEBAR_WIDGET_FIELDS = {
     "quicklinks",
     "quicklinks_title",
@@ -1401,12 +1405,17 @@ def widget_tabs(panels):
 def page_has_sidebar(parent_context):
     """
     Whether the page a block renders on has a sidebar beside its body: the
-    section navigation or the right sidebar. has_right_sidebar is a property
-    on most page types and a method on some, so both are handled.
+    section navigation or the right sidebar. On the Bootstrap 5 base the
+    right sidebar's rendered widgets decide (right_sidebar_html, review round
+    18); elsewhere the page's has_right_sidebar, a property on most page
+    types and a method on some.
     """
     parent_context = parent_context or {}
     if parent_context.get("has_left_sidebar"):
         return True
+    rendered = parent_context.get("right_sidebar_html")
+    if rendered is not None:
+        return bool(rendered)
     right = getattr(parent_context.get("page"), "has_right_sidebar", False)
     return bool(right() if callable(right) else right)
 
@@ -2927,6 +2936,11 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             return self.rich_text_external_link
         elif self.rich_text_link:
             return self.rich_text_link.url
+
+    @property
+    def has_quicklinks(self):
+        """Whether the quicklinks have any text, not just empty markup."""
+        return bool(strip_tags(self.quicklinks or "").strip())
 
     def has_reusable_sidebar_content(self):
         """

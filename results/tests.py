@@ -30,6 +30,12 @@ class ResultExcerptTestCase(SimpleTestCase):
         )
         # Without a match, the abstract comes before the meta description.
         self.assertEqual(result_excerpt(page, "zzz"), "Prints and posters.")
+        # The meta description comes last, after the page's text (round 18).
+        page = self.page(search_description="Meta.", body="<p>Body text.</p>")
+        self.assertEqual(result_excerpt(page, "zzz"), "Body text.")
+        self.assertEqual(
+            result_excerpt(self.page(search_description="Meta."), ""), "Meta."
+        )
 
     def test_a_long_text_is_cut_round_the_match(self):
         from search.templatetags.core_search_tags import result_excerpt

@@ -90,15 +90,15 @@ def snippet(value):
 
 
 # Where a page result's excerpt can come from, in order of preference
-# (review round 17): the short abstract and intro editors write for listings,
-# then the meta description, which few pages have and some have badly, then
-# the page's text.
+# (review rounds 17 and 18): the short abstract and intro editors write for
+# listings, then the page's text, and the meta description last, since few
+# pages have one and some have a poor one.
 EXCERPT_FIELDS = [
     "short_abstract",
     "intro",
-    "search_description",
     "full_description",
     "body",
+    "search_description",
 ]
 
 

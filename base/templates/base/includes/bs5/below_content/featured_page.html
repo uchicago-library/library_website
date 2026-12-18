@@ -1,27 +1,33 @@
 {% load wagtailimages_tags %}
 {% comment %}
-  The featured collection or the featured exhibit (review rounds 16 and 17):
-  a section (Components › Sections) with the page's thumbnail beside the
-  text, or a plain one without a thumbnail.
+  The featured collection or the featured exhibit (review rounds 16 to 18):
+  a section (Components › Sections). With a thumbnail, the editor picks the
+  layout: the image beside the text (split), stacking only on a phone, or
+  the text over the image. Without one, a plain light band.
 
   Context: page (a CollectionPage or ExhibitPage), kind ("collection" or
-  "exhibit").
+  "exhibit"), style ("split" or "image").
 {% endcomment %}
-<section class="section section--light{% if page.thumbnail %} section--split{% endif %}" aria-labelledby="featured-{{ kind }}-heading" data-ga-subcategory="Featured {{ kind|title }}">
-  {% if page.thumbnail %}
-    <div class="section__media">
-      {% picture page.thumbnail format-{avif,jpeg} fill-{480x360,960x720}-c75 sizes="(min-width: 992px) 380px, (min-width: 768px) 50vw, 100vw" class="section__image" alt="" %}
-    </div>
-  {% endif %}
-  <div class="section__inner">
-    <div class="section__content">
-      <p class="small text-uppercase fw-semibold text-body-secondary mb-1">Featured {{ kind }}</p>
-      <h2 id="featured-{{ kind }}-heading">{{ page.title }}</h2>
-      {% if page.short_abstract %}<p class="text-truncate-3">{{ page.short_abstract }}</p>{% endif %}
-      <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-primary" href="{{ page.url }}" data-ga-label="{{ page.title }}">{% if kind == "exhibit" %}Visit the exhibit{% else %}Explore the collection{% endif %}</a>
-        <a class="btn btn-default" href="/collex/{{ kind }}s/" data-ga-label="All {{ kind }}s">All {{ kind }}s</a>
+{% if page.thumbnail and style == "image" %}
+  <section class="section section--image" aria-labelledby="featured-{{ kind }}-heading" data-ga-subcategory="Featured {{ kind|title }}">
+    {% picture page.thumbnail format-{avif,jpeg} fill-{640x360,1280x720}-c75 sizes="(min-width: 992px) 640px, 100vw" class="section__image" alt="" %}
+    <div class="section__inner">
+      <div class="section__content">
+        {% include "base/includes/bs5/below_content/featured_page_text.html" with page=page kind=kind on_dark=True only %}
       </div>
     </div>
-  </div>
-</section>
+  </section>
+{% else %}
+  <section class="section section--light{% if page.thumbnail %} section--split{% endif %}" aria-labelledby="featured-{{ kind }}-heading" data-ga-subcategory="Featured {{ kind|title }}">
+    {% if page.thumbnail %}
+      <div class="section__media">
+        {% picture page.thumbnail format-{avif,jpeg} fill-{400x400,800x800}-c75 sizes="(min-width: 768px) 260px, 100vw" class="section__image" alt="" %}
+      </div>
+    {% endif %}
+    <div class="section__inner">
+      <div class="section__content">
+        {% include "base/includes/bs5/below_content/featured_page_text.html" with page=page kind=kind only %}
+      </div>
+    </div>
+  </section>
+{% endif %}

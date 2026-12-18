@@ -482,6 +482,22 @@ class LandingBlockEdgeCasesTestCase(TestCase):
         page = SimpleNamespace(has_right_sidebar=lambda: True)
         self.assertTrue(page_has_sidebar({"page": page}))
 
+    def test_the_rendered_sidebar_decides_on_the_new_base(self):
+        # public_base_bs5.html renders the sidebar first (review round 18).
+        page = SimpleNamespace(has_right_sidebar=True)
+        self.assertFalse(page_has_sidebar({"page": page, "right_sidebar_html": ""}))
+        page = SimpleNamespace(has_right_sidebar=False)
+        self.assertTrue(page_has_sidebar({"page": page, "right_sidebar_html": "x"}))
+
+    def test_capture_renders_into_a_variable_stripped(self):
+        from django.template import Context, Template
+
+        html = Template(
+            "{% load capture_tags %}{% capture as side %}\n  <b>{{ v }}</b>\n"
+            "{% endcapture %}[{{ side }}]{% if side %}yes{% endif %}"
+        ).render(Context({"v": 1}))
+        self.assertEqual(html, "[<b>1</b>]yes")
+
     def test_a_link_needs_somewhere_to_go_but_several_are_allowed(self):
         block = LinkCardBlock()
         with self.assertRaises(StructBlockValidationError):

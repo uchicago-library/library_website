@@ -7,9 +7,6 @@ from .base import *  # noqa: F401,F403
 DEBUG = True
 TEMPLATES[0]["OPTIONS"]["debug"] = True  # noqa: F405
 
-# Black in development, so local tabs stand apart from production's maroon.
-FAVICON_URL = "https://www.lib.uchicago.edu/web-resources/img/favicon-black.ico"
-
 # SECURITY WARNING: keep the secret key used in production secret!
 SECRET_KEY = "z%4u$f(8jjkp@qqd$4g+w_xrbco3xbakg9=abrb*1ic7g@o*xc"
 
