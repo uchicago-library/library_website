@@ -34,8 +34,8 @@
       <base target="_blank">
     {% endif %}
 
-    {# Loop's own favicon, so its tabs stand apart; LOOP_FAVICON_URL sets it. #}
-    <link rel="icon" href="{{ loop_favicon_url }}">
+    {# Loop's own favicon, as on the old base, so its tabs stand apart. #}
+    <link rel="icon" type="image/png" href="{% static "base/images/favicon.png" %}">
     {% include "base/includes/bs5/head_assets.html" %}
     {% block extra_css %}{% endblock %}
 

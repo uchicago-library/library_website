@@ -43,7 +43,7 @@
       <p class="mb-1"><a href="mailto:{{ email|urlencode }}">{{ email }}</a></p>
     {% endif %}
     <p class="mb-2">{% staff_faculty_exchanges_phone_numbers staff_page %}</p>
-    {% libcal_button staff_page email %}
+    {% libcal_button staff_page email design_system=True %}
   </section>
 
   {% if parent_units %}

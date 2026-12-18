@@ -138,7 +138,6 @@ TEMPLATES = [
                 "shibboleth.context_processors.login_link",
                 "shibboleth.context_processors.logout_link",
                 "wagtail.contrib.settings.context_processors.settings",
-                "base.context_processors.favicon",
             ],
             "loaders": [
                 (
@@ -233,16 +232,6 @@ STATIC_PRECOMPILER_COMPILERS = (
 
 # Wagtail settings
 WAGTAIL_SITE_NAME = "library_website"
-
-# Favicons (review round 18). Production keeps these defaults. A development
-# or test server can set its own in local.py, so its browser tabs stand apart:
-# FAVICON_URL for the public site, LOOP_FAVICON_URL for Loop, and
-# ADMIN_FAVICON_URL for Wagtail's admin (None keeps Wagtail's own icon). A
-# value without a scheme or a leading slash is a static file's path. The
-# design system's pages at /design/ always use the black favicon.
-FAVICON_URL = "https://www.lib.uchicago.edu/web-resources/img/favicon.ico"
-LOOP_FAVICON_URL = "base/images/favicon.png"
-ADMIN_FAVICON_URL = None
 
 # Wagtail Markdown settings
 WAGTAILMARKDOWN = {
