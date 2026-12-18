@@ -88,9 +88,9 @@
     {% endif %}
     {% if collections_by_subject %}
       <h3 class="h6 mt-3">Collections by subject</h3>
-      <ul class="list-unstyled">
+      <ul class="tag-list" aria-label="Collections by subject">
         {% for s in collections_by_subject %}
-          <li><a href="/collex/collections/?subject={{ s.subject.name|urlencode }}">{{ s.subject.name }}</a></li>
+          <li><a href="/collex/collections/?subject={{ s.subject.name|urlencode }}" class="tag">{{ s.subject.name }}</a></li>
         {% endfor %}
       </ul>
     {% endif %}

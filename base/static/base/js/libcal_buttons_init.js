@@ -1,9 +1,9 @@
-// Script to initiate myscheduler on each "Schedule Appointment" button on the page:
-// id="mysched_<uid>", or data-libcal-uid="<uid>" on the Bootstrap 5 base.
+// Script to initiate myscheduler on each "Schedule Appointment" button on the page
+// (data-libcal-uid="<uid>", from staff/libcal_button.html).
 jQuery(document).ready(function() {
   jQuery.getScript("https://api3.libcal.com/js/myscheduler.min.js", function() {
-    jQuery('[id^="mysched_"], [data-libcal-uid]').each(function() {
-      var idNum = this.getAttribute('data-libcal-uid') || this.id.replace('mysched_', '');
+    jQuery('[data-libcal-uid]').each(function() {
+      var idNum = this.getAttribute('data-libcal-uid');
       jQuery(this).LibCalMySched({
         iid: 482,
         lid: 0,

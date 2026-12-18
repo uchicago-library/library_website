@@ -1,13 +1,9 @@
 {% comment %}
-  LibCal's "Schedule Appointment" button. libcal_buttons_init.js binds the
-  appointment widget to the id, or to data-libcal-uid on the Bootstrap 5 base
-  (design_system).
+  LibCal's "Schedule an appointment" button: a secondary button with a
+  calendar icon. libcal_buttons_init.js binds the appointment widget to
+  data-libcal-uid. It has no id="mysched_…", which the design system
+  restyles for LibGuides' own buttons (_buttons.scss; review round 20).
 {% endcomment %}
 {% if libcal_id %}
-  {% if design_system %}
-    {# No id="mysched_…": the design system restyles those buttons for LibGuides (_buttons.scss). #}
-    <button class="btn btn-default btn-sm" type="button" data-libcal-uid="{{ libcal_id }}">Schedule an appointment</button>
-  {% else %}
-    <button id="mysched_{{ libcal_id }}" class="btn btn-default btn-sm" type="button">Schedule an appointment</button>
-  {% endif %}
+  <button class="btn btn-default btn-sm" type="button" data-libcal-uid="{{ libcal_id }}"><i class="fa-regular fa-calendar me-1" aria-hidden="true"></i>Schedule an appointment</button>
 {% endif %}

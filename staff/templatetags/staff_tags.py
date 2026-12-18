@@ -64,15 +64,13 @@ def staff_libcal_schedules(staff_page):
 
 
 @register.inclusion_tag("staff/libcal_button.html")
-def libcal_button(staff_page, email, design_system=False):
+def libcal_button(staff_page, email):
     """
     Given a staff page and an email address, inserts a libcal scheduler button
     for the staff member whose email address that is into a template.
 
     Args:
-        Staff page, Email address (string), design_system (True on the
-        Bootstrap 5 base: the button then looks like the design system's
-        secondary buttons; review round 20)
+        Staff page, Email address (string)
 
     Output:
         Staff member's libcal id
@@ -82,7 +80,6 @@ def libcal_button(staff_page, email, design_system=False):
 
     return {
         "libcal_id": libcal_id,
-        "design_system": design_system,
     }
 
 

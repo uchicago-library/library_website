@@ -1009,25 +1009,21 @@ class UserActiveStateStaffPagePublishingTestCase(TestCase):
 class LibCalButtonTestCase(TestCase):
     """The LibCal appointment button (review round 20)."""
 
-    def render(self, **kwargs):
+    def render(self):
         from django.template import Context, Template
 
         template = Template(
-            "{% load staff_tags %}{% libcal_button None 'a@example.com'"
-            + "".join(f" {k}={v}" for k, v in kwargs.items())
-            + " %}"
+            "{% load staff_tags %}{% libcal_button None 'a@example.com' %}"
         )
         with patch(
             "staff.templatetags.staff_tags.libcal_id_by_email", return_value="7"
         ):
             return template.render(Context())
 
-    def test_the_old_base_keeps_the_id(self):
-        self.assertIn('id="mysched_7"', self.render())
-
-    def test_the_design_system_button_avoids_the_libguides_override(self):
+    def test_a_secondary_button_with_an_icon_and_no_mysched_id(self):
         # The design system restyles button[id^='mysched'] for LibGuides.
-        html = self.render(design_system="True")
+        html = self.render()
         self.assertNotIn("mysched", html)
         self.assertIn('data-libcal-uid="7"', html)
         self.assertIn('class="btn btn-default btn-sm"', html)
+        self.assertIn('class="fa-regular fa-calendar me-1" aria-hidden="true"', html)

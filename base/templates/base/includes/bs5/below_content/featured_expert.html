@@ -1,7 +1,8 @@
 {% load wagtailimages_tags staff_tags %}
 {% comment %}
   The section's featured library expert (review rounds 16 and 17): photo,
-  name and title, the topics to ask about, and the ways to reach them, kept
+  name and title, the topics to ask about (tags, as subjects are everywhere;
+  review round 20), and the ways to reach them, kept
   light: no box, and since review round 19 no visible heading (it stays for
   screen readers). One secondary button (review round 20): book an
   appointment when the expert has a LibCal schedule, otherwise Ask a
@@ -22,11 +23,15 @@
     </div>
   </div>
   {% if topics %}
-    <p class="mb-2">Ask about {% for topic in topics %}<a href="{{ topic.url }}" data-ga-label="Topic">{{ topic.text }}</a>{% if not forloop.last %}{% if forloop.revcounter == 2 %} or {% else %}, {% endif %}{% endif %}{% endfor %}.</p>
+    <ul class="tag-list mb-2" aria-label="Ask {{ name.specific.first_name|default:name }} about">
+      {% for topic in topics %}
+        <li><a href="{{ topic.url }}" class="tag" data-ga-label="Topic">{{ topic.text }}</a></li>
+      {% endfor %}
+    </ul>
   {% endif %}
   <div class="d-flex flex-wrap gap-2">
     {% if has_libcal_schedule %}
-      {% libcal_button staff_page email design_system=True %}
+      {% libcal_button staff_page email %}
     {% else %}
       <a class="btn btn-default btn-sm" href="{{ chat_url }}" data-ga-label="Ask a Librarian">Ask a Librarian</a>
     {% endif %}
