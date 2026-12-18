@@ -1386,12 +1386,23 @@ def _panel_field_names(panel):
     return names
 
 
+def collapsed(panel):
+    """A copy of a panel that starts collapsed. Wagtail still opens it when a
+    field in it has an error."""
+    panel = panel.clone()
+    if "collapsed" not in panel.classname.split():
+        panel.classname = f"{panel.classname} collapsed".strip()
+    return panel
+
+
 def widget_tabs(panels):
     """
     The Widgets and Sidebar tabs for a page's widget panels, leaving out
-    either when it would be empty. Use as *widget_tabs(widget_content_panels)
-    in a TabbedInterface.
+    either when it would be empty, each panel collapsed so the tab reads as
+    a list of widgets (review round 19). Use as
+    *widget_tabs(widget_content_panels) in a TabbedInterface.
     """
+    panels = [collapsed(p) for p in panels]
     sidebar = [p for p in panels if _panel_field_names(p) & SIDEBAR_WIDGET_FIELDS]
     main = [p for p in panels if p not in sidebar]
     tabs = []

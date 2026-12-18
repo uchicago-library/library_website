@@ -52,7 +52,7 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 Upcoming events, such as a page's Workshops & Events, as an agenda: one event per row, a date badge, then the title and the time (`_event-list.scss`).
 
 - `ul.event-list` of `li.event-list__item`, rows divided by rules, no boxes. The title (`p.event-list__title`) keeps the heading's colour; its link takes `.stretched-link`, so the whole row is the link and the title is underlined on hover or keyboard focus.
-- **The date badge** (`.date-badge`: `__weekday`, `__day`, `__month`, stacked) shows the start date at a glance, in white on Greystone Black. It repeats the date, so it takes `aria-hidden="true"`, and the text under the title says the date to screen readers (`.visually-hidden`) before the times, or "On view through" the end date for an event over several days. An online event adds an "Online" badge.
+- **The date badge** (`.date-badge`: `__weekday`, `__day`, `__month`, stacked) shows the start date at a glance, in Lake Dark on a light Lake tint, like the [icon links](#icon-links)' discs. It repeats the date, so it takes `aria-hidden="true"`, and the text under the title says the date to screen readers (`.visually-hidden`) before the times, or "On view through" the end date for an event over several days. The time line adds the location, or an "Online" badge for an online event. The summary, when there is one, follows in `.event-list__summary`, cut to two lines (`.text-truncate-2`).
 - The title is a paragraph, not a heading; give the list a heading before it.
 - On the site, `library_website.js` builds the list from the LiveWhale feed, in place of a "Loading events…" line (`data-events-layout="list"`).
 

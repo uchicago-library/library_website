@@ -2,14 +2,15 @@
 {% comment %}
   The section's featured library expert (review rounds 16 and 17): photo,
   name and title, the topics to ask about, and the ways to reach them, kept
-  light: a small heading, links rather than a row of buttons, no box. No
-  link to all the experts since review round 18.
+  light: no box, and since review round 19 no visible heading (it stays for
+  screen readers) and secondary buttons to ask a librarian or book an
+  appointment. No link to all the experts since review round 18.
 
   Context: name (StaffPage), image, profile_url, topics (url, text),
   chat_url, has_libcal_schedule, staff_page, email.
 {% endcomment %}
 <section aria-labelledby="featured-expert-heading" data-ga-subcategory="Expert Widget">
-  <h2 id="featured-expert-heading" class="small text-uppercase fw-semibold text-body-secondary mb-2">Ask a library expert</h2>
+  <h2 id="featured-expert-heading" class="visually-hidden">Ask a library expert</h2>
   <div class="d-flex align-items-center gap-3 mb-2">
     {% if image %}
       {% picture image format-{avif,jpeg} fill-{72x72,144x144} sizes="72px" alt="" class="d-block rounded-circle flex-shrink-0 h-auto" %}
@@ -22,8 +23,8 @@
   {% if topics %}
     <p class="mb-2">Ask about {% for topic in topics %}<a href="{{ topic.url }}" data-ga-label="Topic">{{ topic.text }}</a>{% if not forloop.last %}{% if forloop.revcounter == 2 %} or {% else %}, {% endif %}{% endif %}{% endfor %}.</p>
   {% endif %}
-  <p class="small mb-0 d-flex flex-wrap align-items-center gap-3">
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-default btn-sm" href="{{ chat_url }}" data-ga-label="Ask a Librarian">Ask a Librarian</a>
     {% if has_libcal_schedule %}{% libcal_button staff_page email %}{% endif %}
-    <a href="{{ chat_url }}" data-ga-label="Ask a Librarian">Ask a Librarian</a>
-  </p>
+  </div>
 </section>

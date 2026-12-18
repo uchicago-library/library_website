@@ -164,10 +164,30 @@ var EventsFeed = (function () {
   }
 
   /*
+   * The URL to request: the feed's, asking LiveWhale for each event's
+   * summary and location too (response_fields), unless the feed already
+   * names its fields.
+   */
+  function withResponseFields(url) {
+    if (/\/response_fields\//.test(url)) {
+      return url;
+    }
+    return url.replace(/\/?$/, '/response_fields/summary,location');
+  }
+
+  // Rich text as plain text: tags dropped, entities decoded, spaces collapsed.
+  function plainText(html) {
+    return decodeEntities(String(html || '').replace(/<[^>]*>/g, ' '))
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /*
    * Turn LiveWhale JSON into a sorted list of events to display.
    *
    * Each event has title, name, link, weekday, month, day, startDate,
-   * startTime, endDate, endTime, multiDay and online. The title is the name
+   * startTime, endDate, endTime, multiDay, online, summary and location
+   * (plain text; empty unless the feed was asked for them). The title is the name
    * after the start date; weekday ("Fri"), month ("Nov") and day ("6") are
    * the start date's, for a date badge. Missing values are empty strings. The title of a
    * canceled event starts with "Canceled: " after the date. Events that
@@ -216,6 +236,8 @@ var EventsFeed = (function () {
         endTime: span.timed && span.end ? formatTime(span.end) : '',
         multiDay: endDate !== '' && endDate !== startDate,
         online: Boolean(row.is_online),
+        summary: plainText(row.summary),
+        location: plainText(row.location),
       });
     });
 
@@ -249,7 +271,9 @@ var EventsFeed = (function () {
       controller.abort();
     }, timeoutMs);
 
-    return fetchFn(request.requestUrl, { signal: controller.signal })
+    return fetchFn(withResponseFields(request.requestUrl), {
+      signal: controller.signal,
+    })
       .then(function (response) {
         if (!response.ok) {
           throw new Error('HTTP ' + response.status);
@@ -276,6 +300,7 @@ var EventsFeed = (function () {
 
   return {
     parseFeedUrl: parseFeedUrl,
+    withResponseFields: withResponseFields,
     parseEvents: parseEvents,
     loadEvents: loadEvents,
     isSafeLink: isSafeLink,

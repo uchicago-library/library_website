@@ -64,7 +64,8 @@ function el(tag, className, text) {
  * One event as a row of an event list (Components › Event Lists), for
  * containers with data-events-layout="list". The badge repeats the start
  * date, so it is hidden from screen readers and the date is said in the
- * text below the title instead.
+ * text below the title instead. The time line adds the location, and the
+ * summary follows, cut to two lines (review round 19).
  */
 function eventItem(event) {
   var li = el('li', 'event-list__item');
@@ -112,11 +113,19 @@ function eventItem(event) {
       )
     );
   }
+  if (event.location && !event.online) {
+    when.appendChild(document.createTextNode(' · ' + event.location));
+  }
   if (event.online) {
     when.appendChild(document.createTextNode(' '));
     when.appendChild(el('span', 'badge text-bg-info ms-1', 'Online'));
   }
   text.appendChild(when);
+  if (event.summary) {
+    text.appendChild(
+      el('p', 'event-list__summary text-truncate-2 mb-0', event.summary)
+    );
+  }
   li.appendChild(text);
   return li;
 }

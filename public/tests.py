@@ -25,6 +25,7 @@ from public.models import (
     FloorPlanPage,
     PublicRawHTMLPage,
     StaffPublicPage,
+    StandardPage,
     StandardPageSidebarReusableContent,
 )
 from public.utils import articles_search_url, doi_lookup, doi_lookup_base_url, mk_url
@@ -575,3 +576,12 @@ class TestFeaturedPageSection(TestCase):
         html = self.render("image", thumbnail=False)
         self.assertIn('class="section section--light"', html)
         self.assertNotIn("<img", html)
+
+
+class TestWidgetTabs(SimpleTestCase):
+    def test_widget_and_sidebar_panels_start_collapsed(self):
+        # Review round 19: the tabs read as a list of widgets.
+        tabs = {tab.heading: tab for tab in StandardPage.edit_handler.children}
+        for heading in ("Widgets", "Sidebar"):
+            for panel in tabs[heading].children:
+                self.assertIn("collapsed", panel.classname.split(), panel.heading)

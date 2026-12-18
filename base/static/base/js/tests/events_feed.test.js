@@ -41,6 +41,8 @@ test('a single-day timed event', () => {
     endTime: '1:00 pm',
     multiDay: false,
     online: false,
+    summary: '',
+    location: '',
   })
 })
 
@@ -72,6 +74,8 @@ test('an occurrence of a weekly series is a single-day event', () => {
     endTime: '2:00 pm',
     multiDay: false,
     online: false,
+    summary: '',
+    location: '',
   })
   assert.equal(events[1].startDate, 'Nov 9, 2026')
 })
@@ -98,6 +102,8 @@ test('per-day rows of a multi-day event collapse to one event', () => {
     endTime: '4:45 pm',
     multiDay: true,
     online: false,
+    summary: '',
+    location: '',
   })
 })
 
@@ -396,4 +402,34 @@ test('an empty feed logs nothing', async t => {
   const { events, logged } = await load(t, respondWith(200, empty))
   assert.deepEqual(events, [])
   assert.deepEqual(logged, [])
+})
+
+test('the request asks for summaries and locations once', () => {
+  assert.equal(
+    EventsFeed.withResponseFields(FEED_URL),
+    FEED_URL + '/response_fields/summary,location',
+  )
+  assert.equal(
+    EventsFeed.withResponseFields(FEED_URL + '/'),
+    FEED_URL + '/response_fields/summary,location',
+  )
+  const named = FEED_URL + '/response_fields/summary'
+  assert.equal(EventsFeed.withResponseFields(named), named)
+})
+
+test('summaries and locations come as plain text', () => {
+  const feed = {
+    data: [
+      {
+        id: '1',
+        title: 'Talk',
+        date_iso: '2026-10-29T12:00:00-05:00',
+        summary: '<p>\n  A <em>short</em> talk &amp; tour.</p>',
+        location: 'Regenstein Library',
+      },
+    ],
+  }
+  const [event] = EventsFeed.parseEvents(feed, OCT_28_MORNING)
+  assert.equal(event.summary, 'A short talk & tour.')
+  assert.equal(event.location, 'Regenstein Library')
 })

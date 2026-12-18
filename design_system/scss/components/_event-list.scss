@@ -14,7 +14,7 @@
   position: relative;
   display: flex;
   gap: $spacer;
-  align-items: center;
+  align-items: flex-start;
   padding: ($spacer * 0.75) 0;
   border-top: var(--bs-border-width) solid var(--bs-border-color);
 
@@ -32,6 +32,12 @@
   }
 }
 
+/// The event's summary, under the time, cut to two lines (`.text-truncate-2`).
+.event-list__summary {
+  margin-top: $spacer * 0.25;
+  color: var(--bs-secondary-color);
+}
+
 /// The title, in the heading colour rather than the link colour.
 .event-list__title {
   margin-bottom: $spacer * 0.25;
@@ -45,9 +51,9 @@
   }
 }
 
-/// The event's start date: weekday, day and month, stacked, in white on
-/// Greystone Black. It repeats the date the row's text gives, so it is
-/// `aria-hidden="true"`.
+/// The event's start date: weekday, day and month, stacked, in Lake Dark on
+/// a light Lake tint, like the icon links' discs (review round 19). It
+/// repeats the date the row's text gives, so it is `aria-hidden="true"`.
 .date-badge {
   display: flex;
   flex: 0 0 4rem;
@@ -56,8 +62,8 @@
   justify-content: center;
   min-height: 4.5rem;
   line-height: 1.1;
-  color: #fff;
-  background-color: var(--bs-dark);
+  color: $ucl-lake-dark;
+  background-color: tint-color($ucl-lake, 88%);
   border-radius: var(--bs-border-radius);
 }
 
