@@ -32,6 +32,7 @@ test('a single-day timed event', () => {
     title: 'Oct 29, 2026: Latex with Overleaf Pro: the Basics',
     name: 'Latex with Overleaf Pro: the Basics',
     link: 'https://events.uchicago.edu/event/281164-latex-with-overleaf-pro-the-basics',
+    weekday: 'Thu',
     month: 'Oct',
     day: '29',
     startDate: 'Oct 29, 2026',
@@ -39,6 +40,7 @@ test('a single-day timed event', () => {
     endDate: 'Oct 29, 2026',
     endTime: '1:00 pm',
     multiDay: false,
+    online: false,
   })
 })
 
@@ -61,6 +63,7 @@ test('an occurrence of a weekly series is a single-day event', () => {
     title: 'Nov 2, 2026: Let’s Talk',
     name: 'Let’s Talk',
     link: 'https://events.uchicago.edu/live/events/274857-lets-talk',
+    weekday: 'Mon',
     month: 'Nov',
     day: '2',
     startDate: 'Nov 2, 2026',
@@ -68,6 +71,7 @@ test('an occurrence of a weekly series is a single-day event', () => {
     endDate: 'Nov 2, 2026',
     endTime: '2:00 pm',
     multiDay: false,
+    online: false,
   })
   assert.equal(events[1].startDate, 'Nov 9, 2026')
 })
@@ -85,6 +89,7 @@ test('per-day rows of a multi-day event collapse to one event', () => {
       'Sep 8, 2026: Created Equal: The Premises and Promises of the Declaration of Independence',
     name: 'Created Equal: The Premises and Promises of the Declaration of Independence',
     link: 'https://events.uchicago.edu/event/273314-created-equal-the-premises-and-promises-of-the',
+    weekday: 'Tue',
     month: 'Sep',
     day: '8',
     startDate: 'Sep 8, 2026',
@@ -92,6 +97,7 @@ test('per-day rows of a multi-day event collapse to one event', () => {
     endDate: 'Dec 11, 2026',
     endTime: '4:45 pm',
     multiDay: true,
+    online: false,
   })
 })
 

@@ -6,8 +6,39 @@ class SnippetFilterTestCase(SimpleTestCase):
         from search.templatetags.core_search_tags import snippet
 
         self.assertEqual(
-            snippet("<p>The D&#x27;Angelo Law Library</p>"), "The D'Angelo Law Library "
+            snippet("<p>The D&#x27;Angelo Law Library</p>"), "The D'Angelo Law Library"
         )
+
+
+class ResultExcerptTestCase(SimpleTestCase):
+    """The excerpt shows the passage with the search words (review round 17)."""
+
+    def page(self, **fields):
+        specific = type("Specific", (), fields)()
+        return type("Page", (), {"specific": specific})()
+
+    def test_the_field_with_the_search_words_wins(self):
+        from search.templatetags.core_search_tags import result_excerpt
+
+        page = self.page(
+            short_abstract="Prints and posters.",
+            search_description="A bad meta description.",
+            full_description="<p>Broadsides from St Petersburg.</p>",
+        )
+        self.assertEqual(
+            result_excerpt(page, "broadsides"), "Broadsides from St Petersburg."
+        )
+        # Without a match, the abstract comes before the meta description.
+        self.assertEqual(result_excerpt(page, "zzz"), "Prints and posters.")
+
+    def test_a_long_text_is_cut_round_the_match(self):
+        from search.templatetags.core_search_tags import result_excerpt
+
+        words = " ".join(f"w{n}" for n in range(200))
+        excerpt = result_excerpt(self.page(body=words + " needle " + words), "needle")
+        self.assertTrue(excerpt.startswith("…w190 "))
+        self.assertIn("needle", excerpt)
+        self.assertTrue(excerpt.endswith("..."))
 
 
 class ResultsTemplateTestCase(TestCase):
@@ -98,6 +129,23 @@ class ResultsFiltersTestCase(TestCase):
         self.assertIn("Clear filters", html)
         self.assertIn("25 results for “maps”", html)
         self.assertNotIn("Clear filters", self.render())
+
+    def test_choices_show_their_counts(self):
+        counts = {
+            "all": 9,
+            "pages": 2,
+            "news": 1,
+            "collections": 3,
+            "guides": 2,
+            "databases": 1,
+        }
+        html = self.render(kind="collections", sort="title", counts=counts)
+        self.assertIn("All results (9)", html)
+        self.assertIn(
+            '<option value="collections" selected>Collections and exhibits (3)', html
+        )
+        self.assertIn('<option value="title" selected>Title (A–Z)', html)
+        self.assertNotIn("(9)", self.render())
 
     def test_results_are_labelled_with_their_kind(self):
         self.assertIn(">Research Guide</span>", self.render())

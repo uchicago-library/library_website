@@ -1341,7 +1341,8 @@ class ButtonGroupBlock(StructBlock):
 # right sidebar goes to a Sidebar tab; what shows in the main column (the
 # search box, the list of child pages, forms, the bands below the body)
 # stays on Widgets. A panel goes to Sidebar when it edits one of these.
-# Workshops and events moved to the main column in review round 16.
+# Workshops and events, and the featured collection, moved to the main
+# column in review round 16.
 SIDEBAR_WIDGET_FIELDS = {
     "quicklinks",
     "quicklinks_title",
@@ -1351,7 +1352,6 @@ SIDEBAR_WIDGET_FIELDS = {
     "display_hours_in_right_sidebar",
     "enable_find_spaces",
     "book_a_room_link",
-    "collection_page",
     "widget_title",
     "icon_link_items",
     "more_icons_link",

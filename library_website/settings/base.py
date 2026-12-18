@@ -138,6 +138,7 @@ TEMPLATES = [
                 "shibboleth.context_processors.login_link",
                 "shibboleth.context_processors.logout_link",
                 "wagtail.contrib.settings.context_processors.settings",
+                "base.context_processors.favicon",
             ],
             "loaders": [
                 (
@@ -232,6 +233,10 @@ STATIC_PRECOMPILER_COMPILERS = (
 
 # Wagtail settings
 WAGTAIL_SITE_NAME = "library_website"
+
+# The favicon in the public site's pages: full colour (maroon) in production;
+# the dev settings use the black one.
+FAVICON_URL = "https://www.lib.uchicago.edu/web-resources/img/favicon.ico"
 
 # Wagtail Markdown settings
 WAGTAILMARKDOWN = {

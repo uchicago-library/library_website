@@ -61,7 +61,7 @@
     </script>
     {% block meta %}{% endblock %}
 
-    <link rel="icon" type="image/x-icon" href="https://www.lib.uchicago.edu/web-resources/img/favicon-black.ico">
+    <link rel="icon" type="image/x-icon" href="{{ favicon_url }}">
     {% include "base/includes/bs5/head_assets.html" %}
     {% block styles %}{% endblock %}
 
@@ -155,7 +155,7 @@
               A page without the search box, sections or below-content widgets
               is a document page, and gets the larger heading scale.
             {% endcomment %}
-            <div id="content" tabindex="-1"{% if not has_search_widget and not has_sections and not self.has_richtext_widget and not has_featured_lib_expert and not featured_subject_guide and not featured_pages and not self.events_feed_url and not self.news_feed_source %} class="content-document"{% endif %}>
+            <div id="content" tabindex="-1"{% if not has_search_widget and not has_sections and not self.has_richtext_widget and not has_featured_lib_expert and not featured_subject_guide and not featured_collection and not featured_exhibit and not self.events_feed_url and not self.news_feed_source %} class="content-document"{% endif %}>
               {% block page_heading %}
                 {# Hidden on screen on the homepage, as on the old site. Where the page's own banner shows, it holds the h1. #}
                 {% if not has_banner or banner_inherited %}
@@ -182,9 +182,15 @@
                     {% render_bundle 'CGIMailForm' %}
                   {% endif %}
 
-                  {% if featured_pages %}
-                    <div class="mt-4">
-                      {% include "base/includes/bs5/below_content/featured_pages.html" with pages=featured_pages only %}
+                  {# The featured collection and exhibit are widgets too: the table of contents skips them. #}
+                  {% if featured_collection %}
+                    <div class="mt-4" data-ucl-toc-skip>
+                      {% include "base/includes/bs5/below_content/featured_page.html" with page=featured_collection kind="collection" only %}
+                    </div>
+                  {% endif %}
+                  {% if featured_exhibit %}
+                    <div class="mt-4" data-ucl-toc-skip>
+                      {% include "base/includes/bs5/below_content/featured_page.html" with page=featured_exhibit kind="exhibit" only %}
                     </div>
                   {% endif %}
 

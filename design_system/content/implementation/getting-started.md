@@ -19,7 +19,7 @@ Load the favicon, the stylesheet and the icon set in the `<head>`, and Bootstrap
 - **`bootstrap.bundle.min.js`** is Bootstrap's JavaScript, with Popper, built from the same Bootstrap version as `main.css`. Load it rather than a CDN copy, so the two cannot drift apart.
 - **On a Springshare page**, load `main-libapps.css` instead of `main.css`. See [Styling Springshare Pages](/design/implementation/springshare/).
 - **Font Awesome 6.5.2** is the icon set the components are written against.
-- **The favicon** is an ICO; the Library publishes no SVG version. Reference it from `lib.uchicago.edu` rather than copying it, so a change to the mark reaches every site at once. Three variants sit at that path: `favicon.ico` full colour, `favicon-black.ico` monochrome for light browser chrome, and `favicon-m.ico` for mobile. Serve a copy at `/favicon.ico` as well, since browsers request that path on their own, without reading the tag.
+- **The favicon** is an ICO; the Library publishes no SVG version. Reference it from `lib.uchicago.edu` rather than copying it, so a change to the mark reaches every site at once. Three variants sit at that path: `favicon.ico` full colour, `favicon-black.ico` monochrome for light browser chrome, and `favicon-m.ico` for mobile. The Library website itself shows the full-colour one in production and the black one in local development (the `FAVICON_URL` setting), so the two are easy to tell apart in a browser's tabs. Serve a copy at `/favicon.ico` as well, since browsers request that path on their own, without reading the tag.
 
 Both files always serve what the Library website currently has deployed. There are no versions to pin.
 

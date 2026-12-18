@@ -10,8 +10,9 @@ from the live pages (December 2026), tightened; owners should rewrite it.
 Pages are found by their path on the default site, links by path too
 (falling back to the production address), and images are the page's own:
 its banner image or an image already in its body. Sections without an image
-use the plain layout. The home page features its current exhibits and
-collections in the featured section rather than its body (review round 16).
+use the plain layout. The home page features its newest collection and
+exhibit in the featured widgets rather than its body
+(review rounds 16 and 17).
 
 Each page gets a new revision, so its earlier content stays in its history
 (Wagtail: History › Revisions › Review this version, or Replace current
@@ -161,31 +162,30 @@ def restore_from_history(page, fields, filled):
 def home(b, page):
     """
     The Minimalist home page mockup, as composed on dev in round 10, with
-    the widgets of review round 16: current exhibits and collections in the
-    featured section, the expert and a research guide side by side, and the
-    rich text below them. No reusable content in the sidebar.
+    the widgets of review rounds 16 and 17: the newest collection and exhibit
+    as featured sections, the expert and a research guide side by side, and
+    the rich text below them. No reusable content in the sidebar.
     """
     from lib_collections.models import CollectionPage, ExhibitPage
     from public.models import StandardPageIconLinkItem
     from searchable_content.models import LibGuidesSearchableContent
 
-    exhibits = list(
+    exhibit = (
         ExhibitPage.objects.live()
         .exclude(thumbnail=None)
-        .order_by(F("exhibit_open_date").desc(nulls_last=True), "-first_published_at")[
-            :3
-        ]
+        .order_by(F("exhibit_open_date").desc(nulls_last=True), "-first_published_at")
+        .first()
     )
-    collections = list(
+    collection = (
         CollectionPage.objects.live()
         .exclude(thumbnail=None)
-        .order_by("-first_published_at")[:2]
+        .order_by("-first_published_at")
+        .first()
     )
-    featured = exhibits + collections
+    featured = [p for p in (collection, exhibit) if p]
     page.body = json.dumps([])
-    page.featured_pages = json.dumps(
-        [{"type": "page", "value": p.id} for p in featured]
-    )
+    page.collection_page = collection
+    page.exhibit_page = exhibit
     restored = []
     if restore_from_history(page, RICH_TEXT_FIELDS, "rich_text"):
         restored.append("rich text")

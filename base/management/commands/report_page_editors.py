@@ -7,11 +7,12 @@ An edit is a saved revision: every save in the editor, draft or published,
 counts once (publishing straight from the editor saves one revision). Saves
 by no user, such as data migrations and scripts, aren't counted. Each page
 type lists its top editors with their number of edits, and the type's total
-edits and editors. A page counts as the type it is now; deleted pages
-are left out. Read-only.
+edits and editors. Then the top editors overall, across all page types
+(review round 17). A page counts as the type it is now; deleted pages are
+left out. Read-only.
 
     ./manage.py report_page_editors
-    ./manage.py report_page_editors --days 365 --top 3 --csv editors.csv
+    ./manage.py report_page_editors --days 365 --top 3 --overall 5 --csv editors.csv
 """
 
 import csv
@@ -39,6 +40,12 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             "--top", type=int, default=3, help="Editors per page type (default 3)."
+        )
+        parser.add_argument(
+            "--overall",
+            type=int,
+            default=5,
+            help="Editors in the overall list (default 5).",
         )
         parser.add_argument("--csv", help="Also write the rows to this CSV file.")
 
@@ -100,6 +107,34 @@ class Command(BaseCommand):
                         "type_editors": len(editors),
                     }
                 )
+        overall = Counter()
+        for editors in by_type.values():
+            overall.update(editors)
+        grand_total = sum(overall.values())
+        self.stdout.write(
+            f"\nAll page types: {grand_total} edits by {len(overall)} editor"
+            f"{'' if len(overall) == 1 else 's'}"
+        )
+        for rank, (user_id, edits) in enumerate(
+            overall.most_common(options["overall"]), 1
+        ):
+            user = users[user_id]
+            types_edited = sum(1 for editors in by_type.values() if user_id in editors)
+            self.stdout.write(
+                f"  {rank}. {editor_name(user)}: {edits} "
+                f"({types_edited} page type{'' if types_edited == 1 else 's'})"
+            )
+            rows.append(
+                {
+                    "page_type": "All page types",
+                    "rank": rank,
+                    "editor": editor_name(user),
+                    "username": user.get_username(),
+                    "edits": edits,
+                    "type_edits": grand_total,
+                    "type_editors": len(overall),
+                }
+            )
         self.stdout.write(
             f"\n{len(ordered)} page types edited in the last {options['days']} "
             f"days (since {since:%Y-%m-%d}). Saves without a user aren't counted."

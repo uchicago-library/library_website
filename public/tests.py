@@ -519,7 +519,7 @@ class TestStandardPageFeaturedWidgets(TestCase):
         ]
         self.assertEqual(self.page.get_featured_subject_guide()["title"], "Always")
 
-    def test_featured_pages_skip_repeats_and_drafts(self):
+    def test_featured_exhibit_shows_only_when_published(self):
         exhibit = ExhibitPage(
             title="Treaty of Algeron",
             short_abstract="A treaty.",
@@ -529,21 +529,12 @@ class TestStandardPageFeaturedWidgets(TestCase):
             unit=self.unit,
         )
         self.homepage.add_child(instance=exhibit)
-        draft = ExhibitPage(
-            title="Unfinished",
-            short_abstract="Not yet.",
-            live=False,
-            page_maintainer=self.staff,
-            editor=self.staff,
-            content_specialist=self.staff,
-            unit=self.unit,
-        )
-        self.homepage.add_child(instance=draft)
-        self.page.featured_pages = [
-            {"type": "page", "value": exhibit.id},
-            {"type": "page", "value": exhibit.id},
-            {"type": "page", "value": draft.id},
-        ]
-        self.assertEqual(self.page.get_featured_pages(), [exhibit])
+        self.page.exhibit_page = exhibit
+        request = HttpRequest()
+        add_generic_request_meta_fields(request)
+        self.assertEqual(self.page.get_context(request)["featured_exhibit"], exhibit)
         # Featured pages show in the main column, not in a sidebar.
         self.assertFalse(self.page.has_right_sidebar)
+        exhibit.unpublish()
+        self.page.exhibit_page.refresh_from_db()
+        self.assertIsNone(self.page.get_context(request)["featured_exhibit"])

@@ -26,7 +26,7 @@ from django.core.management.base import BaseCommand, CommandError
 from wagtail.images import get_image_model
 from wagtail.models import Page, Site
 
-from lib_collections.models import CollectionPage
+from lib_collections.models import CollectionPage, ExhibitPage
 from public.models import (
     StandardPage,
     StandardPageIconLinkItem,
@@ -456,10 +456,8 @@ class Command(BaseCommand):
         page.enable_find_spaces = True
         page.book_a_room_link = "https://rooms.lib.uchicago.edu/"
         page.events_feed_url = "https://events.uchicago.edu/"
-        collection = first_live(CollectionPage)
-        page.featured_pages = (
-            [{"type": "page", "value": collection.id}] if collection else []
-        )
+        page.collection_page = first_live(CollectionPage)
+        page.exhibit_page = first_live(ExhibitPage)
         page.twitter_page = "https://twitter.com/UChicagoLibrary"
         page.facebook_page = "https://www.facebook.com/UChicagoLibrary"
         page.instagram_page = "https://www.instagram.com/uchicagolibrary/"

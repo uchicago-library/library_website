@@ -105,6 +105,11 @@ class FeaturedLibraryExpertFields(blocks.StreamBlock):
     )
 
 
+def live_or_none(page):
+    """The page if it's published, else None: a featured page left as a draft."""
+    return page if page is not None and page.live else None
+
+
 class FeaturedSubjectGuideBlock(blocks.StructBlock):
     """
     One research guide for the "Featured research guide" widget below the
@@ -131,19 +136,6 @@ class FeaturedSubjectGuideBlock(blocks.StructBlock):
 
 class FeaturedSubjectGuideFields(blocks.StreamBlock):
     guide = FeaturedSubjectGuideBlock()
-
-
-class FeaturedPagesFields(blocks.StreamBlock):
-    """
-    Collections and exhibits for the "Featured" section below the content.
-    One of them shows, picked at random on each visit.
-    """
-
-    page = blocks.PageChooserBlock(
-        page_type=["lib_collections.CollectionPage", "lib_collections.ExhibitPage"],
-        label="Collection or exhibit",
-        icon="image",
-    )
 
 
 class StandardPageSidebarReusableContent(Orderable, models.Model):
@@ -213,9 +205,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         max_length=100, blank=True, verbose_name="View More Link Label"
     )
 
-    # Featured collections. Replaced by featured_pages in review round 16
-    # (its data migration copies the collection over); no longer edited or
-    # shown, and kept until after the release.
+    # Featured collection and, since review round 17, featured exhibit:
+    # each a section in the main column.
     collection_page = models.ForeignKey(
         "lib_collections.CollectionPage",
         null=True,
@@ -224,13 +215,12 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         on_delete=models.SET_NULL,
     )
 
-    featured_pages = StreamField(
-        FeaturedPagesFields(required=False),
+    exhibit_page = models.ForeignKey(
+        "lib_collections.ExhibitPage",
+        null=True,
         blank=True,
-        default=[],
-        verbose_name="Featured collections and exhibits",
-        help_text="Add one or more. Each visit shows one of them, at random, as "
-        "a section below the page's content.",
+        related_name="+",
+        on_delete=models.SET_NULL,
     )
 
     featured_subject_guides = StreamField(
@@ -298,18 +288,11 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         + PublicBasePage.content_panels
     )
 
+    # In the order the widgets show on the page (review round 17): the main
+    # column's from top to bottom, then the sidebar's. widget_tabs puts the
+    # sidebar's on their own tab, in this order.
     widget_content_panels = [
         MultiFieldPanel([FieldPanel("enable_search_widget")], heading="Search Widget"),
-        MultiFieldPanel(
-            [
-                FieldPanel("quicklinks_title"),
-                FieldPanel("quicklinks"),
-                FieldPanel("view_more_link_label"),
-                FieldPanel("view_more_link"),
-                FieldPanel("change_to_callout"),
-            ],
-            heading="Quicklinks",
-        ),
         MultiFieldPanel(
             [
                 FieldPanel("enable_index"),
@@ -319,9 +302,56 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         ),
         MultiFieldPanel(
             [
-                FieldPanel("display_hours_in_right_sidebar"),
+                FieldPanel("cgi_mail_form_thank_you_text"),
+                FieldPanel("cgi_mail_form"),
             ],
-            heading="Granular hours",
+            heading="CGIMail Form",
+        ),
+        MultiFieldPanel(
+            [PageChooserPanel("collection_page", "lib_collections.CollectionPage")],
+            heading="Featured Collection",
+        ),
+        MultiFieldPanel(
+            [PageChooserPanel("exhibit_page", "lib_collections.ExhibitPage")],
+            heading="Featured Exhibit",
+        ),
+        # One panel since review round 16: the scheduled experts only show
+        # when the default is set.
+        MultiFieldPanel(
+            [
+                FieldPanel(
+                    "expert_link",
+                    heading="View all experts link",
+                ),
+                FieldPanel(
+                    "featured_library_expert_fallback",
+                    heading="Default expert",
+                    help_text="Required for the widget to show. Shown whenever "
+                    "no scheduled expert's dates include today.",
+                ),
+                FieldPanel(
+                    "featured_library_experts",
+                    heading="Scheduled experts",
+                    help_text="Optional. Each shows between its start and end "
+                    "dates, in place of the default.",
+                ),
+            ],
+            heading="Featured Library Expert",
+        ),
+        MultiFieldPanel(
+            [FieldPanel("featured_subject_guides")],
+            heading="Featured Research Guide",
+        ),
+        MultiFieldPanel(
+            [
+                FieldPanel("rich_text_heading"),
+                FieldPanel("rich_text"),
+                PageChooserPanel("rich_text_link"),
+                FieldPanel("rich_text_external_link"),
+                FieldPanel("rich_text_link_text"),
+                FieldPanel("link_queue"),
+            ],
+            heading="Rich Text",
         ),
         MultiFieldPanel(
             [
@@ -337,27 +367,22 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="News",
         ),
+        InlinePanel("reusable_content", label="Reusable Content Blocks"),
         MultiFieldPanel(
             [
-                FieldPanel("enable_find_spaces"),
-                FieldPanel("book_a_room_link"),
+                FieldPanel("quicklinks_title"),
+                FieldPanel("quicklinks"),
+                FieldPanel("view_more_link_label"),
+                FieldPanel("view_more_link"),
+                FieldPanel("change_to_callout"),
             ],
-            heading="Find Spaces",
-        ),
-        MultiFieldPanel(
-            [FieldPanel("featured_pages")],
-            heading="Featured Collections and Exhibits",
+            heading="Quicklinks",
         ),
         MultiFieldPanel(
             [
-                FieldPanel("rich_text_heading"),
-                FieldPanel("rich_text"),
-                PageChooserPanel("rich_text_link"),
-                FieldPanel("rich_text_external_link"),
-                FieldPanel("rich_text_link_text"),
-                FieldPanel("link_queue"),
+                FieldPanel("display_hours_in_right_sidebar"),
             ],
-            heading="Rich Text",
+            heading="Granular hours",
         ),
         # The carousel is no longer offered or shown (#1114). Its items stay
         # stored until after the release; REDESIGN_LOG.md lists the pages.
@@ -370,37 +395,12 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="Custom Icon Links",
         ),
-        InlinePanel("reusable_content", label="Reusable Content Blocks"),
-        # One panel since review round 16: the scheduled experts only show
-        # when the fallback is set, and the link sits under both.
         MultiFieldPanel(
             [
-                FieldPanel(
-                    "featured_library_expert_fallback",
-                    heading="Default expert",
-                    help_text="Required for the widget to show. Shown whenever "
-                    "no scheduled expert's dates include today.",
-                ),
-                FieldPanel(
-                    "featured_library_experts",
-                    heading="Scheduled experts",
-                    help_text="Optional. Each shows between its start and end "
-                    "dates, in place of the default.",
-                ),
-                FieldPanel(
-                    "expert_link",
-                    heading="View all experts link",
-                ),
+                FieldPanel("enable_find_spaces"),
+                FieldPanel("book_a_room_link"),
             ],
-            heading="Featured Library Expert",
-        ),
-        FieldPanel("featured_subject_guides"),
-        MultiFieldPanel(
-            [
-                FieldPanel("cgi_mail_form_thank_you_text"),
-                FieldPanel("cgi_mail_form"),
-            ],
-            heading="CGIMail Form",
+            heading="Find Spaces",
         ),
     ] + SocialMediaFields.panels
 
@@ -626,26 +626,12 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             boolean
         """
         # The featured collection left the sidebar for a section in the main
-        # column in review round 16 (featured_pages).
+        # column in review round 16.
         return bool(
             self.base_has_right_sidebar()
             or self.has_social_media
             or self.has_find_spaces
         )
-
-    def get_featured_pages(self):
-        """
-        The live collections and exhibits chosen for the "Featured" section,
-        in the editor's order, without repeats.
-        """
-        pages, seen = [], set()
-        for block in self.featured_pages:
-            page = block.value
-            if page is None or not page.live or page.pk in seen:
-                continue
-            seen.add(page.pk)
-            pages.append(page.specific)
-        return pages
 
     def get_featured_subject_guide(self):
         """
@@ -687,7 +673,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             context["email"] = lib_expert_block["email"]
             context["featured_lib_expert_topics"] = lib_expert_block["topics"]
 
-        context["featured_pages"] = self.get_featured_pages()
+        context["featured_collection"] = live_or_none(self.collection_page)
+        context["featured_exhibit"] = live_or_none(self.exhibit_page)
         context["featured_subject_guide"] = self.get_featured_subject_guide()
         context["has_search_widget"] = self.enable_search_widget
 

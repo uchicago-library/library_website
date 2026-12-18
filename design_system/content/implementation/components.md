@@ -49,39 +49,35 @@ Every component is Bootstrap 5.3's, styled by the system's tokens, and [Bootstra
 
 ## Event Lists
 
-Upcoming events, such as a page's Workshops & Events, as a set of [link cards](#cards), each led by a date badge (`_event-list.scss`).
+Upcoming events, such as a page's Workshops & Events, as an agenda: one event per row, a date badge, then the title and the time (`_event-list.scss`).
 
-- `ul.event-list.row.list-unstyled`, two across from `sm`, with each event a link card in `li.col`: its title's link takes `.stretched-link`.
-- **The date badge** (`.date-badge`, with `.date-badge__month` over `.date-badge__day`) shows the start date at a glance, in white on Greystone Black. It repeats the date, so it takes `aria-hidden="true"`, and the text under the title says the date to screen readers (`.visually-hidden`) before the times, or "Through" the end date for an event over several days.
-- The title is a paragraph, not a heading, as in any set of link cards; give the list a heading before it.
+- `ul.event-list` of `li.event-list__item`, rows divided by rules, no boxes. The title (`p.event-list__title`) keeps the heading's colour; its link takes `.stretched-link`, so the whole row is the link and the title is underlined on hover or keyboard focus.
+- **The date badge** (`.date-badge`: `__weekday`, `__day`, `__month`, stacked) shows the start date at a glance, in white on Greystone Black. It repeats the date, so it takes `aria-hidden="true"`, and the text under the title says the date to screen readers (`.visually-hidden`) before the times, or "On view through" the end date for an event over several days. An online event adds an "Online" badge.
+- The title is a paragraph, not a heading; give the list a heading before it.
 - On the site, `library_website.js` builds the list from the LiveWhale feed, in place of a "Loading events…" line (`data-events-layout="list"`).
 
 ```html
-<ul class="event-list row row-cols-1 row-cols-sm-2 g-3 list-unstyled mb-0">
-  <li class="col">
-    <div class="card h-100">
-      <div class="card-body">
-        <span class="date-badge" aria-hidden="true"><span class="date-badge__month">Oct</span><span class="date-badge__day">29</span></span>
-        <div>
-          <p class="card-title fw-semibold mb-1"><a class="stretched-link" href="…">Latex with Overleaf Pro: the Basics</a></p>
-          <p class="card-text small text-body-secondary mb-0"><span class="visually-hidden">Oct 29, 2026, </span>12:00 pm – 1:00 pm</p>
-        </div>
-      </div>
+<ul class="event-list">
+  <li class="event-list__item">
+    <span class="date-badge" aria-hidden="true"><span class="date-badge__weekday">Wed</span><span class="date-badge__day">20</span><span class="date-badge__month">Jan</span></span>
+    <div>
+      <p class="event-list__title"><a class="stretched-link" href="…">Manuscript Meet &amp; Greet</a></p>
+      <p class="small text-body-secondary mb-0"><span class="visually-hidden">Jan 20, 2027, </span>3:00 pm – 4:30 pm</p>
     </div>
   </li>
 </ul>
 ```
 
-## Link Tiles
+## Icon Links
 
-A short list of links, up to three or four, each led by an icon in a Lake disc: a sidebar's popular resources, for example (`_link-tiles.scss`). Use link cards where the links need an image or a sentence.
+A short list of links, up to three or four, each led by an icon in a Lake disc: the Custom Icon Links widget in a sidebar, for example (`_icon-links.scss`). Use link cards where the links need an image or a sentence.
 
-- `ul.link-tiles` of `li > a.link-tile`, holding `span.link-tile__icon` (the icon, `aria-hidden="true"`) and `span.link-tile__label`.
-- The whole row is the link: on hover or keyboard focus its border turns Lake and its label is underlined, as a link card's. A tile without a link (`span.link-tile`) doesn't react.
+- `ul.icon-links` of `li > a.icon-links__link`, holding `span.icon-links__icon` (the icon, `aria-hidden="true"`) and `span.icon-links__label`.
+- No box round each link: the list usually sits in one already, such as the sidebar, and a box in a box adds noise. The whole row is the link; on hover or keyboard focus its label is underlined. An item without a link (`span.icon-links__link`) doesn't react.
 
 ```html
-<ul class="link-tiles">
-  <li><a class="link-tile" href="…"><span class="link-tile__icon"><i class="fa-solid fa-door-open fa-fw" aria-hidden="true"></i></span><span class="link-tile__label">Book a room</span></a></li>
+<ul class="icon-links">
+  <li><a class="icon-links__link" href="…"><span class="icon-links__icon"><i class="fa-solid fa-door-open fa-fw" aria-hidden="true"></i></span><span class="icon-links__label">Book a room</span></a></li>
 </ul>
 ```
 

@@ -1,37 +1,30 @@
 {% load wagtailimages_tags staff_tags %}
 {% comment %}
-  The section's featured library expert, as a card (review round 16): their
-  photo and name, their topics as tags, and the ways to reach them, a LibCal
-  appointment when they have a schedule and Ask a Librarian.
+  The section's featured library expert (review rounds 16 and 17): photo,
+  name and title, the topics to ask about, and the ways to reach them, kept
+  light: a small heading, links rather than a row of buttons, no box.
 
   Context: name (StaffPage), image, profile_url, topics (url, text),
   experts_url, friendly_name, chat_url, has_libcal_schedule, staff_page,
   email.
 {% endcomment %}
-<section class="card h-100" aria-labelledby="featured-expert-heading" data-ga-subcategory="Expert Widget">
-  <div class="card-body d-flex flex-column">
-    <h2 id="featured-expert-heading" class="h4">Ask a library expert</h2>
-    <div class="d-flex align-items-center gap-3 mb-3">
-      {% if image %}
-        {% picture image format-{avif,jpeg} fill-{96x96,192x192} sizes="96px" alt="" class="d-block rounded-circle flex-shrink-0 h-auto" %}
-      {% endif %}
-      <div>
-        <p class="h5 mb-0">{% if profile_url %}<a href="{{ profile_url }}" data-ga-label="Expert Name">{{ name }}</a>{% else %}{{ name }}{% endif %}</p>
-        {% if name.specific.position_title %}<p class="small text-body-secondary mb-0">{{ name.specific.position_title }}</p>{% endif %}
-      </div>
-    </div>
-    {% if topics %}
-      <p class="small mb-2">Ask about:</p>
-      <ul class="tag-list mb-3" aria-label="Topics">
-        {% for topic in topics %}
-          <li><a class="tag" href="{{ topic.url }}" data-ga-label="Topic">{{ topic.text }}</a></li>
-        {% endfor %}
-      </ul>
+<section aria-labelledby="featured-expert-heading" data-ga-subcategory="Expert Widget">
+  <h2 id="featured-expert-heading" class="small text-uppercase fw-semibold text-body-secondary mb-2">Ask a library expert</h2>
+  <div class="d-flex align-items-center gap-3 mb-2">
+    {% if image %}
+      {% picture image format-{avif,jpeg} fill-{72x72,144x144} sizes="72px" alt="" class="d-block rounded-circle flex-shrink-0 h-auto" %}
     {% endif %}
-    <div class="mt-auto d-flex flex-wrap align-items-center gap-2">
-      {% if has_libcal_schedule %}{% libcal_button staff_page email %}{% endif %}
-      <a class="btn btn-default btn-sm" href="{{ chat_url }}" data-ga-label="Ask a Librarian">Ask a Librarian</a>
-      <a class="ms-auto small" href="{{ experts_url }}" data-ga-label="View All Experts">All {{ friendly_name }} experts</a>
+    <div>
+      <p class="h5 mb-0">{% if profile_url %}<a href="{{ profile_url }}" data-ga-label="Expert Name">{{ name }}</a>{% else %}{{ name }}{% endif %}</p>
+      {% if name.specific.position_title %}<p class="small text-body-secondary mb-0">{{ name.specific.position_title }}</p>{% endif %}
     </div>
   </div>
+  {% if topics %}
+    <p class="mb-2">Ask about {% for topic in topics %}<a href="{{ topic.url }}" data-ga-label="Topic">{{ topic.text }}</a>{% if not forloop.last %}{% if forloop.revcounter == 2 %} or {% else %}, {% endif %}{% endif %}{% endfor %}.</p>
+  {% endif %}
+  <p class="small mb-0 d-flex flex-wrap align-items-center gap-3">
+    {% if has_libcal_schedule %}{% libcal_button staff_page email %}{% endif %}
+    <a href="{{ chat_url }}" data-ga-label="Ask a Librarian">Ask a Librarian</a>
+    <a href="{{ experts_url }}" data-ga-label="View All Experts">All {{ friendly_name }} experts</a>
+  </p>
 </section>
