@@ -1,24 +1,27 @@
 {% load units_tags %}
+{% comment %}
+  The departments view of the directory: each division with its building,
+  room and phone, a link to all its staff, and its departments.
 
+  Context: divisions (each with unit and descendants).
+{% endcomment %}
 {% for division in divisions %}
-  <div class="col-xs-12 sdir" style="padding-top: 0; margin-top: 0">
-    <h2><a href=".?view=staff&amp;department={{ division.unit.title|urlencode }}">{{ division.unit.title }}</a></h2>
-    <span>
-      {% autoescape off %}
-        {% division_building_room_phone division.unit %}
-      {% endautoescape %} &nbsp; | &nbsp;
-      <a href=".?view=staff&amp;department={{ division.unit.title|urlencode }}" class="viewall">View all {{ division.unit.title }} staff</a>
-    </span>
-    <div class="col-xs-12 sdir-wrap">
+  <section class="py-3 border-bottom" aria-labelledby="division-{{ forloop.counter }}">
+    <h2 class="h4 mb-1" id="division-{{ forloop.counter }}"><a href=".?view=staff&amp;department={{ division.unit.title|urlencode }}">{{ division.unit.title }}</a></h2>
+    <p class="small mb-3">
+      {% autoescape off %}{% division_building_room_phone division.unit %}{% endautoescape %}
+      · <a href=".?view=staff&amp;department={{ division.unit.title|urlencode }}">All {{ division.unit.title }} staff</a>
+    </p>
+    <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 list-unstyled">
       {% for descendant in division.descendants %}
-        <div class="col-xs-12 col-sm-4">
-          <h3><a href=".?view=staff&amp;department={{ descendant.get_full_name|urlencode }}">{{ descendant.title }}</a></h3>
-          {% department_building_room descendant %}<br>
-          {% autoescape off %}
-            {% department_contact_info descendant %}
-          {% endautoescape %}
-        </div>
+        <li class="col">
+          <h3 class="fs-6 fw-semibold mb-1"><a href=".?view=staff&amp;department={{ descendant.get_full_name|urlencode }}">{{ descendant.title }}</a></h3>
+          <p class="small mb-0">
+            {% department_building_room descendant %}<br>
+            {% autoescape off %}{% department_contact_info descendant %}{% endautoescape %}
+          </p>
+        </li>
       {% endfor %}
-    </div><!-- END sdir-wrap -->
-  </div>
+    </ul>
+  </section>
 {% endfor %}

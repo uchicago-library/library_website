@@ -10,13 +10,17 @@ from wagtail.models import Page
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
-from base.models import BasePage, DefaultBodyFields, PublicBasePage
+from base.models import BasePage, NewsBodyFields, PublicBasePage
 
 
 class NewsPage(BasePage):
     """
     News story content type used on intranet pages.
     """
+
+    # Kept out of menus by default, unlike other pages (review round 5):
+    # there are hundreds, and section menus would list them all.
+    show_in_menus_default = False
 
     excerpt = RichTextField(
         blank=False,
@@ -53,7 +57,7 @@ class NewsPage(BasePage):
         ),
     )
     body = StreamField(
-        DefaultBodyFields(),
+        NewsBodyFields(),
         blank=False,
         null=False,
     )

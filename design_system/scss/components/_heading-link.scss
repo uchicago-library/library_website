@@ -1,0 +1,38 @@
+// Heading link — a section's heading that links to the full listing, in place
+// of a separate "View all" link. Documented under Components › Heading Links.
+
+/// The link inside the heading (`h2 > a.heading-link`): the heading's own
+/// colour, with an arrow after it so it reads as a link without an
+/// underline. On hover or keyboard focus it is underlined and the arrow
+/// moves on.
+.heading-link {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.15em;
+  }
+}
+
+/// The arrow (`i.heading-link__icon`, `aria-hidden="true"`), smaller than the
+/// heading and in the link colour.
+.heading-link__icon {
+  margin-inline-start: 0.4em;
+  font-size: 0.7em;
+  color: var(--bs-link-color);
+  vertical-align: 0.1em;
+  transition: transform 0.15s ease-in-out;
+
+  .heading-link:hover &,
+  .heading-link:focus-visible & {
+    transform: translateX(0.2em);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

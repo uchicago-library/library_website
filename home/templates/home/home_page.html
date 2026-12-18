@@ -1,8 +1,10 @@
-{% extends "base/public_base.html" %}
-
+{% extends "base/public_base_bs5.html" %}
+{% comment %}
+  Wagtail's starter home page. Unused: the site's home page is a standard
+  page at the site root, and the database holds no HomePage. Kept on the
+  new base so no template extends the old one (#1128).
+{% endcomment %}
 
 {% block content %}
-    <h1>Welcome to your new Wagtail site!</h1>
-    <p>You can access the admin interface <a href="{% url 'wagtailadmin_home' %}">here</a> (make sure you have run "./manage.py createsuperuser" in the console first).</p>
-    <p>If you haven't already given the documentation a read, head over to <a href="http://wagtail.readthedocs.org/">http://wagtail.readthedocs.org</a> to start building on Wagtail</p>
+  <p>This page type isn't used. The site's home page is a standard page.</p>
 {% endblock %}

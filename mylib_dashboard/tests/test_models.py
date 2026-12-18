@@ -91,3 +91,36 @@ class _patch_super_context:
 
     def __exit__(self, *args):
         self._patcher.stop()
+
+
+class TestMyLibTemplates(TestCase):
+    """The dashboard and sign-in templates on the design system's base."""
+
+    def test_dashboard_lets_the_app_draw_main_and_aside(self):
+        from django.template.loader import render_to_string
+
+        page = MyLibDashboardPage(title="MyLib Dashboard")
+        html = render_to_string(
+            "mylib_dashboard/my_lib_dashboard_page.html",
+            {"self": page, "page": page, "is_authenticated": True},
+            RequestFactory().get("/mylib/"),
+        )
+        self.assertIn("design_system/css/main.css", html)
+        self.assertIn('<div class="container-lg py-4">', html)
+        self.assertIn("<h1>MyLib Dashboard</h1>", html)
+        self.assertIn('id="mylib-dashboard"', html)
+        self.assertIn('data-is-authenticated="true"', html)
+        # The React app renders <main> and <aside>; the base's must not wrap it.
+        self.assertNotIn("<main", html)
+
+    def test_sign_in_page_offers_the_cnetid_login(self):
+        from django.template.loader import render_to_string
+
+        page = MyLibDashboardPage(title="MyLib Dashboard")
+        html = render_to_string(
+            "mylib_dashboard/my_lib_dashboard_login.html",
+            {"self": page, "page": page, "shibboleth_login_url": "/sso?target=x"},
+            RequestFactory().get("/mylib/"),
+        )
+        self.assertIn('href="/sso?target=x" class="btn btn-primary btn-lg"', html)
+        self.assertNotIn('id="mylib-dashboard"', html)

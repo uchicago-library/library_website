@@ -15,6 +15,11 @@
 
 /// The standard action. Use for every button on a view except the one primary
 /// action, which is `.btn-primary`. Reads as an outlined secondary button.
+/// There is no reservation button. The old site's `.btn-reserve` (2016: olive,
+/// with a calendar icon, for "Reserve a room" and later seat reservations)
+/// marked a kind of action, not a level of emphasis, which is all button
+/// styles express here. For a booking, put `fa-calendar-plus` before the
+/// label of a `.btn-default`, or a `.btn-primary` if it's the main action.
 .btn-default {
   --bs-btn-color: var(--bs-secondary);
   --bs-btn-border-color: var(--bs-secondary);

@@ -1,0 +1,80 @@
+// Event list — upcoming events as an agenda: a date badge, then the title and
+// the time, one event per row. Documented under Components › Event Lists.
+
+/// The list: `ul.event-list`, one `li.event-list__item` per event.
+.event-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/// One event. Its title's link takes `.stretched-link`, so the whole row is
+/// the link: on hover or keyboard focus the title is underlined.
+.event-list__item {
+  position: relative;
+  display: flex;
+  gap: $spacer;
+  align-items: flex-start;
+  padding: ($spacer * 0.75) 0;
+  border-top: var(--bs-border-width) solid var(--bs-border-color);
+
+  &:last-child {
+    border-bottom: var(--bs-border-width) solid var(--bs-border-color);
+  }
+
+  &:has(.stretched-link:hover),
+  &:has(.stretched-link:focus-visible) {
+    .event-list__title a {
+      text-decoration: underline;
+      text-decoration-thickness: 0.08em;
+      text-underline-offset: 0.15em;
+    }
+  }
+}
+
+/// The event's summary, under the time, cut to two lines (`.text-truncate-2`).
+.event-list__summary {
+  margin-top: $spacer * 0.25;
+  color: var(--bs-secondary-color);
+}
+
+/// The title, in the heading colour rather than the link colour.
+.event-list__title {
+  margin-bottom: $spacer * 0.25;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  line-height: $headings-line-height;
+
+  a {
+    color: var(--bs-heading-color);
+    text-decoration: none;
+  }
+}
+
+/// The event's start date: weekday, day and month, stacked, in Lake Dark on
+/// a light Lake tint, like the icon links' discs (review round 19). It
+/// repeats the date the row's text gives, so it is `aria-hidden="true"`.
+.date-badge {
+  display: flex;
+  flex: 0 0 4rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 4.5rem;
+  line-height: 1.1;
+  color: $ucl-lake-dark;
+  background-color: tint-color($ucl-lake, 88%);
+  border-radius: var(--bs-border-radius);
+}
+
+.date-badge__weekday,
+.date-badge__month {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-semibold;
+  text-transform: uppercase;
+}
+
+.date-badge__day {
+  font-size: $h3-font-size;
+  font-weight: $font-weight-bold;
+}

@@ -1,3 +1,4 @@
+import datetime
 from itertools import chain
 
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
@@ -12,6 +13,8 @@ from ask_a_librarian.utils import (
     get_unit_chat_link,
 )
 from base.utils import get_hours_and_location
+from lib_collections.models import CollectionPage, ExhibitPage
+from lib_news.models import LibNewsIndexPage
 from library_website.settings import PUBLIC_HOMEPAGE, RESTRICTED
 from public.models import StandardPage
 from searchable_content.models import (
@@ -19,6 +22,22 @@ from searchable_content.models import (
     LibGuidesSearchableContent,
 )
 from units.models import UnitIndexPage
+
+# The filter's choices (review round 10): what kind of result to show.
+# Collections and exhibits since review round 17. The kinds don't overlap,
+# so their counts add up to all results.
+KINDS = ["pages", "news", "collections", "guides", "databases"]
+SORTS = ["newest", "title"]
+COLLECTION_TYPES = (CollectionPage, ExhibitPage)
+
+
+def result_date(result):
+    """A result's date for the newest-first sort: published, else harvested."""
+    return (
+        getattr(result, "last_published_at", None)
+        or getattr(result, "datestamp", None)
+        or datetime.datetime.min.replace(tzinfo=datetime.timezone.utc)
+    )
 
 
 def pages_to_exclude():
@@ -48,6 +67,10 @@ def main_search_query(search_query):
 def results(request):
     search_query = request.GET.get("query", None)
     page = request.GET.get("page", 1)
+    kind = request.GET.get("kind", "")
+    kind = kind if kind in KINDS else ""
+    sort = request.GET.get("sort", "")
+    sort = sort if sort in SORTS else ""
 
     # Search
     if search_query:
@@ -77,12 +100,30 @@ def results(request):
         if restricted:
             search_results1 = search_results1.not_descendant_of(restricted, True)
 
-        # Add final filters that should always exist
-        search_results1 = (
-            main_search_query(search_results1)
-            .search(search_query, operator="and")
-            .annotate_score("score")
-        )
+        # News is the Library News section; collections and exhibits are
+        # those two page types; library pages are the rest.
+        news_index = LibNewsIndexPage.objects.first()
+
+        def of_kind(pages, kind):
+            if kind == "news":
+                return (
+                    pages.descendant_of(news_index, True)
+                    if news_index
+                    else pages.none()
+                )
+            if kind == "collections":
+                return pages.type(*COLLECTION_TYPES)
+            if kind == "pages":
+                if news_index:
+                    pages = pages.not_descendant_of(news_index, True)
+                return pages.not_type(*COLLECTION_TYPES)
+            return pages
+
+        def page_search(pages):
+            return main_search_query(pages).search(search_query, operator="and")
+
+        all_pages = search_results1
+        search_results1 = page_search(of_kind(all_pages, kind)).annotate_score("score")
 
         search_backend = get_search_backend()
 
@@ -106,10 +147,32 @@ def results(request):
             search_results3[r].searchable_content = "assets"
             r += 1
 
-        search_results = list(chain(search_results1, search_results2, search_results3))
+        groups = {
+            "": [search_results1, search_results2, search_results3],
+            "pages": [search_results1],
+            "news": [search_results1],
+            "collections": [search_results1],
+            "guides": [search_results2],
+            "databases": [search_results3],
+        }[kind]
+        search_results = list(chain(*groups))
+
+        # How many results each kind has, for the filter's choices.
+        counts = {
+            k: page_search(of_kind(all_pages, k)).count()
+            for k in ("pages", "news", "collections")
+        }
+        counts["guides"] = len(search_results2)
+        counts["databases"] = len(search_results3)
+        counts["all"] = sum(counts.values())
 
         try:
-            search_results.sort(key=lambda r: r.score, reverse=True)
+            if sort == "newest":
+                search_results.sort(key=result_date, reverse=True)
+            elif sort == "title":
+                search_results.sort(key=lambda r: str(r.title).casefold())
+            else:
+                search_results.sort(key=lambda r: r.score, reverse=True)
         except TypeError:
             pass
 
@@ -123,6 +186,7 @@ def results(request):
     else:
         search_results = Page.objects.none()
         search_picks = SearchPromotion.objects.none()
+        counts = {}
 
     # Pagination
     paginator = Paginator(search_results, 10)
@@ -161,6 +225,9 @@ def results(request):
                 "chat_status_css": get_chat_status_css("uofc-ask"),
                 "hours_page_url": home_page.get_hours_page(request),
                 "self": {"title": results_title},
+                "kind": kind,
+                "sort": sort,
+                "counts": counts,
             },
         )
 
@@ -175,5 +242,8 @@ def results(request):
                 "search_results": search_results,
                 "search_picks": search_picks,
                 "self": {"title": results_title},
+                "kind": kind,
+                "sort": sort,
+                "counts": counts,
             },
         )

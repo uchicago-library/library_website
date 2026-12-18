@@ -1,6 +1,6 @@
 import urllib.parse
 
-SUBJECT_BROWSE_URL = "/collex/?view=subjects&amp;subject="
+SUBJECT_BROWSE_URL = "/collex/subjects/?subject="
 
 
 def get_subjects_html(subjects):

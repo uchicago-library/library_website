@@ -3,7 +3,7 @@ import re
 
 from django.core.cache import caches
 from django.core.management import call_command
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponsePermanentRedirect
 from django.shortcuts import render
 from wagtail.images.models import Image
 from wagtail.models import Site
@@ -45,7 +45,43 @@ def citation_display(request):
     return HttpResponse(citation, content_type="text/plain")
 
 
-def collections(request):
+COLLEX_VIEWS = ["collections", "exhibits", "subjects", "subjecttree"]
+SORTS = ["title", "title_desc", "exhibit_open_date", "exhibit_open_date_asc"]
+
+
+def title_key(page):
+    """A page's title for sorting: without a leading "A", "An" or "The",
+    ignoring case."""
+    return re.sub(r"^(a|an|the)\s+", "", page.title, flags=re.IGNORECASE).casefold()
+
+
+def sort_exhibits(exhibits, sort):
+    """Exhibits in the chosen order (see SORTS); by title by default. An
+    exhibit without an opening date counts as the oldest."""
+    if sort in ("exhibit_open_date", "exhibit_open_date_asc"):
+        return sorted(
+            exhibits,
+            key=lambda e: e.exhibit_open_date or datetime.date.min,
+            reverse=sort == "exhibit_open_date",
+        )
+    return sorted(exhibits, key=title_key, reverse=sort == "title_desc")
+
+
+def collex_root(request):
+    """/collex/ and its old ?view= links: a permanent redirect to the view's
+    own path, such as /collex/subjects/?subject=..., keeping the other
+    parameters."""
+    params = request.GET.copy()
+    view = params.pop("view", ["collections"])[-1]
+    if view not in COLLEX_VIEWS:
+        view = "collections"
+    query = params.urlencode()
+    return HttpResponsePermanentRedirect(
+        "/collex/%s/%s" % (view, "?" + query if query else "")
+    )
+
+
+def collections(request, view=None):
     # PARAMETERS
     default_cache = caches["default"]
 
@@ -58,7 +94,8 @@ def collections(request):
     location = request.GET.get("location", None)
     if not LocationPage.objects.live().filter(title=location).exists():
         location = None
-    search = request.GET.get("search", None)
+    # A cleared search box means no search: the full list.
+    search = (request.GET.get("search") or "").strip() or None
     subject = request.GET.get("subject", None)
     if not Subject.objects.all().filter(name=subject).exists():
         subject = None
@@ -66,12 +103,16 @@ def collections(request):
     # broken... what does this even do???
     unit = request.GET.get("unit", None)
 
-    view = request.GET.get("view", "collections")
-    if view not in ["collections", "exhibits", "subjects", "subjecttree"]:
+    if view is None:
+        view = request.GET.get("view", "collections")
+    if view not in COLLEX_VIEWS:
         view = "collections"
 
+    # title: A to Z (the default); title_desc: Z to A; exhibit_open_date:
+    # newest first; exhibit_open_date_asc: oldest first. Search results keep
+    # their relevance order.
     sort = request.GET.get("sort", None)
-    if sort not in ["title", "exhibit_open_date"]:
+    if sort not in SORTS:
         sort = None
 
     # filter collections.
@@ -112,10 +153,9 @@ def collections(request):
             .reverse()
         )
 
-        # sort browses by title, omitting leading articles.
         if not search:
             collections = sorted(
-                collections, key=lambda c: re.sub(r"^(A|An|The) ", "", c.title)
+                collections, key=title_key, reverse=sort == "title_desc"
             )
 
     # fiter exhibits.
@@ -155,35 +195,8 @@ def collections(request):
             exhibits_current = exhibits_current.search(search).results()
 
         if not search:
-            if sort == "exhibit_open_date":
-                # Sort by exhibit_open_date, most recent first (descending)
-                # Handle None values by treating them as very old dates
-                exhibits = sorted(
-                    exhibits,
-                    key=lambda e: (
-                        e.exhibit_open_date
-                        if e.exhibit_open_date
-                        else datetime.date.min
-                    ),
-                    reverse=True,
-                )
-                exhibits_current = sorted(
-                    exhibits_current,
-                    key=lambda e: (
-                        e.exhibit_open_date
-                        if e.exhibit_open_date
-                        else datetime.date.min
-                    ),
-                    reverse=True,
-                )
-            else:
-                # Default: sort alphabetically by title
-                exhibits = sorted(
-                    exhibits, key=lambda e: re.sub(r"^(A|An|The) ", "", e.title)
-                )
-                exhibits_current = sorted(
-                    exhibits_current, key=lambda e: re.sub("r^(A|An|The) ", "", e.title)
-                )
+            exhibits = sort_exhibits(exhibits, sort)
+            exhibits_current = sort_exhibits(exhibits_current, sort)
 
     # locations
     locations = sorted(
@@ -355,6 +368,7 @@ def collections(request):
             "subjects": subjects,
             "subjects_pulldown": subjects_pulldown,
             "subjecttree": subjecttree,
+            "wide_layout": True,
             "view": view,
             "page_unit": str(page_unit),
             "page_location": page_location,

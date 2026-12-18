@@ -1,157 +1,112 @@
-{% extends "base/intranet_base.html" %}
-{% load static %}
-{% load staff_tags %}
-{% load units_tags %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
+{% comment %}
+  Loop's staff directory: the views (staff, departments) as an underline
+  nav, a library filter on the staff view, a search, then the staff
+  (staff/staff_directory_listing.html, shared with the public directory) or
+  the departments table. Staff links in the shared listing point to the
+  public directory; a script points them at Loop's /staff/ instead, as
+  before. The old template loaded typeahead.js for a #subjectspecialty
+  field it didn't have; that's gone.
+
+  Context: view, query, library, libraries, subject, department,
+  staff_pages, flat_intranet_units, default_image.
+{% endcomment %}
 
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
+{# The view passes no page, so the base can't take the title from one. #}
+{% block title %}Library directory{% endblock %}
+
 {% block content %}
-    <p><a href="/">Home</a></p>
-    <div class="col-xs-12">
-        <form action="." method="GET">
+  <h1>Library directory</h1>
 
-            <div class="row bg-directory">
-                <h1 class="dir-header">Library Directory</h1>
-                <div class="btn-group">
-                    <a style="padding: 5px 15px;" class="btn btn-directory{% if view == 'department' %} active{% endif %}" href=".?view=department">Department View</a>
-                    <a style="padding: 5px 15px;" class="btn btn-directory{% if view == 'staff' %} active{% endif %}" href=".?view=staff">Staff View</a>
-                </div>
-            </div><!--// bg-directory-->
+  <nav aria-label="Directory views" class="mb-3" data-ga-subcategory="Directory views">
+    <ul class="nav nav-underline">
+      <li class="nav-item"><a class="nav-link{% if view == 'staff' %} active{% endif %}" href=".?view=staff"{% if view == 'staff' %} aria-current="page"{% endif %}>Staff</a></li>
+      <li class="nav-item"><a class="nav-link{% if view == 'department' %} active{% endif %}" href=".?view=department"{% if view == 'department' %} aria-current="page"{% endif %}>Departments</a></li>
+    </ul>
+  </nav>
 
-            <div class="row">
-                <div class="col-xs-12 col-md-7 bg-filter" role="group" aria-label="Filter Staff Results">
-                    {% if view == 'staff' %}
-                        <div class="dir-subheader" id="browseBy">Browse</div>
-                        <div class="btn-group bg-filter">
-                            <button style="padding: 5px 15px;" class="btn btn-directory" type="button">{% if library %}{{ library }}{% else %}Library{% endif %}</button>
-                            <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" style="padding: 5px 10px;" class="btn btn-directory dropdown-toggle" type="button" aria-labelledby="browseBy">
-                                <span class="caret"></span>
-                                <span class="sr-only">Toggle Dropdown</span>
-                            </button>
-                            <ul class="dropdown-menu">
-                                <li><a href=".{% if query %}?query={{ query|urlencode }}{% endif %}">All Libraries</a></li>
-                                {% for l in libraries %}
-                                    <li><a href=".?library={{ l|urlencode }}{% if query %}&query={{ query|urlencode }}{% endif %}">{{ l }}</a></li>
-                                {% endfor %}
-                            </ul>
-                        </div>
-                    {% endif %}
-                </div><!--// bg-filter-->
+  <div class="d-flex flex-wrap gap-3 align-items-end mb-4">
+    {% if view == 'staff' %}
+      <div class="dropdown" data-ga-subcategory="Library filter">
+        <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="visually-hidden">Library: </span>{% if library %}{{ library }}{% else %}All libraries{% endif %}
+        </button>
+        <ul class="dropdown-menu">
+          <li><a class="dropdown-item{% if not library %} active{% endif %}" href=".{% if query %}?query={{ query|urlencode }}{% endif %}"{% if not library %} aria-current="true"{% endif %}>All libraries</a></li>
+          {% for l in libraries %}
+            <li><a class="dropdown-item{% if library == l %} active{% endif %}" href=".?library={{ l|urlencode }}{% if query %}&amp;query={{ query|urlencode }}{% endif %}"{% if library == l %} aria-current="true"{% endif %}>{{ l }}</a></li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
 
-                <div class="col-xs-12 col-md-5 bg-filter"> <!-- Directory Search -->
-                    <div class="col-md-2 dir-subheader">Search</div>
-                    <div class="input-group">
-                        <input name="query" type="text" placeholder="{% if view == 'staff' %}professor snape{% else %}potions department{% endif %}" aria-label="Search directory" class="form-control" value="{% if query %}{{ query }}{% endif %}"/>
-                        {% if view == 'department' %}<input name="view" type="hidden" value="department"/>{% endif %}
-                        {% if library %}<input name="library" type="hidden" value="{{ library }}"/>{% endif %}
-                        <div class="input-group-btn">
-                            <input class="btn btn-searchtype btn-default" type="submit" value="Find" />
-                        </div><!-- /btn-group -->
-                    </div><!-- /input-group -->
-                </div><!--/col-->
-            </div><!--/row-->
-            <hr/>
+    <form action="." method="get" role="search" class="flex-grow-1" data-ga-subcategory="Search">
+      <label class="visually-hidden" for="staff-directory-search">Search the {% if view == 'department' %}departments{% else %}staff{% endif %}</label>
+      <div class="input-group">
+        <input type="search" class="form-control" id="staff-directory-search" name="query" placeholder="Search the {% if view == 'department' %}departments{% else %}staff{% endif %}" value="{% if query %}{{ query }}{% endif %}">
+        {% if view == 'department' %}<input name="view" type="hidden" value="department">{% endif %}
+        {% if library %}<input name="library" type="hidden" value="{{ library }}">{% endif %}
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+      </div>
+    </form>
+  </div>
 
-            {% if view == 'department' and not query %}
-                <div class="row">
-                    <div class="col-md-12 col-xs-12 col-sm-12">
-                        <h3 style="margin:10px 0 20px 0;">
-                            All Library Departments
-                        </h3>
-                    </div><!--/col-->
-                </div><!--/row-->
-                <hr/>
-            {% endif %}
-        </form>
-
-        {% if view == 'staff' %}
-            <div class="row sdir">
-                <h2>
-                    {% if subject and library %}
-                        {{ library }} {{ subject }} Staff
-                    {% elif subject and not library %}
-                        {{ subject }} Staff
-                    {% elif not subject and library %}
-                        {{ library }} Staff
-                    {% elif department %}
-                        {{ department }} Staff
-                    {% else %}
-                        All Staff
-                    {% endif %}
-                </h2>
-                {% for staff_page in staff_pages %}
-                    {% include "staff/staff_directory_listing.html" %}
-                {% empty %}
-                    <p class="empty-state">
-                        <span class="nothing">Sorry, no matches found</span>Need assistance? <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a Librarian</a>.
-                    </p>
-                {% endfor %}
-            </div>
-        {% elif view == 'department' %}
-            {# intranetunits_html|safe #}
-            <table class="table table-striped">
-                {% for i in flat_intranet_units %}
-                    <tr>
-                        <td><a href="{{ i.url }}">{{ i.title }}</a></td>
-                        <td>{{ i.internal_phone_number }}</td>
-                        <td>{% if i.library %}{{ i.library }}<br/>{% endif %}{{ i.internal_location }}</td>
-                    </tr>
-                {% endfor %}
-            </table>
-        {% endif %}
-    </div><!--/col-->
-    <script type="text/javascript">
-        var subjects = [
-            {% for s in subjects %}'{{ s }}',{% endfor %}
-        ];
-    </script>
+  {% if view == 'staff' %}
+    <h2>
+      {% if subject and library %}
+        {{ library }} {{ subject }} staff
+      {% elif subject %}
+        {{ subject }} staff
+      {% elif library %}
+        {{ library }} staff
+      {% elif department %}
+        {{ department }} staff
+      {% else %}
+        All staff
+      {% endif %}
+    </h2>
+    {% if staff_pages %}
+      <ul class="list-unstyled" id="loop-staff-list" data-ga-subcategory="Staff">
+        {% for staff_page in staff_pages %}
+          {% include "staff/staff_directory_listing.html" %}
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>No staff match. Need help? <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a Librarian</a>.</p>
+    {% endif %}
+  {% elif view == 'department' %}
+    <h2>{% if query %}Matching departments{% else %}All library departments{% endif %}</h2>
+    <div class="table-responsive">
+      <table class="table table-sm" data-ga-subcategory="Departments">
+        <thead>
+          <tr>
+            <th scope="col">Department</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Location</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for i in flat_intranet_units %}
+            <tr>
+              <td><a href="{{ i.url }}">{{ i.title }}</a></td>
+              <td>{{ i.internal_phone_number }}</td>
+              <td>{% if i.library %}{{ i.library }}<br>{% endif %}{{ i.internal_location }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
 {% endblock %}
+
 {% block extra_js %}
-    <script src="{% static 'base/js/typeahead.js' %}" type="text/javascript"></script>
-    <script type="text/javascript">
-        var substringMatcher = function(strs) {
-            return function findMatches(q, cb) {
-                var matches, substringRegex;
-
-                // an array that will be populated with substring matches
-                matches = [];
-
-                // regex used to determine if a string contains the substring `q`
-                substrRegex = new RegExp(q, 'i');
-
-                // iterate through the pool of strings and for any string that
-                // contains the substring `q`, add it to the `matches` array
-                $.each(strs, function(i, str) {
-                    if (substrRegex.test(str)) {
-                        matches.push(str);
-                    }
-                });
-
-                cb(matches);
-            };
-        };
-
-        $('#subjectspecialty').typeahead({
-            hint: true,
-            highlight: true,
-            minLength: 1
-        },
-            {
-                name: 'subjects',
-                source: substringMatcher(subjects)
-            });
-
-        /** hack to point staff pages to loop when the search is included in loop. **/
-        $(document).ready(function() {
-            $('a').each(function() {
-                if ($(this).attr('href').indexOf('https://www.lib.uchicago.edu/about/directory/staff/') >= 0) {
-                    var new_href = $(this).attr('href').replace('https://www.lib.uchicago.edu/about/directory/staff/', '/staff/');
-                    $(this).attr('href', new_href);
-                }
-            });
-        });
-
-    </script>
+  <script>
+    // Point the shared listing's links to staff pages at Loop's /staff/.
+    document.querySelectorAll('#content a[href^="https://www.lib.uchicago.edu/about/directory/staff/"]').forEach(function (link) {
+      link.setAttribute('href', link.getAttribute('href').replace('https://www.lib.uchicago.edu/about/directory/staff/', '/staff/'));
+    });
+  </script>
 {% endblock %}

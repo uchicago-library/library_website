@@ -1,18 +1,13 @@
-{% extends "base/public_base.html" %}
-{% load wagtailcore_tags %}
-
+{% extends "base/public_base_bs5.html" %}
+{% comment %}
+  MyLib Dashboard before sign-in: what it shows, the CNetID sign-in as the
+  page's main action, and the catalog account for anyone without one.
+{% endcomment %}
 
 {% block content %}
-    <div class="mylib-login-gate">
-        <p>Sign in with your CNetID to view your checked out items,
-            holds, requests, room reservations, and account status.</p>
-        <p>
-            <a href="{{ shibboleth_login_url }}" class="btn btn-primary btn-lg">
-                Log in with CNetID
-            </a>
-        </p>
-        <p>If you cannot use a CNetID or prefer the classic account view, use <a href="https://catalog.lib.uchicago.edu/vufind/MyResearch">My Library Account</a>.</p>
-    </div>
+  <p class="lead">Sign in with your CNetID to see your checked-out items, holds, requests, room reservations and account status.</p>
+  <p><a href="{{ shibboleth_login_url }}" class="btn btn-primary btn-lg" data-ga-label="Log in with CNetID">Log in with CNetID</a></p>
+  <p>If you can't use a CNetID, or prefer the classic view, use <a href="https://catalog.lib.uchicago.edu/vufind/MyResearch">My Library Account</a>.</p>
 {% endblock %}
 
 {% block right_sidebar %}{% endblock %}

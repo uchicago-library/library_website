@@ -1,10 +1,15 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A Loop table of contents: the title, then the body's icon lists
+  (icon_list_boxes blocks) as a grid of boxes, one block per column.
+{% endcomment %}
 
 {% block content %}
-    <div class="container-fluid sw-toc"> <!-- toc container -->
-        {% for block in self.body %}
-            {{ block }}
-        {% endfor %}
-    </div> <!-- // toc container -->
+  <h1>{{ self.title }}</h1>
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4" data-ga-subcategory="Table of Contents">
+    {% for block in self.body %}
+      {% include_block block %}
+    {% endfor %}
+  </div>
 {% endblock %}

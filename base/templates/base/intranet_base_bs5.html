@@ -1,0 +1,112 @@
+{% load static wagtailuserbar %}
+{% load css_fixes %}
+{% comment %}
+  Base template for Loop, the staff intranet, on the design system
+  (Bootstrap 5). Loop templates move here from base/intranet_base.html one
+  page type at a time (#1109); that base stays until the last one has moved.
+  The head assets are the public base's (bs5/head_assets.html); the header
+  and footer are the Site Chrome with Loop's links (bs5/loop_header.html,
+  bs5/loop_footer.html). The blocks keep the old base's names (title,
+  body_class, extra_css, content, extra_js), plus layout, so a template moves by
+  changing what it extends and its markup; its content block starts with
+  the page's h1.
+
+  Layout: breadcrumbs, then the content at reading width; a page with
+  show_sidebar and sidebar pages gets Loop's section navigation on the left
+  (an offcanvas panel below lg), as on the public site.
+
+  Context: self, page, sidebar (title, url, children), sidebartitle,
+  search_query.
+{% endcomment %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>
+      {% block title %}
+        {% firstof self.seo_title self.title "Page not found" %}
+      {% endblock %}
+      - Loop
+    </title>
+
+    {% if request.in_preview_panel %}
+      <base target="_blank">
+    {% endif %}
+
+    {# Loop's own favicon, as on the old base, so its tabs stand apart. #}
+    <link rel="icon" type="image/png" href="{% static "base/images/favicon.png" %}">
+    {% include "base/includes/bs5/head_assets.html" %}
+    {% block extra_css %}{% endblock %}
+
+    <!-- Google tag (gtag.js), Loop's property as on the old base -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-7CS8BD4F7F"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-7CS8BD4F7F ');
+    </script>
+    {# The admin's CSS fixes for this page (Settings › CSS fixes), last so they win. #}
+    {% css_fixes %}
+  </head>
+
+  <body id="p-{{ self.id }}" class="loop {% block body_class %}{% endblock %}">
+    <a class="visually-hidden-focusable" href="#content">Skip to main content</a>
+    {% wagtailuserbar %}
+
+    {% include "base/includes/bs5/loop_header.html" with search_query=search_query settings=settings request=request only %}
+
+    {% comment %}
+      A page with its own columns, such as the Loop home's news and
+      sidebar, overrides the layout block, keeping <main id="content">.
+    {% endcomment %}
+    {% block layout %}
+      {% with has_section_nav=page.show_sidebar %}
+        <div class="{% if has_section_nav and sidebar %}container-lg{% else %}container-md{% endif %} py-4">
+          {# Breadcrumbs first, before the section navigation, as on the public site. #}
+          {% if self %}
+            {% if not has_section_nav or not sidebar %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
+            {% include "base/includes/bs5/breadcrumbs.html" with page=self only %}
+            {% if not has_section_nav or not sidebar %}</div></div>{% endif %}
+          {% endif %}
+          <div class="row g-4">
+            {% if has_section_nav and sidebar %}
+              <div class="col-lg-3">
+                {% include "base/includes/bs5/section_nav.html" with breakpoint="lg" title=sidebartitle items=sidebar current_url=request.path only %}
+              </div>
+            {% endif %}
+            <div class="{% if has_section_nav and sidebar %}col-lg-9{% else %}col-lg-10 mx-auto{% endif %}">
+              <main id="content" tabindex="-1" data-ga-category="Main">
+                {% block content %}{% endblock %}
+              </main>
+            </div>
+          </div>
+        </div>
+      {% endwith %}
+    {% endblock %}
+
+    {% include "base/includes/bs5/loop_footer.html" %}
+
+    <script src="{% static "design_system/js/bootstrap.bundle.min.js" %}"></script>
+    <script src="{% static "design_system/js/lightbox.js" %}"></script>
+    {# Fills the table of contents block (Components › Table of Contents). #}
+    <script src="{% static "design_system/js/toc.js" %}"></script>
+    {# The tracking script uses jQuery. #}
+    <script src="{% static "base/js/jquery.min.js" %}"></script>
+    <script>
+      if (document.querySelector('pre.mermaid')) {
+        var mermaidLib = document.createElement('script');
+        mermaidLib.src = "{% static 'base/js/vendor/mermaid.min.js' %}";
+        mermaidLib.onload = function () {
+          var mermaidInit = document.createElement('script');
+          mermaidInit.src = "{% static 'base/js/Mermaid.js' %}";
+          document.body.appendChild(mermaidInit);
+        };
+        document.body.appendChild(mermaidLib);
+      }
+    </script>
+    <script src="{% static "base/js/jquery.track-everything.js" %}" defer></script>
+    {% block extra_js %}{% endblock %}
+  </body>
+</html>

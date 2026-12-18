@@ -2,7 +2,7 @@ import re
 from urllib import parse
 
 import simplejson
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
 from wagtail.images.models import Image
 from wagtail.models import Site
@@ -16,6 +16,7 @@ from ask_a_librarian.utils import (
 )
 from base.models import UNFRIENDLY_ARTICLES
 from base.utils import get_hours_and_location, sort_buildings
+from base.views import chrome_response, valid_callback
 from library_website.settings import (
     CRERAR_HOMEPAGE,
     DANGELO_HOMEPAGE,
@@ -38,7 +39,27 @@ from public.utils import (
 
 
 def navigation(request):
-    callback = request.GET.get("callback", None)
+    """
+    The site's navigation and chrome for other sites (#1130), as JSONP with
+    ?callback=, or as HTML without one (it used to answer "None(...)").
+    Version 1, the default, is frozen: the old standard page on the
+    Bootstrap 3 base. ?v=2 renders the design system's standard page. A
+    callback that isn't a plain function name, or an unknown version, is a
+    400.
+    """
+    # An empty callback means none.
+    callback = request.GET.get("callback") or None
+    version = request.GET.get("v", "1")
+    templates = {
+        "1": "public/navigation_elements_v1.html",
+        "2": "public/standard_page.html",
+    }
+    if version not in templates:
+        return HttpResponseBadRequest("v must be 1 or 2.", content_type="text/plain")
+    if callback is not None and not valid_callback(callback):
+        return HttpResponseBadRequest(
+            "callback must be a function name.", content_type="text/plain"
+        )
 
     # set up some variables to render things on the page.
     home_page = StandardPage.objects.live().get(id=PUBLIC_HOMEPAGE)
@@ -47,10 +68,9 @@ def navigation(request):
     location = str(location_and_hours["page_location"])
     unit = location_and_hours["page_unit"]
 
-    # html_str is not serializable...what is this thing?
-    html_str = render(
+    html = render(
         request,
-        "public/standard_page.html",
+        templates[version],
         {
             "address": location_and_hours["address"],
             "chat_url": get_unit_chat_link(unit, request),
@@ -58,10 +78,13 @@ def navigation(request):
             "libcalid": llid,
             "page_location": location,
         },
-    ).content
-
-    data = "%s(%s);" % (callback, simplejson.dumps(html_str))
-    return HttpResponse(data, "text/javascript")
+    ).content.decode("utf-8")
+    if callback is not None:
+        # As before: simplejson of the rendered page.
+        return HttpResponse(
+            "%s(%s);" % (callback, simplejson.dumps(html)), "text/javascript"
+        )
+    return chrome_response(request, html, None)
 
 
 def switchboard(request):
@@ -122,6 +145,22 @@ def switchboard(request):
         return redirect(url)
 
 
+# The spaces browse's space types, as the navigation shows them, and the
+# heading of each list.
+SPACE_TYPES = [
+    ("is_study_space", "To study"),
+    ("is_teaching_space", "To teach"),
+    ("is_event_space", "For events"),
+    ("is_special_use", "Special use"),
+]
+SPACE_TYPE_HEADINGS = [
+    ("is_study_space", "All study spaces"),
+    ("is_teaching_space", "All teaching spaces"),
+    ("is_event_space", "All event spaces"),
+    ("is_special_use", "All special use spaces"),
+]
+
+
 @cache_page
 def spaces(request):
     building = request.GET.get("building", None)
@@ -139,12 +178,7 @@ def spaces(request):
         building = None
     if not has_feature(feature):
         feature = None
-    if space_type not in [
-        "is_study_space",
-        "is_teaching_space",
-        "is_event_space",
-        "is_special_use",
-    ]:
+    if space_type not in dict(SPACE_TYPES):
         space_type = None
 
     # get the feature label.
@@ -254,6 +288,8 @@ def spaces(request):
             "self": {"title": "Library Spaces", "friendly_name": friendly_name},
             "spaces": spaces,
             "space_type": space_type,
+            "space_types": SPACE_TYPES,
+            "space_type_heading": dict(SPACE_TYPE_HEADINGS).get(space_type, ""),
             "page_unit": str(unit),
             "page_location": location,
             "address": location_and_hours["address"],
@@ -262,6 +298,7 @@ def spaces(request):
             "chat_status_css": get_chat_status_css("uofc-ask"),
             "hours_page_url": home_page.get_hours_page(request),
             "unfriendly_a": unfriendly_a,
+            "wide_layout": True,
             "libcalid": llid,
             "has_banner": section_info[0],
             "banner": section_info[1],
@@ -269,6 +306,8 @@ def spaces(request):
             "banner_title": section_info[3],
             "banner_subtitle": section_info[4],
             "banner_url": section_info[5],
+            "banner_page_title": section_info[6],
+            "banner_inherited": section_info[0],
             "branch_lib_css": home_page.get_branch_lib_css_class(),
             "has_alert": alert_data[0],
             "alert_message": alert_data[1][0],

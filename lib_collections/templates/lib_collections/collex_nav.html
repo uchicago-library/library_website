@@ -1,0 +1,30 @@
+{% comment %}
+  The collex browse's views (collections, exhibits, subjects) as an
+  underline nav (Components › Navigation), and its search box. Each view is
+  its own path; a search carries over when switching views. An empty search
+  shows the whole list.
+
+  Context: view (the current one), search, placeholder, sort (kept when
+  searching exhibits).
+{% endcomment %}
+<div class="row g-3 align-items-end mb-3">
+  <div class="col-md-7">
+    <nav aria-label="Collections and exhibits views" data-ga-subcategory="Browse type">
+      <ul class="nav nav-underline">
+        <li class="nav-item"><a class="nav-link{% if view == 'collections' %} active{% endif %}" href="/collex/collections/{% if search %}?search={{ search|urlencode }}{% endif %}"{% if view == 'collections' %} aria-current="page"{% endif %}>Collections</a></li>
+        <li class="nav-item"><a class="nav-link{% if view == 'exhibits' %} active{% endif %}" href="/collex/exhibits/{% if search %}?search={{ search|urlencode }}{% endif %}"{% if view == 'exhibits' %} aria-current="page"{% endif %}>Exhibits</a></li>
+        <li class="nav-item"><a class="nav-link{% if view == 'subjects' %} active{% endif %}" href="/collex/subjects/{% if search %}?search={{ search|urlencode }}{% endif %}"{% if view == 'subjects' %} aria-current="page"{% endif %}>Subjects</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="col-md-5">
+    <form action="/collex/{{ view }}/" method="get" role="search" data-ga-subcategory="Search">
+      <label class="visually-hidden" for="collex-search">{{ placeholder }}</label>
+      <div class="input-group">
+        <input type="search" class="form-control" id="collex-search" name="search" placeholder="{{ placeholder }}"{% if search %} value="{{ search }}"{% endif %}>
+        {% if sort %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+        <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+      </div>
+    </form>
+  </div>
+</div>

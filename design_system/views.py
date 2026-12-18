@@ -45,6 +45,12 @@ DEMOS = {
         "Every typography element in continuous prose, each labelled with "
         "the element it shows.",
     ),
+    "content-blocks": (
+        "Content Blocks",
+        "The patterns a page's body is built from, in the main column beside "
+        "a sidebar: figures, the lightbox, button groups, sections, quotes and "
+        "video.",
+    ),
     "layouts": (
         "Page Layouts",
         "The four standard page layouts, rendered at full page width.",

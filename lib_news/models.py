@@ -30,10 +30,12 @@ from wagtail.snippets.models import register_snippet
 from wagtailcache.cache import clear_cache
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     ContactPersonBlock,
-    DefaultBodyFields,
+    NewsBodyFields,
     PublicBasePage,
     RelatedExhibitBlock,
+    widget_tabs,
 )
 from lib_collections.models import get_current_exhibits
 from library_website.settings import (
@@ -162,18 +164,20 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
         + [
             FieldPanel("fallback_image"),
             FieldPanel("navigation"),
+            # The banner, on the Content tab since review round 2. Only its
+            # image since round 3: the banner shows the page's title. Stored
+            # banner titles still show on their own page, but can't be
+            # edited (report_banner_titles lists them).
+            MultiFieldPanel(
+                [FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP)],
+                heading="Banner image",
+                classname="collapsed",
+            ),
         ]
         + PublicBasePage.content_panels
     )
 
     widget_content_panels = [
-        MultiFieldPanel(
-            [
-                FieldPanel("banner_image"),
-                FieldPanel("banner_title"),
-            ],
-            heading="Banner",
-        ),
         MultiFieldPanel(
             [
                 FieldPanel("events_feed_url"),
@@ -194,7 +198,7 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 
@@ -306,6 +310,18 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
             return ""
         return url_parts[-1]
 
+    @property
+    def banner_heading_tag(self):
+        """
+        A category or a search has its own h1 below the banner, so the
+        banner's heading is then plain text (base/includes/bs5/banner.html).
+        """
+        # The category route sets self.category on the instance; on the
+        # unrouted page the name is the route method, always truthy.
+        if self.__dict__.get("category") or getattr(self, "search_query", ""):
+            return "p"
+        return "h1"
+
     def get_context(self, request):
         """
         Override the page object's get context method.
@@ -335,6 +351,9 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
 
 
 class LibNewsPage(PublicBasePage):
+    # Kept out of menus by default, unlike other pages (review round 5):
+    # there are hundreds, and section menus would list them all.
+    show_in_menus_default = False
 
     def __init__(self, *args, **kwargs):
         super(LibNewsPage, self).__init__(*args, **kwargs)
@@ -343,7 +362,7 @@ class LibNewsPage(PublicBasePage):
         )
 
     body = StreamField(
-        DefaultBodyFields(),
+        NewsBodyFields(),
     )
     thumbnail = models.ForeignKey(
         "wagtailimages.Image",
@@ -514,7 +533,7 @@ class LibNewsPage(PublicBasePage):
                 FieldPanel("view_more_link"),
                 FieldPanel("change_to_callout"),
             ],
-            heading="Rich Text",
+            heading="Quicklinks",
         ),
         FieldPanel("exhibit_story_hours_override"),
     ]
@@ -524,7 +543,7 @@ class LibNewsPage(PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 

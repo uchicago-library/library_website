@@ -1,7 +1,5 @@
 {% extends "conferences/conference_page.html" %}
-{% load wagtailimages_tags %}
-{% image conference_logo width-400 as conference_logo %}
-{% image banner_image fill-1920x400 as banner %}
-{% load cache compress static wagtailuserbar %}
-{% load wagtailcore_tags %}
-
+{% comment %}
+  A page of a conference: its body, with the conference's theme, logo,
+  sponsors, organizers and registration (from conference_page.html).
+{% endcomment %}

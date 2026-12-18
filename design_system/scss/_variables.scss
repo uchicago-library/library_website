@@ -232,6 +232,16 @@ $body-secondary-color: $ucl-greystone-dark;
 /// Active accordion surface.
 $ucl-info-bg-extra-subtle: $ucl-greystone-lighter;
 
+// == Borders ==
+//! One border colour for the whole system. For a border, use Bootstrap's
+//! `.border` utilities (`.border`, `.border-top`, `.border-bottom`...), or
+//! `var(--bs-border-color)` in CSS; `.border-secondary` gives a stronger line.
+
+/// Default border colour: `.border`, cards, tables, list groups, dividers
+/// and form fields. Published as `--bs-border-color`. Bootstrap's own value,
+/// declared here so it's listed with the other tokens.
+$border-color: #dee2e6;
+
 // == Interactive and Inline Text Colors ==
 //! Links use the Lake family, not Primary. Maroon is reserved for calls to
 //! action so that a page's primary action stays visually unique.
@@ -258,6 +268,11 @@ $body-color: $ucl-greystone-darkest;
 /// band above the footer stays distinct from it.
 $ucl-footer-bg: $ucl-greystone-darkest;
 
+/// Scrim laid over a photograph so white text on it stays readable whatever
+/// the image: Greystone Black at 65%, which keeps white text at 5.18:1 even
+/// over pure white (4.5:1 needs 62%). Used by `.section--image`.
+$ucl-scrim: rgba($ucl-greystone-black, 0.65);
+
 // == Focus Ring ==
 //! Keyboard focus is a solid outline drawn by `base/_global.scss`, not
 //! Bootstrap's translucent glow: the glow measured about 2:1 on white, below
@@ -269,8 +284,8 @@ $ucl-footer-bg: $ucl-greystone-darkest;
 /// as one family. At least 4.5:1 on white and on both body surfaces.
 $focus-ring-color: $link-color;
 
-/// Focus outline on dark surfaces — `.global-navbar`, `.navbar-dark` and
-/// `.footer` — where the link colour falls to about 2:1. The lighter shade of
+/// Focus outline on dark surfaces — `.global-navbar`, `.navbar-dark`,
+/// `.footer`, `.text-bg-dark` and `.section--dark` — where the link colour falls to about 2:1. The lighter shade of
 /// the same family, at least 4.3:1 on each.
 $ucl-focus-ring-color-on-dark: $ucl-lake-light;
 
@@ -292,9 +307,17 @@ $font-family-sans-serif:
 
 /// Longest line for running text: paragraphs, block quotes and plain lists in
 /// `<main>`. About 75 characters in the body font, where one `ch` is wider than
-/// an average letter. Published as `--ucl-measure`. See
+/// an average letter. Published as `--ucl-text-max-width`. See
 /// [Line Length](/design/guidelines/typography/#line-length).
-$ucl-measure: 58ch;
+$ucl-text-max-width: 58ch;
+
+/// The h1 size on document pages (`.content-document`), larger than
+/// Bootstrap's 2.5rem. It shrinks with the viewport below xl.
+$ucl-document-h1-font-size: 3rem;
+
+/// The h2 size on document pages (`.content-document`), larger than
+/// Bootstrap's 2rem. It shrinks with the viewport below xl.
+$ucl-document-h2-font-size: 2.25rem;
 
 // == Breadcrumb Overrides ==
 //! Level 3 component tokens. They live here because Bootstrap reads them while

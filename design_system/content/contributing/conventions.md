@@ -45,7 +45,7 @@ Use IDs for things that are unique on the page; use classes for anything that re
 - **Do not put heading display classes on headings** (`<h2 class="h4">`) in documentation pages.
 - **Write a real `description`.** It is published in `/design/llms.txt`.
 - **Use semantic elements:** `<header>`, `<main>`, `<article>`, `<nav>`.
-- **No inline styles.** Page-specific demo styling goes in a `<style>` block at the top of the file, and moves to a dedicated SCSS file once it settles.
+- **No inline styles.** Page-specific demo styling goes in a `<style>` block at the top of the file, and moves to a dedicated SCSS file once it settles. The one exception is a custom property that a component reads from content, such as a section image's `--section-focus`, set per image.
 - **Code examples depend on the format.** A demo carries none — it demonstrates itself. A prose page has only its Markdown, so a short snippet is how it supplies markup. Reach for one where the reader would otherwise have to work out which part of a page is structural and which is the documentation around it.
 
 Internal links are plain `/design/...` paths. Use fenced code blocks, and indent nested lists by four spaces.

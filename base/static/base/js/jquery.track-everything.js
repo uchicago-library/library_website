@@ -24,7 +24,7 @@
     TAB: '[role="tab"], [data-role="tab"], .spaces-toggle',
     DROPDOWN: '[data-bs-toggle="dropdown"], [data-toggle="dropdown"]',
     CHECKBOX_RADIO: 'input[type="checkbox"], input[type="radio"]',
-    BUTTON_A: 'button, a'
+    BUTTON_A: 'button, a, summary'
   };
 
   const CATEGORIES = {
@@ -554,7 +554,7 @@
   // Main handling functions
   const handleClick = {
     linkClick(event, isMiddleClick = false) {
-      const target = event.target.closest('a, button, input');
+      const target = event.target.closest('a, button, input, summary');
       const eventName = getEventDetails.name(target);
       if (!eventName) { return; }
 
@@ -576,7 +576,7 @@
         helpers.addOptionToSearchButton.checkbox(target, searchWidget);
       } else if (target.matches('input[type="radio"]')) {
         helpers.addOptionToSearchButton.radio(target, searchWidget);
-      } else if (target.matches('[role="tabpanel"][data-ga-subcategory="tab-catalog"] select.selectpicker.btn-searchtype')) {
+      } else if (target.matches('[role="tabpanel"] select.btn-searchtype')) {
         helpers.addOptionToSearchButton.select(target, searchWidget);
       }
     },
@@ -588,9 +588,9 @@
         return;
       }
 
-      const target = event.target.closest('a, button, input');
-      if (target.hasAttribute('data-lightbox') || target.getAttribute('data-toggle') === "lightbox" || target.classList.contains('holdingslink')) {
-        // Don't interfere with lightbox, ekkolightbox, or with SFX FindIt holdings links.
+      const target = event.target.closest('a, button, input, summary');
+      if (target.hasAttribute('data-lightbox') || target.hasAttribute('data-ucl-lightbox') || target.getAttribute('data-toggle') === "lightbox" || target.classList.contains('holdingslink')) {
+        // Don't interfere with lightbox, the design system lightbox, ekkolightbox, or with SFX FindIt holdings links.
         return;
       }
 

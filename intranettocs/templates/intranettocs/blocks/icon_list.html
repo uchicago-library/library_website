@@ -1,9 +1,15 @@
-<div class="col-xs-12 col-sm-6 col-sm-4">
-    <div class="col-xs-12 col-md-2 toc-icon">
-        <i class="fa {{value.icon}} fa-3x"></i>
-    </div>
-    <div class="col-xs-12 col-md-10">
-        <h2>{{value.heading}}</h2>
-        {{value.text}}
-    </div>
+{% load icon_tags %}
+{% comment %}
+  An icon list box in a Loop table of contents: an icon (a Font Awesome
+  name, in 4 or 6 form, through fa_icon), a heading and rich text. One
+  column of the TOC page's grid.
+
+  Context: value (icon, heading, text).
+{% endcomment %}
+<div class="col">
+  <div class="card card-body h-100">
+    {% if value.icon %}<i class="{{ value.icon|fa_icon }} fa-2x text-info mb-3" aria-hidden="true"></i>{% endif %}
+    <h2 class="h5">{{ value.heading }}</h2>
+    {{ value.text }}
+  </div>
 </div>

@@ -6,6 +6,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex,nofollow,noarchive">
+    {# The design system's pages always use the black favicon. #}
     <link rel="icon" type="image/x-icon" href="https://www.lib.uchicago.edu/web-resources/img/favicon-black.ico">
     <title>{{ page.title }} | UChicago Library Design System</title>
 
@@ -154,15 +155,15 @@
                   Search
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-searchDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-md-2 row-cols-lg-2 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 2">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Catalogs</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/h/3">Library Catalog</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/h/borrowdirect">BorrowDirect</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/h/worldcat">WorldCat</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/search/catalogs/other">Other Catalogs</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Other Search Tools</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/h/articlesplus">Articles Plus</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/h/atoz">Database Finder</a>
@@ -180,8 +181,8 @@
                   Borrow<span class="d-md-none d-lg-inline"> &amp; Request</span>
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-borrowDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-md-2 row-cols-lg-2 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 2">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Borrow</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/borrow/borrowing/due-dates-and-loan-periods/">Due Dates &amp; Loan Periods</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/borrow/borrowing/renewing-and-returning-items/">Renewing &amp; Returning Items</a>
@@ -192,7 +193,7 @@
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/mylib-dashboard/">MyLib Dashboard</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/borrow/borrowing/who-can-borrow/">Who Can Borrow</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Request</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/borrow/requesting/interlibrary-loan/">Interlibrary Loan</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/borrow/borrowing/paging/">Paging &amp; Pickup</a>
@@ -208,8 +209,8 @@
                   Research<span class="d-md-none d-lg-inline"> &amp; Teaching</span>
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-researchDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-md-2 row-cols-lg-4 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 4">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Research Help &amp; Tools</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a Librarian</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/directory/?view=staff&amp;subject=All+Subject+Specialists">Subject Specialists</a>
@@ -217,17 +218,17 @@
                       <a class="dropdown-item text-wrap" href="http://guides.lib.uchicago.edu/subjectguides/helpguides">Help Guides</a>
                       <a class="dropdown-item text-wrap" href="http://guides.lib.uchicago.edu/subjectguides">Subject Guides</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Programs</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/kim-park-program-for-the-study-of-the-book/">Kim-Park Program for the Study of the Book</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Teaching Support</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/teaching/course-reserves-setup/">Course Reserves Setup</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/teaching/research-instruction-courses/">Instruction for Courses</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/teaching/">Teaching &amp; Learning Services</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Digital Scholarship</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/scholar/">Center for Digital Scholarship</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/research/scholar/phd">Dissertation Office</a>
@@ -242,20 +243,20 @@
                   Collections<span class="d-md-none d-xl-inline"> &amp; Exhibits</span>
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-collectionsDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-md-2 row-cols-lg-3 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 3">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Collections</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/collex/">Notable Collections</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/collex/?digital=on&amp;view=collections">Digital Collections</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/collex/?view=subjects">Collecting Areas by Subject</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/collex/collections/other-local-collections/">Other Local Collections</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Exhibits</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/collex/?view=exhibits">All Exhibits</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/collex/?digital=on&amp;view=exhibits">Web Exhibits</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Research Centers</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/directory/departments/eastasia/">East Asian Collection</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/directory/departments/map-collection/">Map Collection</a>
@@ -270,13 +271,13 @@
                   Visit<span class="d-md-none d-xl-inline"> &amp; Study</span>
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-visitDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-md-2 row-cols-lg-2 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 2">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Visiting the Library</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/borrow/access-privileges/visitors/">Visitor Information</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/scrc/visiting/reading-room-access/">Visiting Special Collections</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Using Our Spaces</p>
                       <a class="dropdown-item text-wrap" href="https://rooms.lib.uchicago.edu/r/search/seats#s-lc-public-pt">Book a Room</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/spaces/">Places to Study</a>
@@ -293,8 +294,8 @@
                   Libraries
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-librariesDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-lg-1 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto dropdown-layout-single" style="--dropdown-columns: 1">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">Our Locations</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/crerar/">Crerar</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/law/">D&#x27;Angelo Law</a>
@@ -313,8 +314,8 @@
                   About
                 </a>
                 <ul class="dropdown-menu" aria-labelledby="current-new-aboutDropdown">
-                  <li class="dropdown-layout container-lg mx-auto row row-cols-1 row-cols-md-2 row-cols-lg-2 g-0">
-                    <div class="col">
+                  <li class="dropdown-layout dropdown-layout-balanced container-lg mx-auto" style="--dropdown-columns: 2">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">The Library</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/thelibrary/">About the Library</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/thelibrary/mission/">Mission &amp; Strategic Plan</a>
@@ -325,7 +326,7 @@
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/thelibrary/committees/">Library Boards &amp; Committees</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/thelibrary/supportus/">Support the Library</a>
                     </div>
-                    <div class="col">
+                    <div class="dropdown-group">
                       <p class="dropdown-group-title">News &amp; Events</p>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/news/">News</a>
                       <a class="dropdown-item text-wrap" href="https://www.lib.uchicago.edu/about/news-events/events/">Workshops &amp; Events</a>

@@ -1,4 +1,4 @@
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, TestCase
 
 from base.result import is_error, is_ok
 
@@ -220,3 +220,59 @@ class test_ags_upload(SimpleTestCase):
             ("", "table-active", 3),
         ]
         self.assertEqual(pad_with_empties(lst), expected)
+
+
+class TestLoopTemplatesOnTheNewBase(TestCase):
+    """#1126 templates on base/intranet_base_bs5.html."""
+
+    def render(self, template, context):
+        from django.contrib.auth.models import AnonymousUser
+        from django.http import HttpRequest
+        from django.template.loader import render_to_string
+
+        request = HttpRequest()
+        request.META["HTTP_HOST"] = "loopdev"
+        request.user = AnonymousUser()
+        return render_to_string(template, context, request=request)
+
+    def test_mail_aliases_are_an_accordion_with_table_rows(self):
+        html = self.render(
+            "intranethome/mail_aliases.html",
+            {
+                "final_data": {
+                    "web-team": [
+                        {"triangle_brackets": ["Jane Doe", "jd@example.edu", "Web"]},
+                        {"note": "Ask the desk"},
+                    ]
+                },
+                "alphas": zip("AB", "ab"),
+                "alias_filter": "a",
+            },
+        )
+        self.assertNotIn("base/css/bootstrap.min.css", html)
+        self.assertIn('class="accordion-button collapsed"', html)
+        self.assertIn('<a href="mailto:jd@example.edu">Jane Doe</a>', html)
+        self.assertIn('<td colspan="2">Ask the desk</td>', html)
+        self.assertIn('href="/mailaliases/a/" aria-current="page"', html)
+        self.assertNotIn("accordion.js", html)
+
+    def test_toc_icon_list_uses_font_awesome_6(self):
+        from icon_list_boxes.models import IconListBlock
+
+        block = IconListBlock()
+        html = block.render(
+            block.to_python(
+                {"icon": "fa-file-text-o", "heading": "Forms", "text": "<p>x</p>"}
+            )
+        )
+        self.assertIn('class="fa-regular fa-file-lines fa-2x', html)
+        self.assertIn('<h2 class="h5">Forms</h2>', html)
+
+    def test_minutes_and_reports_are_a_definition_list_not_a_table(self):
+        html = self.render(
+            "base/minutes_and_reports_outer_table.html",
+            {"table": {"May 1": [{"summary": "Notes", "url": "/n/"}]}},
+        )
+        self.assertNotIn("<table", html)
+        self.assertIn('<dt class="mt-3">May 1</dt>', html)
+        self.assertIn('<a href="/n/">Notes</a>', html)

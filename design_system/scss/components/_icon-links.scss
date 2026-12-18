@@ -1,0 +1,48 @@
+// Icon links — a short list of links, each led by an icon in a tinted disc.
+// Documented under Components › Icon Links.
+
+/// The list: `ul.icon-links`, one `li > a.icon-links__link` per link.
+.icon-links {
+  display: grid;
+  gap: $spacer * 0.5;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+/// One link (`a.icon-links__link`): the icon's disc, then the label in bold,
+/// with no box of its own, since the list usually sits in a box already (the
+/// sidebar; review round 17).
+/// The whole row is the link: on hover or keyboard focus its label is
+/// underlined. An item without a link doesn't react.
+.icon-links__link {
+  display: flex;
+  gap: $spacer * 0.75;
+  align-items: center;
+  font-weight: $font-weight-semibold;
+  color: var(--bs-body-color);
+  text-decoration: none;
+
+  &[href]:hover,
+  &[href]:focus-visible {
+    color: var(--bs-body-color);
+
+    .icon-links__label {
+      text-decoration: underline;
+      text-decoration-thickness: 0.08em;
+      text-underline-offset: 0.15em;
+    }
+  }
+}
+
+/// The icon's disc, Lake on a pale tint of it. The icon is decorative.
+.icon-links__icon {
+  display: inline-flex;
+  flex: 0 0 2.5rem;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  color: $ucl-lake;
+  background-color: tint-color($ucl-lake, 88%);
+  border-radius: 50%;
+}

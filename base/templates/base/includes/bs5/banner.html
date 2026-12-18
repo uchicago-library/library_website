@@ -1,36 +1,55 @@
-{% load wagtailimages_tags %}
+{% load image_tags wagtailimages_tags %}
 {% comment %}
-  Section banner: the nearest ancestor's banner image behind its title, which
-  links to that section. Exhibits add their dates and location.
+  The page's banner, as the section component's page header variant
+  (Components › Sections): the nearest banner image, the page's own or its
+  section's, under the scrim, holding the page's h1 (review round 3).
+  Its content lines up with the page's body: the single column
+  (container-md, col-lg-10) on a page with no sidebar, else container-lg.
 
-  Context: image, feature, title, subtitle, url, exhibit_open_date,
-  exhibit_close_date, exhibit_location.
+  Context: image, feature, heading (the banner title, else the page's title;
+  the section's name with section_url), heading_tag (h1, or p where the page's h1 is
+  elsewhere), subtitle, exhibit_open_date, exhibit_close_date,
+  exhibit_location, single_column (set when the page has no sidebar),
+  section_url.
+
+  With section_url, the page is using its section's banner: the compact
+  header names the section, as a link to it and not as a heading, and the
+  page's h1 follows the breadcrumbs (review round 8).
 {% endcomment %}
-<div class="position-relative overflow-hidden bg-dark" data-ga-category="Banner">
-  {% picture image format-{avif,jpeg} fill-{960x200,1920x400} sizes="100vw" alt="" class="position-absolute top-0 start-0 w-100 h-100 object-fit-cover" %}
-  <div class="container-lg position-relative py-5">
-    <div class="d-flex flex-column flex-md-row align-items-md-center gap-4">
-      {% if feature %}
-        {% picture feature format-{avif,png} fill-{200x200,400x400} sizes="200px" class="d-none d-md-block flex-shrink-0 rounded" %}
-      {% endif %}
-      <div class="bg-white bg-opacity-75 rounded p-4">
-        <a href="{{ url }}" class="link-body-emphasis text-decoration-none" data-ga-label="{{ title }}">
-          <p class="h2 mb-0">{{ title }}</p>
+<div class="section section--image section--bleed section--header{% if section_url %} section--header-compact{% endif %}" data-ga-category="Banner">
+  {% picture image format-{avif,jpeg} width-{960,1440,1920} sizes="100vw" alt="" class="section__image" style=image|section_focus %}
+  <div class="section__inner">
+    <div class="{% if single_column %}container-md{% else %}container-lg{% endif %}">
+      {% if single_column %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
+      <div class="d-flex align-items-center gap-4">
+        {% if feature %}
+          {# d-none on a wrapper: {% picture %} puts classes on the <img>, and an empty <picture> would still take the gap on phones. #}
+          <div class="d-none d-md-block flex-shrink-0">
+            {% picture feature format-{avif,png} fill-{128x128,256x256} sizes="128px" alt="" class="section__feature" %}
+          </div>
+        {% endif %}
+        <div class="section__content">
+          {% if section_url %}
+            <p class="h2 mb-0"><a href="{{ section_url }}" class="link-underline-opacity-0 link-underline-opacity-100-hover" data-ga-label="{{ heading }}">{{ heading }}</a></p>
+          {% elif heading_tag == "p" %}
+            <p class="h1 mb-0">{{ heading }}</p>
+          {% else %}
+            <h1 class="mb-0">{{ heading }}</h1>
+          {% endif %}
           {% if subtitle %}
             <p class="lead mb-0 mt-2">{{ subtitle }}</p>
           {% endif %}
-        </a>
-        {% if exhibit_open_date or exhibit_close_date %}
-          <p class="mb-0 mt-2">Exhibition on view from
-            {% if exhibit_open_date %}{{ exhibit_open_date }}{% endif %}
-            {% if exhibit_open_date and exhibit_close_date %}&ndash;{% endif %}
-            {% if exhibit_close_date %}{{ exhibit_close_date }}{% endif %}
-          </p>
-        {% endif %}
-        {% if exhibit_location %}
-          <p class="mb-0 mt-2"><a href="{{ exhibit_location.url }}">{{ exhibit_location.title }}</a></p>
-        {% endif %}
+          {% if exhibit_open_date or exhibit_close_date %}
+            <p class="mb-0 mt-2">Exhibition on view
+              {% if exhibit_open_date %}from {{ exhibit_open_date }}{% endif %}{% if exhibit_open_date and exhibit_close_date %}–{% elif exhibit_close_date %}until {% endif %}{% if exhibit_close_date %}{{ exhibit_close_date }}{% endif %}
+            </p>
+          {% endif %}
+          {% if exhibit_location %}
+            <p class="mb-0 mt-2"><a href="{{ exhibit_location.url }}">{{ exhibit_location.title }}</a></p>
+          {% endif %}
+        </div>
       </div>
+      {% if single_column %}</div></div>{% endif %}
     </div>
   </div>
 </div>

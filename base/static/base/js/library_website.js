@@ -49,6 +49,87 @@ function eventParagraph(event) {
   return p;
 }
 
+function el(tag, className, text) {
+  var node = document.createElement(tag);
+  if (className) {
+    node.className = className;
+  }
+  if (text) {
+    node.textContent = text;
+  }
+  return node;
+}
+
+/*
+ * One event as a row of an event list (Components › Event Lists), for
+ * containers with data-events-layout="list". The badge repeats the start
+ * date, so it is hidden from screen readers and the date is said in the
+ * text below the title instead. The time line adds the location, and the
+ * summary follows, cut to two lines (review round 19).
+ */
+function eventItem(event) {
+  var li = el('li', 'event-list__item');
+  var badge = el('span', 'date-badge');
+  badge.setAttribute('aria-hidden', 'true');
+  badge.appendChild(el('span', 'date-badge__weekday', event.weekday));
+  badge.appendChild(el('span', 'date-badge__day', event.day));
+  badge.appendChild(el('span', 'date-badge__month', event.month));
+  li.appendChild(badge);
+
+  var text = el('div');
+  var title = el('p', 'event-list__title');
+  var link = el(
+    EventsFeed.isSafeLink(event.link) ? 'a' : 'span',
+    '',
+    event.name
+  );
+  if (link.tagName === 'A') {
+    link.className = 'stretched-link';
+    link.setAttribute('href', event.link);
+    link.setAttribute('data-ga-label', event.name);
+  }
+  title.appendChild(link);
+  text.appendChild(title);
+
+  var when = el('p', 'small text-body-secondary mb-0');
+  if (event.multiDay) {
+    when.appendChild(
+      el('span', 'visually-hidden', 'From ' + event.startDate + ' ')
+    );
+    when.appendChild(document.createTextNode('On view through ' + event.endDate));
+  } else {
+    when.appendChild(
+      el(
+        'span',
+        'visually-hidden',
+        event.startDate + (event.startTime ? ', ' : '')
+      )
+    );
+    when.appendChild(
+      document.createTextNode(
+        event.startTime
+          ? event.startTime + (event.endTime ? ' – ' + event.endTime : '')
+          : 'All day'
+      )
+    );
+  }
+  if (event.location && !event.online) {
+    when.appendChild(document.createTextNode(' · ' + event.location));
+  }
+  if (event.online) {
+    when.appendChild(document.createTextNode(' '));
+    when.appendChild(el('span', 'badge text-bg-info ms-1', 'Online'));
+  }
+  text.appendChild(when);
+  if (event.summary) {
+    text.appendChild(
+      el('p', 'event-list__summary text-truncate-2 mb-0', event.summary)
+    );
+  }
+  li.appendChild(text);
+  return li;
+}
+
 function renderEvents() {
   var container = document.getElementById('events');
   var target = document.getElementById('events-target');
@@ -60,7 +141,14 @@ function renderEvents() {
   EventsFeed.loadEvents(fetch, feed, new Date(), EVENTS_FEED_TIMEOUT_MS)
     .then(function (events) {
       var fragment = document.createDocumentFragment();
-      if (events.length) {
+      var asList = container.getAttribute('data-events-layout') === 'list';
+      if (events.length && asList) {
+        var list = el('ul', 'event-list');
+        events.forEach(function (event) {
+          list.appendChild(eventItem(event));
+        });
+        fragment.appendChild(list);
+      } else if (events.length) {
         events.forEach(function (event) {
           fragment.appendChild(eventParagraph(event));
         });
@@ -197,7 +285,7 @@ $(document).ready(function () {
     $(this).closest('form').submit();
   });
 
-  // Render events widget html in the right sidebar
+  // Render the workshops and events widget
   renderEvents();
 
   // Apply chat status
@@ -210,6 +298,11 @@ $(document).ready(function () {
      * Lightbox
      */
   $(document).delegate('*[data-toggle="lightbox"]', 'click', function (event) {
+    // The Bootstrap 5 base doesn't load ekko-lightbox; there the link
+    // opens the image itself.
+    if (!$.fn.ekkoLightbox) {
+      return;
+    }
     event.preventDefault();
     $(this).ekkoLightbox({
       onShown: function () {

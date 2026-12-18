@@ -38,6 +38,28 @@ class IntranetFormPage(AbstractEmailForm, AbstractBase):
 
     subpage_types = []
 
+    def get_form(self, *args, **kwargs):
+        """
+        The form builder's form, with Bootstrap 5 classes on its widgets for
+        intranet_form_page.html: .form-check-input on checkboxes and radio
+        buttons, .form-select on selects, .form-control on the rest.
+        """
+        form = super().get_form(*args, **kwargs)
+        for field in form.fields.values():
+            widget = field.widget
+            input_type = getattr(widget, "input_type", None)
+            if input_type in ("checkbox", "radio"):
+                css = "form-check-input"
+            elif input_type == "select":
+                css = "form-select"
+            elif input_type == "hidden":
+                continue
+            else:
+                css = "form-control"
+            existing = widget.attrs.get("class", "")
+            widget.attrs["class"] = f"{existing} {css}".strip()
+        return form
+
     def get_context(self, request):
         context = super(IntranetFormPage, self).get_context(request)
         context["breadcrumbs"] = get_breadcrumbs(self)

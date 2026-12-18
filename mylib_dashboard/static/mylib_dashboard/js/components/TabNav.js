@@ -81,7 +81,11 @@ function TabNav({ activeTab, onTabChange, counts, loading }) {
   )
 
   return (
-    <div role="tablist" aria-label="Dashboard sections" className="mylib-tabs">
+    <div
+      role="tablist"
+      aria-label="Dashboard sections"
+      className="nav nav-underline mb-3"
+    >
       {tabs.map((tab, index) => (
         <button
           type="button"
@@ -94,7 +98,7 @@ function TabNav({ activeTab, onTabChange, counts, loading }) {
           aria-selected={activeTab === tab.id}
           aria-controls={`panel-${tab.id}`}
           tabIndex={activeTab === tab.id ? 0 : -1}
-          className={`mylib-tabs__tab ${activeTab === tab.id ? 'mylib-tabs__tab--active' : ''}`}
+          className={`nav-link${activeTab === tab.id ? ' active' : ''}`}
           onClick={() => onTabChange(tab.id)}
           onKeyDown={handleKeyDown}
           data-ga-subcategory={tab.label}
@@ -102,14 +106,14 @@ function TabNav({ activeTab, onTabChange, counts, loading }) {
         >
           {tab.label}
           {tab.loading && (
-            <span
-              className="mylib-tabs__badge mylib-tabs__badge--loading"
-              aria-label="Loading count"
-              role="status"
-            />
+            <span className="placeholder-glow ms-2" aria-hidden="true">
+              <span className="placeholder rounded-pill px-2" />
+            </span>
           )}
           {!tab.loading && tab.count > 0 && (
-            <span className="mylib-tabs__badge">{tab.count}</span>
+            <span className="badge rounded-pill text-bg-light ms-2">
+              {tab.count}
+            </span>
           )}
         </button>
       ))}

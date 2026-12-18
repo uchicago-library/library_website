@@ -1,5 +1,8 @@
-<table class="table table-striped stafflist">
-  <tbody>
-    {% include "base/minutes_and_reports_inner_table.html" %}
-  </tbody>
-</table>
+{% comment %}
+  One set of Loop minutes or reports, grouped by date. It was a table that
+  held a definition list in its body, which isn't valid HTML; the
+  definition list (minutes_and_reports_inner_table.html) stands alone.
+
+  Context: table (date: items).
+{% endcomment %}
+{% include "base/minutes_and_reports_inner_table.html" %}

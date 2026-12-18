@@ -1,12 +1,15 @@
 {% load wagtailcore_tags %}
+{% comment %}
+  The exhibits a news story relates to (get_related_exhibits tag), as a
+  sidebar section. Each one renders public/blocks/related_exhibit.html.
 
+  Context: exhibits (a StreamField of exhibit blocks).
+{% endcomment %}
 {% if exhibits %}
-    <div class="rightside-mod col-xs-12 col-sm-6 col-md-12">
-        <h2>{% if exhibits.0.value.exhibit.web_exhibit is True %}Web {% endif %}Exhibit{% if contacts|length > 1 %}s{% endif %}</h2>
-        <div class="event-wrap">
-            {% for e in exhibits %}
-                {{ e }}
-            {% endfor %}
-        </div>
-    </div>
+  <section data-ga-subcategory="Related Exhibits">
+    <h2 class="h5">{% if exhibits.0.value.exhibit.web_exhibit %}Web exhibit{% else %}Exhibit{% endif %}{{ exhibits|length|pluralize }}</h2>
+    {% for e in exhibits %}
+      {{ e }}
+    {% endfor %}
+  </section>
 {% endif %}

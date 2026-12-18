@@ -1,9 +1,14 @@
 {% load wagtailcore_tags %}
+{% comment %}
+  A Loop news story's excerpt, about 70 words, and a link to the story.
+  Context: excerpt, rt (whether the excerpt is rich text), news_page_url,
+  news_page_title.
+{% endcomment %}
 <div class="rich-text">
   {% if rt %}
     {{ excerpt|truncatewords_html:70|richtext }}
   {% else %}
-    {{ excerpt|striptags|truncatewords:70 }}
+    <p>{{ excerpt|striptags|truncatewords:70 }}</p>
   {% endif %}
 </div>
-<p><a class="view-more" href="{{ news_page_url }}">Read more &gt;&gt;</a></p>
+<p><a href="{{ news_page_url }}">Read more<span class="visually-hidden"> of “{{ news_page_title }}”</span></a></p>

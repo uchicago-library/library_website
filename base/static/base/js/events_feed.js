@@ -21,6 +21,11 @@ var EventsFeed = (function () {
     year: 'numeric',
   });
 
+  var weekdayFormat = new Intl.DateTimeFormat('en-US', {
+    timeZone: TIME_ZONE,
+    weekday: 'short',
+  });
+
   var timeFormat = new Intl.DateTimeFormat('en-US', {
     timeZone: TIME_ZONE,
     hour: 'numeric',
@@ -159,10 +164,32 @@ var EventsFeed = (function () {
   }
 
   /*
+   * The URL to request: the feed's, asking LiveWhale for each event's
+   * summary and location too (response_fields), unless the feed already
+   * names its fields.
+   */
+  function withResponseFields(url) {
+    if (/\/response_fields\//.test(url)) {
+      return url;
+    }
+    return url.replace(/\/?$/, '/response_fields/summary,location');
+  }
+
+  // Rich text as plain text: tags dropped, entities decoded, spaces collapsed.
+  function plainText(html) {
+    return decodeEntities(String(html || '').replace(/<[^>]*>/g, ' '))
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  /*
    * Turn LiveWhale JSON into a sorted list of events to display.
    *
-   * Each event has title, link, startDate, startTime, endDate, endTime
-   * and multiDay. Missing values are empty strings. The title of a
+   * Each event has title, name, link, weekday, month, day, startDate,
+   * startTime, endDate, endTime, multiDay, online, summary and location
+   * (plain text; empty unless the feed was asked for them). The title is the name
+   * after the start date; weekday ("Fri"), month ("Nov") and day ("6") are
+   * the start date's, for a date badge. Missing values are empty strings. The title of a
    * canceled event starts with "Canceled: " after the date. Events that
    * have ended before today, or that start more than a year from now,
    * are left out. options.max limits the number of events.
@@ -193,15 +220,24 @@ var EventsFeed = (function () {
 
       var startDate = formatDate(span.start);
       var endDate = span.end ? formatDate(span.end) : '';
+      var startParts = formatParts(dateFormat, span.start);
+      var name = eventTitle(row);
       events.push({
         sortKey: span.start.getTime(),
-        title: startDate + ': ' + eventTitle(row),
+        title: startDate + ': ' + name,
+        name: name,
         link: typeof row.url === 'string' ? row.url : '',
+        weekday: weekdayFormat.format(span.start),
+        month: startParts.month,
+        day: startParts.day,
         startDate: startDate,
         startTime: span.timed ? formatTime(span.start) : '',
         endDate: endDate,
         endTime: span.timed && span.end ? formatTime(span.end) : '',
         multiDay: endDate !== '' && endDate !== startDate,
+        online: Boolean(row.is_online),
+        summary: plainText(row.summary),
+        location: plainText(row.location),
       });
     });
 
@@ -235,7 +271,9 @@ var EventsFeed = (function () {
       controller.abort();
     }, timeoutMs);
 
-    return fetchFn(request.requestUrl, { signal: controller.signal })
+    return fetchFn(withResponseFields(request.requestUrl), {
+      signal: controller.signal,
+    })
       .then(function (response) {
         if (!response.ok) {
           throw new Error('HTTP ' + response.status);
@@ -262,6 +300,7 @@ var EventsFeed = (function () {
 
   return {
     parseFeedUrl: parseFeedUrl,
+    withResponseFields: withResponseFields,
     parseEvents: parseEvents,
     loadEvents: loadEvents,
     isSafeLink: isSafeLink,
