@@ -1,0 +1,51 @@
+{% comment %}
+  The right sidebar's widgets, in order, on the Bootstrap 5 base (review
+  rounds 18 and 19). The base renders this first, after the page type's own
+  sidebar widgets (its right_sidebar block), and shows the sidebar column
+  only when something rendered: a widget shows when its condition here is
+  met, and there is no separate test of which widgets a page has.
+  To move a widget to the main column, move its include from here to the
+  base's main column, and its fields out of SIDEBAR_WIDGET_FIELDS
+  (base/models.py), which builds the editor's Sidebar tab.
+
+  Context: the page's own (not `only`): self and the values its get_context
+  adds (reusable_content, libcaliid, granular_libcalid, the spaces links,
+  libra, contacts).
+{% endcomment %}
+{% if reusable_content %}
+  {% include "base/includes/bs5/sidebar/reusable_content.html" with items=reusable_content only %}
+{% endif %}
+
+{% if self.has_quicklinks and self.specific.content_type.model != "libnewspage" %}
+  {% include "base/includes/bs5/sidebar/quicklinks.html" with title=self.quicklinks_title body=self.quicklinks more_url=self.view_more_link more_label=self.view_more_link_label callout=self.change_to_callout only %}
+{% endif %}
+
+{% if self.has_granular_hours %}
+  {% include "base/includes/bs5/sidebar/hours_today.html" with iid=libcaliid lid=granular_libcalid only %}
+{% endif %}
+
+{% if self.has_icon_link_items %}
+  {% include "base/includes/bs5/sidebar/icon_links.html" with title=self.widget_title items=self.icon_link_items.all more_url=self.more_icons_link more_label=self.more_icons_link_label only %}
+{% endif %}
+
+{% if self.has_find_spaces %}
+  {% include "base/includes/bs5/sidebar/find_spaces.html" with quiet_url=quiet_spaces_link collaborative_url=collaborative_spaces_link book_url=self.book_a_room_link all_url=all_spaces_link friendly_name=self.friendly_name only %}
+{% endif %}
+
+{% if self.has_social_media %}
+  {% include "base/includes/bs5/sidebar/social_media.html" with page=self friendly_name=self.friendly_name only %}
+{% endif %}
+
+{% if libra %}
+  {% include "base/includes/bs5/sidebar/libra.html" with libra=libra only %}
+{% endif %}
+
+{% if contacts %}
+  {% include "base/includes/bs5/sidebar/contacts.html" with contacts=contacts title="Media Contact" only %}
+{% endif %}
+
+{% if self.category %}
+  {% include "base/includes/bs5/sidebar/rss.html" with title=self.category url="/rss/"|add:self.slug|add:"/" only %}
+{% elif self.news_feed_api %}
+  {% include "base/includes/bs5/sidebar/rss.html" with title="all Library news" url="/rss/news/" only %}
+{% endif %}

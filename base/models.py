@@ -1343,6 +1343,11 @@ class ButtonGroupBlock(StructBlock):
 # stays on Widgets. A panel goes to Sidebar when it edits one of these.
 # Workshops and events, and the featured collection, moved to the main
 # column in review round 16.
+# The page's side of the same list is base/includes/bs5/sidebar.html: the
+# Bootstrap 5 base shows the sidebar when its widgets render something
+# (review rounds 18 and 19), not from these fields or has_right_sidebar,
+# which only the old base still reads. Moving a widget between the sidebar
+# and the main column means changing both.
 SIDEBAR_WIDGET_FIELDS = {
     "quicklinks",
     "quicklinks_title",
@@ -1412,12 +1417,17 @@ def widget_tabs(panels):
 def page_has_sidebar(parent_context):
     """
     Whether the page a block renders on has a sidebar beside its body: the
-    section navigation or the right sidebar. has_right_sidebar is a property
-    on most page types and a method on some, so both are handled.
+    section navigation or the right sidebar. On the Bootstrap 5 base the
+    right sidebar's rendered widgets decide (right_sidebar_html, review round
+    18); elsewhere the page's has_right_sidebar, a property on most page
+    types and a method on some.
     """
     parent_context = parent_context or {}
     if parent_context.get("has_left_sidebar"):
         return True
+    rendered = parent_context.get("right_sidebar_html")
+    if rendered is not None:
+        return bool(rendered)
     right = getattr(parent_context.get("page"), "has_right_sidebar", False)
     return bool(right() if callable(right) else right)
 
@@ -2938,6 +2948,11 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             return self.rich_text_external_link
         elif self.rich_text_link:
             return self.rich_text_link.url
+
+    @property
+    def has_quicklinks(self):
+        """Whether the quicklinks have any text, not just empty markup."""
+        return bool(strip_tags(self.quicklinks or "").strip())
 
     def has_reusable_sidebar_content(self):
         """

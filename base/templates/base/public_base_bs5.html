@@ -3,6 +3,7 @@
 {% load wagtailcore_tags %}
 {% load css_fixes %}
 {% load wagtailimages_tags %}
+{% load capture_tags %}
 {% comment %}
   Base template for public pages on the design system (Bootstrap 5). Page
   templates move here from base/public_base.html one page type at a time
@@ -89,8 +90,20 @@
 
     {% include "base/includes/bs5/header.html" %}
 
+    {% comment %}
+      The right sidebar renders first, into right_sidebar_html: the page type's
+      own widgets (the right_sidebar block), then the shared ones
+      (base/includes/bs5/sidebar.html). The page has the sidebar exactly when
+      something rendered (review rounds 18 and 19). Blocks in the body read it
+      too (page_has_sidebar).
+    {% endcomment %}
+    {% capture as right_sidebar_html %}
+      {% block right_sidebar %}{% endblock %}
+      {% include "base/includes/bs5/sidebar.html" %}
+    {% endcapture %}
+
     {% block banner %}
-      {% if not has_left_sidebar and not self.has_right_sidebar and not wide_layout %}{% firstof "yes" as single_column %}{% endif %}
+      {% if not has_left_sidebar and not right_sidebar_html and not wide_layout %}{% firstof "yes" as single_column %}{% endif %}
       {% comment %}
         On the banner's own page the banner holds the page's h1: its banner
         title, else its title. A page can ask for a plain heading instead
@@ -125,8 +138,8 @@
       The home page and full-width pages override this block.
     {% endcomment %}
     {% block layout %}
-      {% if has_left_sidebar and self.has_right_sidebar %}{% firstof "xl" as nav_bp %}{% else %}{% firstof "lg" as nav_bp %}{% endif %}
-      <div class="{% if has_left_sidebar or self.has_right_sidebar or wide_layout %}container-lg{% else %}container-md{% endif %} py-4">
+      {% if has_left_sidebar and right_sidebar_html %}{% firstof "xl" as nav_bp %}{% else %}{% firstof "lg" as nav_bp %}{% endif %}
+      <div class="{% if has_left_sidebar or right_sidebar_html or wide_layout %}container-lg{% else %}container-md{% endif %} py-4">
         {% comment %}
           The breadcrumbs come first, before the section navigation (and its
           "In this section" button on small screens): where you are, then
@@ -134,9 +147,9 @@
         {% endcomment %}
         {% block breadcrumbs %}
           {% if page_type|slugify != "libnewspage" and page_type|slugify != "libnewsindexpage" %}
-            {% if not has_left_sidebar and not self.has_right_sidebar and not wide_layout %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
+            {% if not has_left_sidebar and not right_sidebar_html and not wide_layout %}<div class="row"><div class="col-lg-10 mx-auto">{% endif %}
             {% include "base/includes/bs5/breadcrumbs.html" with page=self collection_breadcrumb=collection_breadcrumb collection_final_breadcrumb=collection_final_breadcrumb only %}
-            {% if not has_left_sidebar and not self.has_right_sidebar and not wide_layout %}</div></div>{% endif %}
+            {% if not has_left_sidebar and not right_sidebar_html and not wide_layout %}</div></div>{% endif %}
           {% endif %}
         {% endblock %}
         <div class="row g-4">
@@ -146,7 +159,7 @@
             </div>
           {% endif %}
 
-          <div class="{% if has_left_sidebar %}col-{{ nav_bp }}-9{% elif self.has_right_sidebar or wide_layout %}col-12{% else %}col-lg-10 mx-auto{% endif %}">
+          <div class="{% if has_left_sidebar %}col-{{ nav_bp }}-9{% elif right_sidebar_html or wide_layout %}col-12{% else %}col-lg-10 mx-auto{% endif %}">
             {% block above_main_content %}{% endblock %}
 
             {% comment %}
@@ -165,7 +178,7 @@
               {% block under_h1 %}{% endblock %}
 
               <div class="row g-4">
-                <main class="{% if self.has_right_sidebar %}col-lg-8{% else %}col-12{% endif %}" data-ga-category="Main">
+                <main class="{% if right_sidebar_html %}col-lg-8{% else %}col-12{% endif %}" data-ga-category="Main">
 
                   {% block content %}
                     {% for block in self.body %}
@@ -233,48 +246,10 @@
                   {% endif %}
                 </main>
 
-                {% if self.has_right_sidebar %}
+                {% if right_sidebar_html %}
                   <aside class="col-lg-4" aria-label="Related" data-ga-category="Sidebar">
                     <div class="sidebar p-4 rounded d-flex flex-column gap-4">
-                      {% if reusable_content %}
-                        {% include "base/includes/bs5/sidebar/reusable_content.html" with items=reusable_content only %}
-                      {% endif %}
-
-                      {% block right_sidebar %}{% endblock %}
-
-                      {% if self.quicklinks and self.specific.content_type.model != "libnewspage" %}
-                        {% include "base/includes/bs5/sidebar/quicklinks.html" with title=self.quicklinks_title body=self.quicklinks more_url=self.view_more_link more_label=self.view_more_link_label callout=self.change_to_callout only %}
-                      {% endif %}
-
-                      {% if self.has_granular_hours %}
-                        {% include "base/includes/bs5/sidebar/hours_today.html" with iid=libcaliid lid=granular_libcalid only %}
-                      {% endif %}
-
-                      {% if self.has_icon_link_items %}
-                        {% include "base/includes/bs5/sidebar/icon_links.html" with title=self.widget_title items=self.icon_link_items.all more_url=self.more_icons_link more_label=self.more_icons_link_label only %}
-                      {% endif %}
-
-                      {% if self.has_find_spaces %}
-                        {% include "base/includes/bs5/sidebar/find_spaces.html" with quiet_url=quiet_spaces_link collaborative_url=collaborative_spaces_link book_url=self.book_a_room_link all_url=all_spaces_link friendly_name=self.friendly_name only %}
-                      {% endif %}
-
-                      {% if self.has_social_media %}
-                        {% include "base/includes/bs5/sidebar/social_media.html" with page=self friendly_name=self.friendly_name only %}
-                      {% endif %}
-
-                      {% if libra %}
-                        {% include "base/includes/bs5/sidebar/libra.html" with libra=libra only %}
-                      {% endif %}
-
-                      {% if contacts %}
-                        {% include "base/includes/bs5/sidebar/contacts.html" with contacts=contacts title="Media Contact" only %}
-                      {% endif %}
-
-                      {% if self.category %}
-                        {% include "base/includes/bs5/sidebar/rss.html" with title=self.category url="/rss/"|add:self.slug|add:"/" only %}
-                      {% elif self.news_feed_api %}
-                        {% include "base/includes/bs5/sidebar/rss.html" with title="all Library news" url="/rss/news/" only %}
-                      {% endif %}
+                      {{ right_sidebar_html }}
                     </div>
                   </aside>
                 {% endif %}
