@@ -1,14 +1,15 @@
 {% extends "base/public_base_bs5.html" %}
 {% load cache wagtailcore_tags wagtailimages_tags %}
 {% comment %}
-  The staff and departments directory: a search, the views (staff,
-  departments, org chart) as an underline nav, the staff filters, and the
+  The staff and departments directory: a search, the views (departments,
+  the default, then staff and the org chart, each at its own path since
+  review round 20) as an underline nav, the staff filters, and the
   results. The right sidebar holds the quick numbers and the ways to ask a
   librarian.
 {% endcomment %}
 
 {% block content %}
-  <form action="." method="get" role="search" class="mb-3" data-ga-subcategory="Search">
+  <form action="/about/directory/" method="get" role="search" class="mb-3" data-ga-subcategory="Search">
     <label class="visually-hidden" for="directory-search">Search by name or department</label>
     <div class="input-group">
       <input type="search" class="form-control" id="directory-search" name="query" placeholder="Search by name or department" value="{% if query %}{{ query }}{% endif %}">
@@ -18,9 +19,9 @@
 
   <nav aria-label="Directory views" class="mb-3" data-ga-subcategory="Directory views">
     <ul class="nav nav-underline">
-      <li class="nav-item"><a class="nav-link{% if view == 'staff' %} active{% endif %}" href=".?view=staff"{% if view == 'staff' %} aria-current="page"{% endif %}>Staff</a></li>
-      <li class="nav-item"><a class="nav-link{% if view == 'department' %} active{% endif %}" href=".?view=department"{% if view == 'department' %} aria-current="page"{% endif %}>Departments</a></li>
-      <li class="nav-item"><a class="nav-link{% if view == 'org' %} active{% endif %}" href=".?view=org"{% if view == 'org' %} aria-current="page"{% endif %}>Org chart</a></li>
+      <li class="nav-item"><a class="nav-link{% if view == 'department' %} active{% endif %}" href="/about/directory/"{% if view == 'department' %} aria-current="page"{% endif %}>Departments</a></li>
+      <li class="nav-item"><a class="nav-link{% if view == 'staff' %} active{% endif %}" href="/about/directory/staff/"{% if view == 'staff' %} aria-current="page"{% endif %}>Staff</a></li>
+      <li class="nav-item"><a class="nav-link{% if view == 'org' %} active{% endif %}" href="/about/directory/org-chart/"{% if view == 'org' %} aria-current="page"{% endif %}>Org chart</a></li>
     </ul>
   </nav>
 
@@ -37,7 +38,7 @@
         {% endfor %}
       </ul>
     {% else %}
-      <p class="mb-5">No departments match. <a href=".?view=department">See all departments</a>.</p>
+      <p class="mb-5">No departments match. <a href="/about/directory/">See all departments</a>.</p>
     {% endif %}
 
     <h2>Matching staff</h2>
@@ -70,7 +71,7 @@
       <p>No staff match these choices. Need help? <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a librarian</a>.</p>
     {% endif %}
   {% elif view == 'department' %}
-    {% cache 86400 department_directory_list_bs5 %}
+    {% cache 86400 department_directory_list_bs5_2 %}
       {% include "units/unit_division_listing.html" %}
     {% endcache %}
   {% elif view == 'org' %}

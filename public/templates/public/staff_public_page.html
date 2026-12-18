@@ -51,7 +51,7 @@
       <h2 class="h5">Department</h2>
       <ul class="list-unstyled mb-0">
         {% for unit, link in parent_units.items %}
-          <li><a href="/about/directory/?view=staff&amp;department={{ link }}">{{ unit }}</a></li>
+          <li><a href="/about/directory/staff/?department={{ link }}">{{ unit }}</a></li>
         {% endfor %}
       </ul>
     </section>

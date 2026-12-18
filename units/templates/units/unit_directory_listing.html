@@ -6,10 +6,10 @@
   Context: department (UnitPage).
 {% endcomment %}
 <li class="col">
-  <h3 class="fs-6 fw-semibold mb-1"><a href=".?view=staff&amp;department={{ department.get_full_name|urlencode }}">{{ department.title }}</a></h3>
+  <h3 class="fs-6 fw-semibold mb-1"><a href="/about/directory/staff/?department={{ department.get_full_name|urlencode }}">{{ department.title }}</a></h3>
   <p class="small mb-0">
     {% get_division department as division %}
-    {% if division %}Part of <a href=".?view=staff&amp;department={{ division.title|urlencode }}">{{ division.title }}</a><br>{% endif %}
+    {% if division %}Part of <a href="/about/directory/staff/?department={{ division.title|urlencode }}">{{ division.title }}</a><br>{% endif %}
     {% department_building_room department %}
     {% autoescape off %}{% department_contact_info department %}{% endautoescape %}
   </p>

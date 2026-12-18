@@ -146,7 +146,7 @@ NEW_DROPDOWNS = [
             ("Copyright Info", "/copyrightinfo/"),
             (
                 "Subject Specialists",
-                "/about/directory/?view=staff&subject=All+Subject+Specialists",
+                "/about/directory/staff/?subject=All+Subject+Specialists",
             ),
         ),
         _group(

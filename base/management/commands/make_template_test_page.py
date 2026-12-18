@@ -477,9 +477,7 @@ class Command(BaseCommand):
         page.rich_text_link_text = "View all"
         page.rich_text_external_link = LIBRARY
         page.news_feed_source = "library_kiosk"
-        page.expert_link = (
-            "/about/directory/?view=staff&subject=All+Subject+Specialists"
-        )
+        page.expert_link = "/about/directory/staff/?subject=All+Subject+Specialists"
         page.featured_library_expert_fallback = [
             {
                 "type": "person",

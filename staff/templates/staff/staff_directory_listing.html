@@ -9,9 +9,10 @@
   to the placeholder. Cached for a day per person; bump the key when the
   markup changes, so no old markup is served.
 
-  Context: staff_page, default_image.
+  Context: staff_page, default_image, staff_filter_url (where the department
+  link goes, ending in ? or &; the /staff/ view's own by default).
 {% endcomment %}
-{% cache 86400 staff_directory_listing_bs5_3 staff_page.cnetid %}
+{% cache 86400 staff_directory_listing_bs5_4 staff_page.cnetid staff_filter_url %}
   <li class="d-flex gap-3 py-3 border-bottom">
     {% with photo=staff_page.profile_picture|with_file|default:default_image|with_file %}
       {% if photo %}
@@ -24,7 +25,7 @@
         <p class="small mb-0">
           {{ staff_page.position_title }}
           {% with unit=staff_page.staff_page_units.first.library_unit %}
-            {% if unit %}<br><a href=".?view=staff&amp;department={{ unit.get_full_name|urlencode }}">{{ unit.title }}</a>{% endif %}
+            {% if unit %}<br><a href="{{ staff_filter_url|default:".?view=staff&" }}department={{ unit.get_full_name|urlencode }}">{{ unit.title }}</a>{% endif %}
           {% endwith %}
         </p>
       </div>

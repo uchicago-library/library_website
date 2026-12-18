@@ -16,8 +16,8 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         urls = [
-            "https://www.lib.uchicago.edu/about/directory/?view=staff",
-            "https://www.lib.uchicago.edu/about/directory/?view=department",
+            "https://www.lib.uchicago.edu/about/directory/staff/",
+            "https://www.lib.uchicago.edu/about/directory/",
         ]
 
         for url in urls:

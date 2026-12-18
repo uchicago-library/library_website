@@ -86,7 +86,7 @@
                 <li class="list-inline-item"><a href="{{ s.collecting_area_url }}"><i class="fa-solid fa-layer-group fa-fw me-1" aria-hidden="true"></i>Collecting area<span class="visually-hidden">: {{ s.name }}</span></a></li>
               {% endif %}
               {% if s.has_subject_specialists %}
-                <li class="list-inline-item"><a href="/about/directory/?view=staff&amp;subject={{ s.name|urlencode }}"><i class="fa-solid fa-user-group fa-fw me-1" aria-hidden="true"></i>Subject specialists<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                <li class="list-inline-item"><a href="/about/directory/staff/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-user-group fa-fw me-1" aria-hidden="true"></i>Subject specialists<span class="visually-hidden">: {{ s.name }}</span></a></li>
               {% endif %}
               {% if s.has_exhibits %}
                 <li class="list-inline-item"><a href="/collex/exhibits/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-image fa-fw me-1" aria-hidden="true"></i>Exhibits<span class="visually-hidden">: {{ s.name }}</span></a></li>

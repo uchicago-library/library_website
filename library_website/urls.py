@@ -2,7 +2,6 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, re_path
-from django.views.generic.base import RedirectView
 from wagtail import urls as wagtail_urls
 from wagtail.admin import urls as wagtailadmin_urls
 from wagtail.contrib.sitemaps.views import sitemap
@@ -45,12 +44,16 @@ urlpatterns = [
     re_path(r"^spaces/$", spaces_view, name="spaces"),
     re_path(r"^staff/$", staff, name="staff"),
     re_path(r"^staff_api/$", staff_api, name="staff_api"),
+    # The directory's views are path parts since review round 20: departments
+    # (the default) at the root, staff and the org chart below it. units()
+    # redirects the old ?view= links.
     re_path(r"^about/directory/$", unit_view, name="unit"),
-    re_path(r"^switchboard/$", switchboard, name="switchboard"),
     re_path(
-        r"^about/directory/staff/$",
-        RedirectView.as_view(url="/about/directory/?view=staff"),
+        r"^about/directory/(?P<view>staff|org-chart)/$",
+        unit_view,
+        name="unit_directory_view",
     ),
+    re_path(r"^switchboard/$", switchboard, name="switchboard"),
     re_path(r"^collex/$", collex_root, name="collection"),
     re_path(
         r"^collex/(?P<view>collections|exhibits|subjects|subjecttree)/$",

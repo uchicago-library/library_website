@@ -5,9 +5,8 @@
 
   Context: library, libraries, subject, subjects, department.
 {% endcomment %}
-<form action="." method="get" class="filter-bar" aria-labelledby="directory-filter-label" data-ga-subcategory="Filters">
+<form action="/about/directory/staff/" method="get" class="filter-bar" aria-labelledby="directory-filter-label" data-ga-subcategory="Filters">
   <span id="directory-filter-label" class="filter-bar-label">Filter</span>
-  <input type="hidden" name="view" value="staff">
   <div class="filter-bar-field">
     <label for="directory-library">Library</label>
     <select class="form-select form-select-sm" id="directory-library" name="library">
@@ -31,6 +30,6 @@
   </div>
   <div class="filter-bar-actions">
     <button class="btn btn-default btn-sm" type="submit">Apply</button>
-    {% if library or subject or department %}<a href=".?view=staff" class="small">Clear filters</a>{% endif %}
+    {% if library or subject or department %}<a href="/about/directory/staff/" class="small">Clear filters</a>{% endif %}
   </div>
 </form>

@@ -3060,7 +3060,7 @@ Either it is set to the ID of a non-existing page or it has an incorrect value."
             string, link into the public directory
             filtered by library.
         """
-        base = "/about/directory/?view=staff&library="
+        base = "/about/directory/staff/?library="
         url = base + urllib.parse.quote_plus(location)
 
         if specialists:

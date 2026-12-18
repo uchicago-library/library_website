@@ -1,7 +1,7 @@
 import re
 
 from django.http import HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from wagtail.images.models import Image
 from wagtail.models import Site
 
@@ -70,7 +70,30 @@ def get_libraries():
     )
 
 
-def units(request):
+# The directory's views and their paths (review round 20). Departments is the
+# default, at /about/directory/ itself.
+DIRECTORY_PATHS = {
+    "department": "/about/directory/",
+    "staff": "/about/directory/staff/",
+    "org": "/about/directory/org-chart/",
+}
+
+
+def units(request, view="department"):
+    # Links from before review round 20 name the view in ?view=: send them to
+    # its path, keeping the other parameters (filters, search).
+    if "view" in request.GET:
+        params = request.GET.copy()
+        path = DIRECTORY_PATHS.get(
+            params.pop("view")[-1], DIRECTORY_PATHS["department"]
+        )
+        query_string = params.urlencode()
+        return redirect(
+            path + ("?" + query_string if query_string else ""), permanent=True
+        )
+    if view == "org-chart":
+        view = "org"
+
     divisions = []
 
     # An empty value (a cleared search box, a filter left on "All") means no
@@ -79,7 +102,6 @@ def units(request):
     library = request.GET.get("library") or None
     query = (request.GET.get("query") or "").strip() or None
     subject = request.GET.get("subject") or None
-    view = request.GET.get("view", "staff")
 
     if library == "The University of Chicago Library":
         library = None
@@ -202,6 +224,8 @@ def units(request):
             "org_chart_image": org_chart_image,
             "query": query,
             "staff_pages": staff_pages,
+            # Where staff_directory_listing.html's department links go.
+            "staff_filter_url": DIRECTORY_PATHS["staff"] + "?",
             "subjects": subjects[0],
             "subject": subject,
             "view": view,

@@ -40,7 +40,7 @@ class TestLibraryDirectory(TestCase):
         client = Client()
         session = client.session
         session.save()
-        response = client.get("/about/directory/?view=staff")
+        response = client.get("/about/directory/staff/")
         qs = response.context["subjects"]
         is_qs = isinstance(qs, QuerySet)
         self.assertEqual(is_qs, True)
@@ -209,7 +209,7 @@ class TestQuickNumberUtils(TestCase):
         # Normal quick numbers
         expected = "<td><strong>Captain Picard</strong> 11100</td><td><strong>Worf Rozhenko</strong> 00001</td><td><strong>Data</strong> 10111</td>"
         response = client.get(
-            "/about/directory/?view=staff&department=Enterprise",
+            "/about/directory/staff/?department=Enterprise",
             HTTP_HOST=site.hostname,
         )
         request = response.wsgi_request
@@ -219,7 +219,7 @@ class TestQuickNumberUtils(TestCase):
         # Link instead of number
         expected = '<td><strong>Benjamin Sisko</strong> 101001</td><td><strong><a href="/">Quark</a></strong></td>'
         response = client.get(
-            "/about/directory/?view=staff&department=Defiant",
+            "/about/directory/staff/?department=Defiant",
             HTTP_HOST=site.hostname,
         )
         request = response.wsgi_request
@@ -241,7 +241,7 @@ class TestQuickNumberUtils(TestCase):
 
         expected = self.dlist_expected
         response = client.get(
-            "/about/directory/?view=staff&library=Voyager", HTTP_HOST=site.hostname
+            "/about/directory/staff/?library=Voyager", HTTP_HOST=site.hostname
         )
         request = response.wsgi_request
         html = get_quick_nums_for_library_or_dept(request)
@@ -268,7 +268,7 @@ class TestQuickNumberUtils(TestCase):
 
         expected = "<td><strong>Captain Long</strong> 00100</td><td><strong>Lieutenant Commander Blair</strong> 11000</td>"
         response = client.get(
-            "/about/directory/?view=staff&department=Borg Cube",
+            "/about/directory/staff/?department=Borg Cube",
             HTTP_HOST=site.hostname,
         )
         request = response.wsgi_request
@@ -344,7 +344,12 @@ class TestDirectoryTemplate(TestCase):
     def test_views_nav_and_sidebar(self):
         html = self.render(view="staff", quick_nums="<li>Circulation 773</li>")
         self.assertIn("design_system/css/main.css", html)
-        self.assertIn('href=".?view=staff" aria-current="page"', html)
+        self.assertIn('href="/about/directory/staff/" aria-current="page"', html)
+        # Departments is the first view (review round 20).
+        self.assertLess(
+            html.index('href="/about/directory/"'),
+            html.index('href="/about/directory/staff/"'),
+        )
         self.assertIn("<aside", html)
         self.assertIn("Circulation 773", html)
         self.assertIn("No staff match these choices.", html)
@@ -365,3 +370,35 @@ class TestDirectoryTemplate(TestCase):
         html = self.render(view="staff", query="zzz")
         self.assertIn("No departments match.", html)
         self.assertIn("No staff match.", html)
+
+
+class TestDirectoryPaths(TestCase):
+    """The directory's views are paths since review round 20."""
+
+    fixtures = ["test.json"]
+
+    def test_old_view_parameters_redirect_with_the_other_parameters(self):
+        for old, new in [
+            ("?view=staff", "/about/directory/staff/"),
+            (
+                "?view=staff&subject=All+Subject+Specialists",
+                "/about/directory/staff/?subject=All+Subject+Specialists",
+            ),
+            ("?view=department", "/about/directory/"),
+            ("?view=org", "/about/directory/org-chart/"),
+            ("?view=nonsense&query=x", "/about/directory/?query=x"),
+        ]:
+            response = self.client.get("/about/directory/" + old)
+            self.assertRedirects(
+                response, new, status_code=301, fetch_redirect_response=False
+            )
+
+    def test_each_view_has_its_path_and_departments_is_the_default(self):
+        for path, view in [
+            ("/about/directory/", "department"),
+            ("/about/directory/staff/", "staff"),
+            ("/about/directory/org-chart/", "org"),
+        ]:
+            response = self.client.get(path)
+            self.assertEqual(response.status_code, 200, path)
+            self.assertEqual(response.context["view"], view)
