@@ -112,10 +112,45 @@ FEATURED_SECTION_STYLES = [
     ("image", "Text over the image"),
 ]
 
+# Which page a featured section shows (review round 22): the one chosen, or
+# the latest, picked when the page renders (latest_collection and
+# latest_exhibit below).
+FEATURED_COLLECTION_SOURCES = [
+    ("chosen", "The collection chosen below"),
+    ("latest", "The latest published collection with an image"),
+]
+FEATURED_EXHIBIT_SOURCES = [
+    ("chosen", "The exhibit chosen below"),
+    ("latest", "The current exhibit that opened last"),
+]
+
 
 def live_or_none(page):
     """The page if it's published, else None: a featured page left as a draft."""
     return page if page is not None and page.live else None
+
+
+def latest_collection():
+    """The collection published last that has a thumbnail, or None."""
+    from lib_collections.models import CollectionPage
+
+    return (
+        CollectionPage.objects.live()
+        .filter(thumbnail__isnull=False)
+        .order_by("-first_published_at")
+        .first()
+    )
+
+
+def latest_exhibit():
+    """
+    The current exhibit (open today) that opened last, or None. Exhibits
+    with a thumbnail come first.
+    """
+    from lib_collections.models import get_current_exhibits
+
+    current = get_current_exhibits().order_by("-exhibit_open_date")
+    return current.filter(thumbnail__isnull=False).first() or current.first()
 
 
 class FeaturedSubjectGuideBlock(blocks.StructBlock):
@@ -229,6 +264,19 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         blank=True,
         related_name="+",
         on_delete=models.SET_NULL,
+    )
+
+    collection_source = models.CharField(
+        max_length=10,
+        choices=FEATURED_COLLECTION_SOURCES,
+        default="chosen",
+        verbose_name="Show",
+    )
+    exhibit_source = models.CharField(
+        max_length=10,
+        choices=FEATURED_EXHIBIT_SOURCES,
+        default="chosen",
+        verbose_name="Show",
     )
 
     # How each featured section shows its page's thumbnail (review round 18).
@@ -373,6 +421,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         # Below the expert and the research guide since review round 18.
         MultiFieldPanel(
             [
+                FieldPanel("collection_source"),
                 PageChooserPanel("collection_page", "lib_collections.CollectionPage"),
                 FieldPanel("collection_style"),
             ],
@@ -380,6 +429,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         ),
         MultiFieldPanel(
             [
+                FieldPanel("exhibit_source"),
                 PageChooserPanel("exhibit_page", "lib_collections.ExhibitPage"),
                 FieldPanel("exhibit_style"),
             ],
@@ -705,8 +755,16 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             context["email"] = lib_expert_block["email"]
             context["featured_lib_expert_topics"] = lib_expert_block["topics"]
 
-        context["featured_collection"] = live_or_none(self.collection_page)
-        context["featured_exhibit"] = live_or_none(self.exhibit_page)
+        context["featured_collection"] = (
+            latest_collection()
+            if self.collection_source == "latest"
+            else live_or_none(self.collection_page)
+        )
+        context["featured_exhibit"] = (
+            latest_exhibit()
+            if self.exhibit_source == "latest"
+            else live_or_none(self.exhibit_page)
+        )
         context["featured_subject_guide"] = self.get_featured_subject_guide()
         context["has_search_widget"] = self.enable_search_widget
 

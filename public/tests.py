@@ -540,6 +540,36 @@ class TestStandardPageFeaturedWidgets(TestCase):
         self.page.exhibit_page.refresh_from_db()
         self.assertIsNone(self.page.get_context(request)["featured_exhibit"])
 
+    def test_latest_exhibit_is_the_current_one_that_opened_last(self):
+        today = date.today()
+
+        def exhibit(title, opened, closes):
+            page = ExhibitPage(
+                title=title,
+                short_abstract="An exhibit.",
+                page_maintainer=self.staff,
+                editor=self.staff,
+                content_specialist=self.staff,
+                unit=self.unit,
+                exhibit_open_date=opened,
+                exhibit_close_date=closes,
+            )
+            self.homepage.add_child(instance=page)
+            return page
+
+        exhibit("Older", today - timedelta(days=30), today + timedelta(days=30))
+        newer = exhibit("Newer", today - timedelta(days=5), today + timedelta(days=30))
+        exhibit("Closed", today - timedelta(days=3), today - timedelta(days=1))
+        chosen = exhibit(
+            "Chosen", today - timedelta(days=60), today + timedelta(days=9)
+        )
+        self.page.exhibit_page = chosen
+        request = HttpRequest()
+        add_generic_request_meta_fields(request)
+        self.assertEqual(self.page.get_context(request)["featured_exhibit"], chosen)
+        self.page.exhibit_source = "latest"
+        self.assertEqual(self.page.get_context(request)["featured_exhibit"], newer)
+
 
 class TestFeaturedPageSection(TestCase):
     """The featured collection's and exhibit's layouts (review round 18)."""
