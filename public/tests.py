@@ -567,7 +567,7 @@ class TestStandardPageFeaturedWidgets(TestCase):
         request = HttpRequest()
         add_generic_request_meta_fields(request)
         self.assertEqual(self.page.get_context(request)["featured_exhibit"], chosen)
-        self.page.exhibit_source = "latest"
+        self.page.exhibit_latest = True
         self.assertEqual(self.page.get_context(request)["featured_exhibit"], newer)
 
 
