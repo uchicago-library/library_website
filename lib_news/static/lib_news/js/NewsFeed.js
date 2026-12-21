@@ -48,6 +48,18 @@ const badgeColor = category => {
   return BADGE_COLORS[((crc ^ 0xffffffff) >>> 0) % BADGE_COLORS.length] // eslint-disable-line no-bitwise
 }
 
+// The story's path, not its full URL: the static feed file is built with
+// the site's root URL, which can name another server (production's, on a
+// copy of its database).
+const storyPath = url => {
+  try {
+    const { pathname, search, hash } = new URL(url, window.location.origin)
+    return `${pathname}${search}${hash}`
+  } catch (error) {
+    return url
+  }
+}
+
 // The story page's card images are 358x200.
 const IMAGE_STYLE = { aspectRatio: '358 / 200' }
 
@@ -78,7 +90,7 @@ const Placeholder = () => (
   </li>
 )
 
-const Article = ({ item, category, position }) => (
+const Article = ({ item, position }) => (
   <li className="col">
     <article className="card h-100">
       <img
@@ -90,15 +102,22 @@ const Article = ({ item, category, position }) => (
         onError={useFallback}
       />
       <div className="card-body">
-        {category && (
-          <span className={`badge text-bg-${badgeColor(category)} mb-2`}>
-            {category}
-          </span>
+        {item.categories.length > 0 && (
+          <ul
+            className="list-unstyled d-flex flex-wrap gap-1 mb-2"
+            aria-label="Categories"
+          >
+            {item.categories.slice(0, 3).map(name => (
+              <li className={`badge text-bg-${badgeColor(name)}`} key={name}>
+                {name}
+              </li>
+            ))}
+          </ul>
         )}
         <h2 className="h5 card-title mb-0">
           <a
             className="stretched-link"
-            href={item.meta.html_url}
+            href={storyPath(item.meta.html_url)}
             data-ga-position={position}
           >
             {item.title}
@@ -108,10 +127,6 @@ const Article = ({ item, category, position }) => (
     </article>
   </li>
 )
-
-Article.defaultProps = {
-  category: '',
-}
 
 Article.propTypes = {
   item: PropTypes.shape({
@@ -124,7 +139,6 @@ Article.propTypes = {
       url: PropTypes.string,
     }),
   }).isRequired,
-  category: PropTypes.string,
   position: PropTypes.number.isRequired,
 }
 
@@ -209,12 +223,7 @@ class NewsFeed extends React.Component {
             : items
                 .slice(0, visible)
                 .map((item, index) => (
-                  <Article
-                    item={item}
-                    category={item.categories[0] || ''}
-                    position={index + 1}
-                    key={item.id}
-                  />
+                  <Article item={item} position={index + 1} key={item.id} />
                 ))}
         </ul>
         <p className="visually-hidden" role="status">

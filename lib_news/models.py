@@ -335,6 +335,8 @@ class LibNewsIndexPage(RoutablePageMixin, PublicBasePage):
         context["categories"] = self.get_alpha_cats()
         context["category_url_base"] = self.base_url + "category/"
         context["news_feed_api"] = self.news_feed_api
+        # Keeps the search term in the news search box (review round 21).
+        context["search_query"] = getattr(self, "search_query", "")
         context["feature"] = get_first_feature_story()
         context["feature_id"] = self.get_first_feature_story_id()
         context["current_exhibits"] = get_current_exhibits()

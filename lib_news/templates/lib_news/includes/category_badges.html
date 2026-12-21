@@ -1,0 +1,15 @@
+{% load lib_news_tags %}
+{% comment %}
+  A story's categories on a card, up to three, as badges coloured by name
+  for variety, not meaning (Components › Badges). The news feed draws the
+  same markup (lib_news/js/NewsFeed.js).
+
+  Context: categories (a story's category names).
+{% endcomment %}
+{% if categories %}
+  <ul class="list-unstyled d-flex flex-wrap gap-1 mb-2" aria-label="Categories">
+    {% for name in categories|slice:":3" %}
+      <li class="badge text-bg-{{ name|badge_color }}">{{ name }}</li>
+    {% endfor %}
+  </ul>
+{% endif %}

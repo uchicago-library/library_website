@@ -128,19 +128,17 @@
       <h2 id="more-news-heading">More news</h2>
       <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-4">
         {% for p in recent_stories %}
-          {% with first_category=p.get_categories|first %}
-            <div class="col">
-              <article class="card h-100">
-                {% if p.thumbnail %}
-                  {% picture p.thumbnail format-{avif,jpeg} fill-{358x200,716x400} sizes="(min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw" alt="" class="card-img-top h-auto" %}
-                {% endif %}
-                <div class="card-body">
-                  {% if first_category %}<span class="badge text-bg-{{ first_category|badge_color }} mb-2">{{ first_category }}</span>{% endif %}
-                  <h3 class="h5 card-title"><a class="stretched-link" href="{% pageurl p %}" data-ga-position="{{ forloop.counter }}">{{ p.title }}</a></h3>
-                </div>
-              </article>
-            </div>
-          {% endwith %}
+          <div class="col">
+            <article class="card h-100">
+              {% if p.thumbnail %}
+                {% picture p.thumbnail format-{avif,jpeg} fill-{358x200,716x400} sizes="(min-width: 992px) 33vw, (min-width: 576px) 50vw, 100vw" alt="" class="card-img-top h-auto" %}
+              {% endif %}
+              <div class="card-body">
+                {% include "lib_news/includes/category_badges.html" with categories=p.get_categories only %}
+                <h3 class="h5 card-title"><a class="stretched-link" href="{% pageurl p %}" data-ga-position="{{ forloop.counter }}">{{ p.title }}</a></h3>
+              </div>
+            </article>
+          </div>
         {% endfor %}
       </div>
     </section>
