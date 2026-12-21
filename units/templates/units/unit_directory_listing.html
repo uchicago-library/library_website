@@ -6,7 +6,7 @@
   Context: department (UnitPage).
 {% endcomment %}
 <li class="col">
-  <h3 class="fs-6 fw-semibold mb-1"><a href="/about/directory/staff/?department={{ department.get_full_name|urlencode }}">{{ department.title }}</a></h3>
+  <h3 class="fs-6 fw-semibold mt-0 mb-1"><a href="/about/directory/staff/?department={{ department.get_full_name|urlencode }}">{{ department.title }}</a></h3>
   <p class="small mb-0">
     {% get_division department as division %}
     {% if division %}Part of <a href="/about/directory/staff/?department={{ division.title|urlencode }}">{{ division.title }}</a><br>{% endif %}

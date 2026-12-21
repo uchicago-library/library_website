@@ -71,7 +71,7 @@
       <p>No staff match these choices. Need help? <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a librarian</a>.</p>
     {% endif %}
   {% elif view == 'department' %}
-    {% cache 86400 department_directory_list_bs5_2 %}
+    {% cache 86400 department_directory_list_bs5_3 %}
       {% include "units/unit_division_listing.html" %}
     {% endcache %}
   {% elif view == 'org' %}

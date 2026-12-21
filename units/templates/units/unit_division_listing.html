@@ -7,15 +7,15 @@
 {% endcomment %}
 {% for division in divisions %}
   <section class="py-3 border-bottom" aria-labelledby="division-{{ forloop.counter }}">
-    <h2 class="h4 mb-1" id="division-{{ forloop.counter }}"><a href=".?view=staff&amp;department={{ division.unit.title|urlencode }}">{{ division.unit.title }}</a></h2>
+    <h2 class="h4 mb-1" id="division-{{ forloop.counter }}"><a href="/about/directory/staff/?department={{ division.unit.title|urlencode }}">{{ division.unit.title }}</a></h2>
     <p class="small mb-3">
       {% autoescape off %}{% division_building_room_phone division.unit %}{% endautoescape %}
-      · <a href=".?view=staff&amp;department={{ division.unit.title|urlencode }}">All {{ division.unit.title }} staff</a>
+      · <a href="/about/directory/staff/?department={{ division.unit.title|urlencode }}">All {{ division.unit.title }} staff</a>
     </p>
     <ul class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 g-3 list-unstyled">
       {% for descendant in division.descendants %}
         <li class="col">
-          <h3 class="fs-6 fw-semibold mb-1"><a href=".?view=staff&amp;department={{ descendant.get_full_name|urlencode }}">{{ descendant.title }}</a></h3>
+          <h3 class="fs-6 fw-semibold mt-0 mb-1"><a href="/about/directory/staff/?department={{ descendant.get_full_name|urlencode }}">{{ descendant.title }}</a></h3>
           <p class="small mb-0">
             {% department_building_room descendant %}<br>
             {% autoescape off %}{% department_contact_info descendant %}{% endautoescape %}

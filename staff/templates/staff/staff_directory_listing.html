@@ -12,7 +12,7 @@
   Context: staff_page, default_image, staff_filter_url (where the department
   link goes, ending in ? or &; the /staff/ view's own by default).
 {% endcomment %}
-{% cache 86400 staff_directory_listing_bs5_4 staff_page.cnetid staff_filter_url %}
+{% cache 86400 staff_directory_listing_bs5_5 staff_page.cnetid staff_filter_url %}
   <li class="d-flex gap-3 py-3 border-bottom">
     {% with photo=staff_page.profile_picture|with_file|default:default_image|with_file %}
       {% if photo %}
@@ -21,7 +21,7 @@
     {% endwith %}
     <div class="row g-2 flex-grow-1">
       <div class="col-md-6">
-        <h3 class="fs-6 fw-semibold mb-1">{% staff_public_page_link staff_page %}{% if staff_page.pronouns %} <span class="fw-normal text-muted">({{ staff_page.pronouns }})</span>{% endif %}</h3>
+        <h3 class="fs-6 fw-semibold mt-0 mb-1">{% staff_public_page_link staff_page %}{% if staff_page.pronouns %} <span class="fw-normal text-muted">({{ staff_page.pronouns }})</span>{% endif %}</h3>
         <p class="small mb-0">
           {{ staff_page.position_title }}
           {% with unit=staff_page.staff_page_units.first.library_unit %}

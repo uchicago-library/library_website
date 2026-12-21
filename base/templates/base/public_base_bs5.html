@@ -202,7 +202,7 @@
                     are there (review round 16).
                   {% endcomment %}
                   {% if self.has_richtext_widget or has_featured_lib_expert or featured_subject_guide %}
-                    <div class="row g-4 mt-2" data-ucl-toc-skip>
+                    <div class="row g-4 mt-4" data-ucl-toc-skip>
                       {% if has_featured_lib_expert %}
                         <div class="col-md">
                           {% include "base/includes/bs5/below_content/featured_expert.html" with name=featured_lib_expert_name image=featured_lib_expert_image profile_url=featured_lib_expert_profile topics=featured_lib_expert_topics chat_url=chat_url has_libcal_schedule=has_libcal_schedule staff_page=staff_page email=email only %}
@@ -223,24 +223,24 @@
 
                   {# The featured collection and exhibit are widgets too, below the expert and the guide since review round 18. #}
                   {% if featured_collection %}
-                    <div class="mt-4" data-ucl-toc-skip>
+                    <div class="mt-5" data-ucl-toc-skip>
                       {% include "base/includes/bs5/below_content/featured_page.html" with page=featured_collection kind="collection" style=self.collection_style only %}
                     </div>
                   {% endif %}
                   {% if featured_exhibit %}
-                    <div class="mt-4" data-ucl-toc-skip>
+                    <div class="mt-5" data-ucl-toc-skip>
                       {% include "base/includes/bs5/below_content/featured_page.html" with page=featured_exhibit kind="exhibit" style=self.exhibit_style only %}
                     </div>
                   {% endif %}
 
                   {% if self.events_feed_url %}
-                    <div class="mt-4" data-ucl-toc-skip>
+                    <div class="mt-5" data-ucl-toc-skip>
                       {% include "base/includes/bs5/below_content/events.html" with feed_url=self.events_feed_url only %}
                     </div>
                   {% endif %}
 
                   {% if self.news_feed_source and news_feed %}
-                    <div class="mt-4" data-ucl-toc-skip>
+                    <div class="mt-5" data-ucl-toc-skip>
                       {% include "base/includes/bs5/below_content/news.html" with stories=news_feed more_url=news_page only %}
                     </div>
                   {% endif %}

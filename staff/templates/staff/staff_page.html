@@ -76,7 +76,7 @@
               <section aria-labelledby="staff-groups-heading">
                 <h2 class="h5" id="staff-groups-heading">Committees &amp; groups</h2>
                 {% for index_group in hierarchical_group_memberships %}
-                  <h3 class="fs-6 fw-semibold mb-1"><a href="{{ index_group.index_page.url }}">{{ index_group.index_page.title }}</a></h3>
+                  <h3 class="fs-6 fw-semibold mt-0 mb-1"><a href="{{ index_group.index_page.url }}">{{ index_group.index_page.title }}</a></h3>
                   <ul class="mb-3">
                     {% for group in index_group.groups %}
                       <li><a href="{{ group.url }}">{{ group.title }}</a>{% if group.role %} ({{ group.role }}){% endif %}</li>
