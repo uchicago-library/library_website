@@ -15,3 +15,20 @@
 .panel-primary {
   border-color: var(--bs-primary);
 }
+
+/// Maroon panel with white text and links, for the one callout a page may
+/// carry, such as Special Collections' quick links ("Change to callout" on
+/// the sidebar's rich text widget). It's louder than `.panel-primary`, so
+/// keep it to one per page, never beside a `.panel-primary`, and never with
+/// a maroon `.btn-primary` inside: buttons on it are `.btn-light`.
+.panel-highlight {
+  --bs-heading-color: #fff;
+  --bs-body-color: #fff;
+  --bs-link-color-rgb: 255, 255, 255;
+  --bs-link-hover-color-rgb: 255, 255, 255;
+  --bs-focus-ring-color: #fff;
+
+  color: #fff;
+  background-color: var(--bs-primary);
+  border-color: var(--bs-primary);
+}
