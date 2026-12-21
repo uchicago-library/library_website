@@ -49,6 +49,51 @@ class Builder:
     def __init__(self, site):
         self.site = site
         self.root_path = site.root_page.url_path
+        self.card_images = {}
+
+    @staticmethod
+    def link_key(link_page=None, link_external=""):
+        """A link's identity: its page id, else its address without the host."""
+        if link_page:
+            return ("page", int(link_page))
+        if link_external:
+            path = link_external.split("://", 1)[-1]
+            path = "/" + path.split("/", 1)[1] if "/" in path else "/"
+            return ("url", path.rstrip("/") or "/")
+        return None
+
+    def learn_card_images(self, page):
+        """
+        The images the page's linked images and link cards had, by link,
+        from its current body and every revision, newest first (review
+        round 22): a card this command writes takes the image of an old one
+        that linked to the same place, so the page keeps its pictures.
+        """
+        self.card_images = {}
+
+        def walk(value):
+            if isinstance(value, dict):
+                image = value.get("image")
+                key = self.link_key(
+                    value.get("link_page"), value.get("link_external") or ""
+                )
+                if isinstance(image, int) and key and key not in self.card_images:
+                    self.card_images[key] = image
+                for child in value.values():
+                    walk(child)
+            elif isinstance(value, list):
+                for child in value:
+                    walk(child)
+
+        walk(list(page.body.raw_data) if page.body else [])
+        for revision in page.revisions.order_by("-created_at"):
+            body = revision.content.get("body")
+            if isinstance(body, str):
+                try:
+                    body = json.loads(body)
+                except ValueError:
+                    continue
+            walk(body)
 
     def page(self, path):
         """The live page at a path on the default site, or None."""
@@ -73,12 +118,24 @@ class Builder:
         }
 
     def card(self, title, where, description="", icon=""):
+        target = self.target(where)
+        # The old card's image for the same link, by page or by path, if it
+        # had one; the icon shows only without an image.
+        keys = [
+            self.link_key(target["link_page"], target["link_external"]),
+            (
+                self.link_key(link_external=PRODUCTION + where.split("?")[0])
+                if where.startswith("/")
+                else None
+            ),
+        ]
+        image = next((self.card_images[k] for k in keys if k in self.card_images), None)
         return dict(
             title=title,
             description=description,
-            image=None,
+            image=image,
             icon=icon,
-            **self.target(where),
+            **target,
         )
 
     @staticmethod
@@ -610,6 +667,7 @@ class Command(BaseCommand):
                 found.specific.save_revision(user=user, log_action=False)
                 page.refresh_from_db()
             previous = page.latest_revision_id
+            b.learn_card_images(page)
             note = BUILDERS[key](b, page)
             # Validate the body as the editor would, before saving.
             page.body.stream_block.clean(page.body)
