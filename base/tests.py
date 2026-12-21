@@ -1418,7 +1418,7 @@ class TestDesignSystemBase(TestCase):
 
     def test_news_category_colours_are_stable_and_never_maroon_or_red(self):
         colours = {badge_color(name) for name in ["Exhibits", "Research", "Events"]}
-        self.assertTrue(colours <= {"info", "success", "warning", "secondary"})
+        self.assertTrue(colours <= {"lake", "ivy", "violet", "terracotta", "goldenrod"})
         self.assertEqual(badge_color("Exhibits"), badge_color("Exhibits"))
 
     # Partials

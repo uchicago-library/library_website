@@ -10,7 +10,7 @@
   <ul class="list-unstyled d-flex flex-wrap gap-1 mb-2" aria-label="Categories">
     {% for name in categories|slice:":3" %}
       {% with color=name|badge_color %}
-        <li class="badge bg-{{ color }}-subtle text-{{ color }}-emphasis border border-{{ color }}-subtle">{{ name }}</li>
+        <li class="badge badge-tint-{{ color }}">{{ name }}</li>
       {% endwith %}
     {% endfor %}
   </ul>

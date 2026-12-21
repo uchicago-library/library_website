@@ -10,11 +10,10 @@ def get_author(author, text, maintainer):
     return {"author": author, "text": text, "maintainer": maintainer}
 
 
-# Theme colours for category badges, drawn as tints: bg-*-subtle with
-# text-*-emphasis and border-*-subtle (review round 22; Components › Badges).
-# Maroon is left out (it is for calls to action) and so is red (it reads as
-# an error). NewsFeed.js keeps the same list, in the same order.
-BADGE_COLORS = ("info", "success", "warning", "secondary")
+# Brand colours for category badges, as tints: .badge-tint-* in the design
+# system (components/_badge.scss; review round 22). Maroon and brick are
+# left out there. NewsFeed.js keeps the same list, in the same order.
+BADGE_COLORS = ("lake", "ivy", "violet", "terracotta", "goldenrod")
 
 
 @register.filter

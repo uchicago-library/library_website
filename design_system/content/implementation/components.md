@@ -240,7 +240,7 @@ A web exhibit or a conference can have its own display font and accent colour, t
 ## Badges
 
 - A badge's colour only repeats what its text, or the text around it, already says.
-- Tags, such as news categories, can take varied colours that mean nothing, as light tints: `.badge.bg-info-subtle.text-info-emphasis.border.border-info-subtle`, or the same with `success`, `warning` or `secondary`, picked from the tag's name so a tag has the same colour everywhere (`badge_color` in `lib_news/templatetags/lib_news_tags.py`). Tints, not solid fills: several sit on each card, and solid ones outweigh the title. Not `primary` (maroon is for calls to action) or `danger` (it reads as an error). The four are in the [Components demo](/design/demos/components/#demo-cards).
+- Tags, such as news categories, can take varied colours that mean nothing, as light tints of the brand colours: `.badge.badge-tint-lake`, `-ivy`, `-violet`, `-terracotta` or `-goldenrod` (`components/_badge.scss`). The colour is picked from the tag's name, so a tag has the same colour everywhere: `badge_color` in `lib_news/templatetags/lib_news_tags.py`, mirrored in `lib_news/js/NewsFeed.js`. Tints, not solid fills: several sit on each card, and solid ones outweigh the title. Maroon (calls to action) and brick (it reads as an error) are left out. All five are in the [Components demo](/design/demos/components/#demo-cards).
 - **Subjects** are linked tags: `<ul class="tag-list">` of `<li><a class="tag">`, small neutral pills, used wherever subjects are listed (the staff directory, collections, exhibits, staff profiles). Neutral, because a listing shows several per item and colour would add noise. Give the list an `aria-label`, such as "Subjects".
 
 ## Navigation

@@ -28,7 +28,7 @@ const FALLBACK_IMG = DOM_ELEMENT.getAttribute('data-fallback-img') || ''
 const FFID = Math.trunc(DOM_ELEMENT.getAttribute('data-first-feature-id'))
 
 // The same colours, in the same order, as lib_news_tags.BADGE_COLORS.
-const BADGE_COLORS = ['info', 'success', 'warning', 'secondary']
+const BADGE_COLORS = ['lake', 'ivy', 'violet', 'terracotta', 'goldenrod']
 
 const CRC_TABLE = [...Array(256).keys()].map(n => {
   let c = n
@@ -107,17 +107,11 @@ const Article = ({ item, position }) => (
             className="list-unstyled d-flex flex-wrap gap-1 mb-2"
             aria-label="Categories"
           >
-            {item.categories.slice(0, 3).map(name => {
-              const color = badgeColor(name)
-              return (
-                <li
-                  className={`badge bg-${color}-subtle text-${color}-emphasis border border-${color}-subtle`}
-                  key={name}
-                >
-                  {name}
-                </li>
-              )
-            })}
+            {item.categories.slice(0, 3).map(name => (
+              <li className={`badge badge-tint-${badgeColor(name)}`} key={name}>
+                {name}
+              </li>
+            ))}
           </ul>
         )}
         <h2 className="h5 card-title mb-0">
