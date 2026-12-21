@@ -1723,6 +1723,12 @@ class ParagraphBlock(ShortLabelStructBlock):
 
     class Meta:
         icon = "pilcrow"
+        # Shown as "Rich text" since review round 21; the block keeps its
+        # stored name, "paragraph". Meta options aren't in migrations.
+        label = "Rich text"
+        description = (
+            "Formatted text: paragraphs, headings, lists, links, images and embeds."
+        )
         form_classname = "paragraph-block struct-block"
         template = "base/blocks/paragraph.html"
 
@@ -2421,6 +2427,12 @@ Use <em>text</em> for italics, <strong>text</strong> for bold, and \
 
     class Meta:
         required = False
+        # Above the blocks in the editor (review round 21). A Meta option,
+        # so it's not in the migrations; subclasses inherit it.
+        help_text = (
+            "Use the Rich text block for fully formatted text, including "
+            "headings, lists, links and more."
+        )
 
 
 class StandardBodyFields(DefaultBodyFields):
