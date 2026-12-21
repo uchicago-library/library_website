@@ -72,37 +72,48 @@
   {% if view == 'subjects' %}
     {% include 'lib_collections/header_subject.html' %}
     <h2>Subjects</h2>
-    <ul class="list-unstyled" data-ga-subcategory="Subjects">
+    {# Cards, so the list scans (review round 21): the subject, what it   #}
+    {# links to, and the broader subjects it belongs to in the footer.    #}
+    <ul class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 list-unstyled" data-ga-subcategory="Subjects">
       {% for s in subjects %}
         {% if s.see_also %}
-          <li class="py-2 border-bottom">
-            <strong>{{ s.name }}</strong>: see <a href="/collex/subjects/#subject-{{ s.see_also|slugify }}"><span class="visually-hidden">{{ s.name }} is classified under </span>{{ s.see_also }}</a>
+          <li class="col">
+            <div class="card h-100 bg-body-tertiary border-0">
+              <div class="card-body">
+                <h3 class="h6 card-title mt-0">{{ s.name }}</h3>
+                <p class="card-text small mb-0">See <a href="/collex/subjects/#subject-{{ s.see_also|slugify }}"><span class="visually-hidden">{{ s.name }} is classified under </span>{{ s.see_also }}</a></p>
+              </div>
+            </div>
           </li>
         {% else %}
-          <li class="py-3 border-bottom" id="subject-{{ s.name|slugify }}">
-            <h3 class="h5 mb-2">{{ s.name }}</h3>
-            <ul class="list-inline mb-1">
-              {% if s.has_collecting_area %}
-                <li class="list-inline-item"><a href="{{ s.collecting_area_url }}"><i class="fa-solid fa-layer-group fa-fw me-1" aria-hidden="true"></i>Collecting area<span class="visually-hidden">: {{ s.name }}</span></a></li>
+          <li class="col" id="subject-{{ s.name|slugify }}">
+            <article class="card h-100">
+              <div class="card-body">
+                <h3 class="h5 card-title mt-0">{{ s.name }}</h3>
+                <ul class="list-unstyled mb-0">
+                  {% if s.has_collecting_area %}
+                    <li><a href="{{ s.collecting_area_url }}"><i class="fa-solid fa-layer-group fa-fw me-1" aria-hidden="true"></i>Collecting area<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                  {% endif %}
+                  {% if s.has_subject_specialists %}
+                    <li><a href="/about/directory/staff/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-user-group fa-fw me-1" aria-hidden="true"></i>Subject specialists<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                  {% endif %}
+                  {% if s.has_exhibits %}
+                    <li><a href="/collex/exhibits/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-image fa-fw me-1" aria-hidden="true"></i>Exhibits<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                  {% endif %}
+                  {% if s.has_collections %}
+                    <li><a href="/collex/collections/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-box-archive fa-fw me-1" aria-hidden="true"></i>Collections<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                  {% endif %}
+                  {% if s.libguide_url %}
+                    <li><a href="{{ s.libguide_url }}"><i class="fa-solid fa-compass fa-fw me-1" aria-hidden="true"></i>Subject guide<span class="visually-hidden">: {{ s.name }}</span></a></li>
+                  {% endif %}
+                </ul>
+              </div>
+              {% if s.parents %}
+                <div class="card-footer small text-body-secondary">Part of
+                  {% for p in s.parents %}<a href="#subject-{{ p|slugify }}"><span class="visually-hidden">{{ s.name }} is part of </span>{{ p }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+                </div>
               {% endif %}
-              {% if s.has_subject_specialists %}
-                <li class="list-inline-item"><a href="/about/directory/staff/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-user-group fa-fw me-1" aria-hidden="true"></i>Subject specialists<span class="visually-hidden">: {{ s.name }}</span></a></li>
-              {% endif %}
-              {% if s.has_exhibits %}
-                <li class="list-inline-item"><a href="/collex/exhibits/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-image fa-fw me-1" aria-hidden="true"></i>Exhibits<span class="visually-hidden">: {{ s.name }}</span></a></li>
-              {% endif %}
-              {% if s.has_collections %}
-                <li class="list-inline-item"><a href="/collex/collections/?subject={{ s.name|urlencode }}"><i class="fa-solid fa-box-archive fa-fw me-1" aria-hidden="true"></i>Collections<span class="visually-hidden">: {{ s.name }}</span></a></li>
-              {% endif %}
-              {% if s.libguide_url %}
-                <li class="list-inline-item"><a href="{{ s.libguide_url }}"><i class="fa-solid fa-compass fa-fw me-1" aria-hidden="true"></i>Subject guide<span class="visually-hidden">: {{ s.name }}</span></a></li>
-              {% endif %}
-            </ul>
-            {% if s.parents %}
-              <p class="small text-muted mb-0">Part of
-                {% for p in s.parents %}<a href="#subject-{{ p|slugify }}"><span class="visually-hidden">{{ s.name }} is part of </span>{{ p }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
-              </p>
-            {% endif %}
+            </article>
           </li>
         {% endif %}
       {% endfor %}
