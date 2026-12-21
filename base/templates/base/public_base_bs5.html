@@ -93,14 +93,20 @@
     {% comment %}
       The right sidebar renders first, into right_sidebar_html: the page type's
       own widgets (the right_sidebar block), then the shared ones
-      (base/includes/bs5/sidebar.html). The page has the sidebar exactly when
+      (base/includes/bs5/sidebar.html), with the quick links callout, when
+      there is one, as its own box above them (sidebar_callout.html, review
+      round 22). The page has the sidebar exactly when
       something rendered (review rounds 18 and 19). Blocks in the body read it
       too (page_has_sidebar).
     {% endcomment %}
-    {% capture as right_sidebar_html %}
+    {% capture as sidebar_callout_html %}
+      {% include "base/includes/bs5/sidebar_callout.html" %}
+    {% endcapture %}
+    {% capture as sidebar_widgets_html %}
       {% block right_sidebar %}{% endblock %}
       {% include "base/includes/bs5/sidebar.html" %}
     {% endcapture %}
+    {% capture as right_sidebar_html %}{{ sidebar_callout_html }}{{ sidebar_widgets_html }}{% endcapture %}
 
     {% block banner %}
       {% if not has_left_sidebar and not right_sidebar_html and not wide_layout %}{% firstof "yes" as single_column %}{% endif %}
@@ -247,10 +253,13 @@
                 </main>
 
                 {% if right_sidebar_html %}
-                  <aside class="col-lg-4" aria-label="Related" data-ga-category="Sidebar">
-                    <div class="sidebar p-4 rounded d-flex flex-column gap-4">
-                      {{ right_sidebar_html }}
-                    </div>
+                  <aside class="col-lg-4 d-flex flex-column gap-4" aria-label="Related" data-ga-category="Sidebar">
+                    {{ sidebar_callout_html }}
+                    {% if sidebar_widgets_html %}
+                      <div class="sidebar p-4 rounded d-flex flex-column gap-4">
+                        {{ sidebar_widgets_html }}
+                      </div>
+                    {% endif %}
                   </aside>
                 {% endif %}
               </div>

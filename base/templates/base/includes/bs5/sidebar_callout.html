@@ -1,0 +1,10 @@
+{% comment %}
+  The quick links as a callout ("Change to callout"): a maroon box of its
+  own above the sidebar's grey one, inside the same <aside> (review round
+  22). The base renders it into sidebar_callout_html.
+
+  Context: the page's own (self).
+{% endcomment %}
+{% if self.has_quicklinks and self.change_to_callout and self.specific.content_type.model != "libnewspage" %}
+  {% include "base/includes/bs5/sidebar/quicklinks.html" with title=self.quicklinks_title body=self.quicklinks more_url=self.view_more_link more_label=self.view_more_link_label callout=True only %}
+{% endif %}

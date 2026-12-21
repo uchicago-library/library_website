@@ -8,6 +8,13 @@
   border-radius: var(--bs-border-radius-lg);
   padding: $spacer;
   background-color: var(--bs-body-bg);
+
+  // No gap under the last thing in it, even inside a wrapper such as rich
+  // text's.
+  > :last-child,
+  > :last-child > :last-child {
+    margin-bottom: 0;
+  }
 }
 
 /// Modifier for `.panel` that draws the border in maroon, marking the one

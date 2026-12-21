@@ -16,8 +16,9 @@
   {% include "base/includes/bs5/sidebar/reusable_content.html" with items=reusable_content only %}
 {% endif %}
 
-{% if self.has_quicklinks and self.specific.content_type.model != "libnewspage" %}
-  {% include "base/includes/bs5/sidebar/quicklinks.html" with title=self.quicklinks_title body=self.quicklinks more_url=self.view_more_link more_label=self.view_more_link_label callout=self.change_to_callout only %}
+{# As a callout, the quick links are their own box: sidebar_callout.html. #}
+{% if self.has_quicklinks and not self.change_to_callout and self.specific.content_type.model != "libnewspage" %}
+  {% include "base/includes/bs5/sidebar/quicklinks.html" with title=self.quicklinks_title body=self.quicklinks more_url=self.view_more_link more_label=self.view_more_link_label only %}
 {% endif %}
 
 {% if self.has_granular_hours %}

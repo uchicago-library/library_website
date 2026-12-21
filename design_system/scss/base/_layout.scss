@@ -14,3 +14,11 @@
 .clear-both {
   clear: both;
 }
+
+/// `.list-unstyled` for the bulleted lists inside an element, such as rich
+/// text whose lists can't take a class: no bullets, no indent. The sidebar's
+/// quick links use it (review round 22). Numbered lists keep their numbers.
+.list-unstyled-within ul {
+  padding-left: 0;
+  list-style: none;
+}
