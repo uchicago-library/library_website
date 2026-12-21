@@ -107,11 +107,17 @@ const Article = ({ item, position }) => (
             className="list-unstyled d-flex flex-wrap gap-1 mb-2"
             aria-label="Categories"
           >
-            {item.categories.slice(0, 3).map(name => (
-              <li className={`badge text-bg-${badgeColor(name)}`} key={name}>
-                {name}
-              </li>
-            ))}
+            {item.categories.slice(0, 3).map(name => {
+              const color = badgeColor(name)
+              return (
+                <li
+                  className={`badge bg-${color}-subtle text-${color}-emphasis border border-${color}-subtle`}
+                  key={name}
+                >
+                  {name}
+                </li>
+              )
+            })}
           </ul>
         )}
         <h2 className="h5 card-title mb-0">

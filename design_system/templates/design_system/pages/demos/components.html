@@ -210,6 +210,10 @@
           <div class="col-md-6">
             <article class="card h-100">
               <div class="card-body">
+                <ul class="list-unstyled d-flex flex-wrap gap-1 mb-2" aria-label="Categories">
+                  <li class="badge bg-info-subtle text-info-emphasis border border-info-subtle">Exhibits</li>
+                  <li class="badge bg-success-subtle text-success-emphasis border border-success-subtle">Research</li>
+                </ul>
                 <h4 class="card-title">Printing the City</h4>
                 <p class="card-text">Chicago's printers and publishers, from the Great Fire to the World's Fair.</p>
                 <a href="#demo-cards" class="stretched-link" data-ga-label="Exhibition">About Printing the City</a>
@@ -219,6 +223,10 @@
           <div class="col-md-6">
             <article class="card h-100">
               <div class="card-body">
+                <ul class="list-unstyled d-flex flex-wrap gap-1 mb-2" aria-label="Categories">
+                  <li class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">Events</li>
+                  <li class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">Collections</li>
+                </ul>
                 <h4 class="card-title">Letters Home</h4>
                 <p class="card-text">Correspondence from students abroad, 1890 to 1960.</p>
                 <a href="#demo-cards" class="stretched-link" data-ga-label="Exhibition">About Letters Home</a>
@@ -226,7 +234,7 @@
             </article>
           </div>
         </div>
-        <span class="element-label badge">.card</span>
+        <span class="element-label badge">.card, category badges (.bg-*-subtle)</span>
       </div>
 
       <div class="element-with-label mt-5" id="demo-pagination">
@@ -292,6 +300,9 @@
     </div>
     <div data-target="#demo-hours" data-category="responsive" data-title="Responsive table">
       <code>.table-responsive</code> scrolls the table sideways on a narrow screen instead of letting it overflow the layout.
+    </div>
+    <div data-target="#demo-cards" data-category="behavior" data-title="Category colours">
+      The four tints a news category can take. The colour comes from the category's name and means nothing; it only tells neighbouring tags apart.
     </div>
     <div data-target="#demo-hours" data-category="a11y" data-title="Colour is not enough">
       Each badge says its status in words, so the colour only repeats it.

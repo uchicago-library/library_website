@@ -106,7 +106,7 @@
     {% if categories and tagged %}
       <ul class="list-unstyled d-flex flex-wrap gap-1 mb-0" aria-label="Categories">
         {% for cat in tagged %}
-          <li><a href="{{ category_url_base }}{{ cat|slugify }}" class="badge text-bg-{{ cat|badge_color }} text-decoration-none">{{ cat }}</a></li>
+          {% with color=cat|badge_color %}<li><a href="{{ category_url_base }}{{ cat|slugify }}" class="badge bg-{{ color }}-subtle text-{{ color }}-emphasis border border-{{ color }}-subtle text-decoration-none">{{ cat }}</a></li>{% endwith %}
         {% endfor %}
       </ul>
     {% endif %}
