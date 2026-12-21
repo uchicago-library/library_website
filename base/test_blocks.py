@@ -14,7 +14,6 @@ from wagtail.images.models import Image
 from wagtail.images.tests.utils import get_test_image_file
 from wagtail.models import Page
 
-from base.alt_text import page_alt_text_warnings
 from base.models import (
     BlockQuoteBlock,
     ButtonGroupBlock,
@@ -33,7 +32,6 @@ from base.models import (
     VideoEmbedBlock,
     page_has_sidebar,
 )
-from public.models import StandardPage
 from reusable_content.models import ReusableContent
 
 
@@ -557,57 +555,60 @@ class BlockPickerTestCase(TestCase):
 class AltTextTestCase(TestCase):
     """
     Alt text rules ported from the BMRC site (base/alt_text.py). Since review
-    round 4 they warn after saving instead of stopping the save.
+    round 22 they stop the save again, for every image, and a block's alt
+    text no longer falls back to the image library's.
     """
 
     @classmethod
     def setUpTestData(cls):
         cls.image = make_image()
 
-    def warnings(self, *blocks):
-        page = StandardPage(title="Alt", body=list(blocks))
-        return page_alt_text_warnings(page)
-
-    def image_block(self, **fields):
-        block = ImageBlock()
-        return (
-            "image",
-            block.to_python(
-                {"image": self.image.pk, "alignment": "fullwidth", **fields}
-            ),
+    def image_value(self, **fields):
+        return ImageBlock().to_python(
+            {"image": self.image.pk, "alignment": "fullwidth", **fields}
         )
 
-    def test_lazy_alt_text_warns_but_saves(self):
-        for alt in ["IMG_1234.jpg", "photo", "n/a", "https://a.example/x"]:
-            with self.subTest(alt=alt):
-                value = self.image_block(alt_text=alt)
-                ImageBlock().clean(value[1])
-                self.assertEqual(len(self.warnings(value)), 1)
+    def test_lazy_or_missing_alt_text_stops_the_save(self):
+        for alt in ["", "IMG_1234.jpg", "photo", "n/a", "https://a.example/x"]:
+            with self.subTest(alt=alt), self.assertRaises(ValidationError):
+                ImageBlock().clean(self.image_value(alt_text=alt))
 
-    def test_described_or_decorative_images_dont_warn(self):
-        good = self.image_block(alt_text="Students reading in the Harper reading room")
-        decorative = self.image_block(decorative=True)
-        self.assertEqual(self.warnings(good, decorative), [])
-        self.assertIn('alt=""', ImageBlock().render(decorative[1]))
+    def test_described_or_decorative_images_save(self):
+        ImageBlock().clean(
+            self.image_value(alt_text="Students reading in the Harper reading room")
+        )
+        decorative = self.image_value(decorative=True)
+        ImageBlock().clean(decorative)
+        self.assertIn('alt=""', ImageBlock().render(decorative))
 
-    def test_a_blank_alt_falls_back_to_a_good_image_description(self):
-        self.assertEqual(len(self.warnings(self.image_block())), 1)
+    def test_the_image_librarys_alt_text_is_no_excuse(self):
         self.image.description = "The reading room's long oak tables"
         self.image.save()
-        value = self.image_block()
-        self.assertEqual(self.warnings(value), [])
-        html = ImageBlock().render(value[1])
-        self.assertIn('alt="The reading room&#x27;s long oak tables"', html)
+        with self.assertRaises(ValidationError):
+            ImageBlock().clean(self.image_value())
 
-    def test_images_in_rich_text_warn_without_a_real_description(self):
+    def test_images_in_rich_text_need_a_real_description(self):
         block = ParagraphBlock()
         bad = f'<embed embedtype="image" id="{self.image.pk}" alt="DSC_0042.JPG" format="left"/>'
-        value = block.to_python({"paragraph": bad})
-        block.clean(value)
-        self.assertEqual(len(self.warnings(("paragraph", value))), 1)
+        with self.assertRaises(ValidationError):
+            block.clean(block.to_python({"paragraph": bad}))
         # Blank alt text marks the image decorative.
-        blank = block.to_python({"paragraph": bad.replace("DSC_0042.JPG", "")})
-        self.assertEqual(self.warnings(("paragraph", blank)), [])
+        block.clean(block.to_python({"paragraph": bad.replace("DSC_0042.JPG", "")}))
+
+    def test_the_prefill_lookup_gives_only_good_library_alt_text(self):
+        from django.contrib.auth import get_user_model
+
+        user = get_user_model().objects.create_superuser("alt", "a@b.c", "pw")
+        self.client.force_login(user)
+        url = f"/admin/image-alt/{self.image.pk}/"
+        self.image.description = "DSC_0042.JPG"
+        self.image.save()
+        self.assertEqual(self.client.get(url).json(), {"alt": ""})
+        self.image.description = "The reading room's long oak tables"
+        self.image.save()
+        self.assertEqual(
+            self.client.get(url).json(), {"alt": "The reading room's long oak tables"}
+        )
 
 
 class ScriptFreeRawHTMLBlockTestCase(TestCase):

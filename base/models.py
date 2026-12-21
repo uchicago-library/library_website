@@ -69,6 +69,7 @@ from wagtailmedia.settings import wagtailmedia_settings
 
 from alerts.utils import get_alert
 from ask_a_librarian.utils import get_unit_chat_link
+from base.alt_text import image_block_alt_error, validate_richtext_images_alt_text
 from base.page_forms import PageOwnersPageForm
 from base.utils import get_hours_and_location
 from library_website.settings import (
@@ -947,21 +948,31 @@ class ReusableContentBlock(StructBlock):
 
 class CheckedRichTextBlock(RichTextBlock):
     """
-    Rich text whose images should have alt text that describes them, when
-    they have any (base/alt_text.py). Blank alt text marks an image
-    decorative. Checked after saving, as a warning (page_alt_text_warnings),
-    since review round 4.
+    Rich text whose images need alt text that describes them, when they have
+    any (base/alt_text.py). Blank alt text marks an image decorative. An
+    error on save again since review round 22.
     """
+
+    def clean(self, value):
+        value = super().clean(value)
+        validate_richtext_images_alt_text(value)
+        return value
 
 
 class AltTextMixin:
     """
-    Alt text for an image block, as on the BMRC site: the block needs alt
-    text that describes the image, or to be marked decorative, or the image
-    needs a description in the image library to fall back to. A marker:
-    since review round 4 a problem is a warning after saving
-    (page_alt_text_warnings in base/alt_text.py), not an error.
+    Alt text for an image block, as on the BMRC site: the block needs its
+    own alt text that describes the image, or to be marked decorative. An
+    error on save, for every image, since review round 22. Choosing an image
+    fills a blank alt text field from the image library (image_alt_prefill.js).
     """
+
+    def clean(self, value):
+        value = super().clean(value)
+        error = image_block_alt_error(value)
+        if error:
+            raise StructBlockValidationError(block_errors={"alt_text": error})
+        return value
 
 
 # The banner's image: wide enough for a full-width banner on a large screen
@@ -1082,8 +1093,9 @@ class ImageBlock(AltTextMixin, ShortLabelStructBlock):
     citation = CharBlock(required=False, help_text="Who made the image.")
     alt_text = CharBlock(
         required=False,
-        help_text="What the image shows, for people who can't see it. Leave "
-        "blank to use the image's description from the image library.",
+        help_text="What the image shows, for people who can't see it. Filled "
+        "in from the image library when you choose the image; make it fit "
+        "this page.",
     )
     decorative = BooleanBlock(
         required=False,
@@ -1122,8 +1134,9 @@ class ColumnImageBlock(AltTextMixin, ShortLabelStructBlock):
     citation = CharBlock(required=False, help_text="Who made the image.")
     alt_text = CharBlock(
         required=False,
-        help_text="What the image shows, for people who can't see it. Leave "
-        "blank to use the image's description from the image library.",
+        help_text="What the image shows, for people who can't see it. Filled "
+        "in from the image library when you choose the image; make it fit "
+        "this page.",
     )
     decorative = BooleanBlock(
         required=False,
@@ -1162,8 +1175,9 @@ class SoloImage(AltTextMixin, ShortLabelStructBlock):
     )
     alt_text = CharBlock(
         required=False,
-        help_text="What the image shows, for people who can't see it. Leave "
-        "blank to use the image's description from the image library.",
+        help_text="What the image shows, for people who can't see it. Filled "
+        "in from the image library when you choose the image; make it fit "
+        "this page.",
     )
     decorative = BooleanBlock(
         required=False,

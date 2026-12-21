@@ -2,10 +2,13 @@
 Alt text checks, ported from the BMRC site (bmrc/streams/validators.py) in
 review round 3 of #1109.
 
-An image block is valid when it's marked decorative, or its alt text passes
-validate_alt_text, or its alt text is blank and the image's own description
-(Wagtail's default alt text, set in the image library) passes. Images in
-rich text are checked when they have alt text; blank means decorative.
+An image block saves when it's marked decorative or its own alt text
+passes validate_alt_text (review round 22: an error again, for every image,
+old or new, with no fallback to the image library). Choosing an image fills
+a blank alt text field from the image library's alt text
+(base/js/admin/image_alt_prefill.js, through image_alt_view). Images in rich
+text are checked when they have alt text; blank means decorative, which
+Wagtail's own image dialog asks about when an image is inserted.
 """
 
 import re
@@ -96,11 +99,8 @@ def image_block_alt_error(value, alt_field="alt_text", decorative_field="decorat
         except ValidationError as error:
             return error
         return None
-    if is_valid_alt_text(getattr(image, "description", "")):
-        return None
     return ValidationError(
-        "Describe what the image shows, or mark it as decorative. It can be "
-        "left blank once the image has a description in the image library.",
+        "Describe what the image shows, or mark it as decorative.",
         code="alt_text_required",
     )
 
@@ -133,26 +133,17 @@ def validate_richtext_images_alt_text(value):
             )
 
 
-def page_alt_text_warnings(page):
+def image_alt_view(request, image_id):
     """
-    The alt text problems in a page's StreamFields, as sentences for a
-    warning after saving. Since review round 4 they warn rather than stop
-    the save: about 10,000 existing pages would otherwise refuse to save
-    until every old image was fixed.
+    The image library's alt text for one image, as JSON, when it passes
+    validate_alt_text, else "": what image_alt_prefill.js copies into a blank
+    alt text field when an editor chooses the image. An admin URL, so only
+    signed-in editors reach it.
     """
-    from base.models import AltTextMixin, CheckedRichTextBlock
-    from base.streams import walk_page_blocks
+    from django.http import JsonResponse
+    from django.shortcuts import get_object_or_404
+    from wagtail.images import get_image_model
 
-    warnings = []
-    for _field, block, value in walk_page_blocks(page):
-        if isinstance(block, AltTextMixin) and value:
-            error = image_block_alt_error(value)
-            if error:
-                image = value.get("image")
-                warnings.append(f"“{image.title}”: {' '.join(error.messages)}")
-        elif isinstance(block, CheckedRichTextBlock) and value:
-            try:
-                validate_richtext_images_alt_text(value)
-            except ValidationError as error:
-                warnings.append(" ".join(error.messages))
-    return warnings
+    image = get_object_or_404(get_image_model(), pk=image_id)
+    description = (image.description or "").strip()
+    return JsonResponse({"alt": description if is_valid_alt_text(description) else ""})

@@ -192,37 +192,23 @@ hooks.register("after_create_page", warn_about_narrow_banner)
 hooks.register("after_edit_page", warn_about_narrow_banner)
 
 
-def warn_about_alt_text(request, page):
-    """
-    Images whose alt text doesn't describe them (base/alt_text.py): a
-    warning after saving, not an error, so old pages still save (review
-    round 4 of #1109).
-    """
-    from django.contrib import messages
-
-    from base.alt_text import page_alt_text_warnings
-
-    warnings = page_alt_text_warnings(page.specific)
-    if not warnings:
-        return
-    shown = warnings[:5]
-    more = len(warnings) - len(shown)
-    text = "Some images need better alt text. " + " ".join(shown)
-    if more:
-        text += f" And {more} more."
-    messages.warning(request, text)
-
-
-hooks.register("after_create_page", warn_about_alt_text)
-hooks.register("after_edit_page", warn_about_alt_text)
+@hooks.register("insert_global_admin_js")
+def image_alt_prefill_js():
+    """Choosing an image fills a blank alt text field (review round 22)."""
+    return format_html(
+        '<script src="{}" defer></script>',
+        static("base/js/admin/image_alt_prefill.js"),
+    )
 
 
 @hooks.register("register_admin_urls")
 def child_menus_urls():
+    from base.alt_text import image_alt_view
     from base.child_menus import child_menus_view
 
     return [
-        re_path(r"^pages/(\d+)/child-menus/$", child_menus_view, name="child_menus")
+        re_path(r"^pages/(\d+)/child-menus/$", child_menus_view, name="child_menus"),
+        re_path(r"^image-alt/(\d+)/$", image_alt_view, name="image_alt"),
     ]
 
 
