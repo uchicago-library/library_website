@@ -74,13 +74,13 @@
     <h2>Subjects</h2>
     {# Cards, so the list scans (review round 21): the subject, what it   #}
     {# links to, and the broader subjects it belongs to in the footer.    #}
-    <ul class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-3 list-unstyled" data-ga-subcategory="Subjects">
+    <ul class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3 list-unstyled" data-ga-subcategory="Subjects">
       {% for s in subjects %}
         {% if s.see_also %}
           <li class="col">
             <div class="card h-100 bg-body-tertiary border-0">
               <div class="card-body">
-                <h3 class="h6 card-title mt-0">{{ s.name }}</h3>
+                <h3 class="h5 card-title mt-0">{{ s.name }}</h3>
                 <p class="card-text small mb-0">See <a href="/collex/subjects/#subject-{{ s.see_also|slugify }}"><span class="visually-hidden">{{ s.name }} is classified under </span>{{ s.see_also }}</a></p>
               </div>
             </div>
