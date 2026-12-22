@@ -108,7 +108,8 @@ class FeaturedLibraryExpertFields(blocks.StreamBlock):
 # The featured collection's and exhibit's section styles (review round 18):
 # Components › Sections' split and image layouts.
 FEATURED_SECTION_STYLES = [
-    ("split", "Image beside the text"),
+    ("split", "Image on the left"),
+    ("split-end", "Image on the right"),
     ("image", "Text over the image"),
 ]
 

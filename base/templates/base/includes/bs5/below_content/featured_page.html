@@ -2,11 +2,11 @@
 {% comment %}
   The featured collection or the featured exhibit (review rounds 16 to 18):
   a section (Components › Sections). With a thumbnail, the editor picks the
-  layout: the image beside the text (split), stacking only on a phone, or
-  the text over the image. Without one, a plain light band.
+  layout: the image beside the text, on the left (split) or the right
+  (split-end), stacking only on a phone, or the text over the image. Without one, a plain light band.
 
   Context: page (a CollectionPage or ExhibitPage), kind ("collection" or
-  "exhibit"), style ("split" or "image").
+  "exhibit"), style ("split", "split-end" or "image").
 {% endcomment %}
 {% if page.thumbnail and style == "image" %}
   <section class="section section--image" aria-labelledby="featured-{{ kind }}-heading" data-ga-subcategory="Featured {{ kind|title }}">
@@ -18,7 +18,7 @@
     </div>
   </section>
 {% else %}
-  <section class="section section--light{% if page.thumbnail %} section--split{% endif %}" aria-labelledby="featured-{{ kind }}-heading" data-ga-subcategory="Featured {{ kind|title }}">
+  <section class="section section--light{% if page.thumbnail %} section--split{% if style == "split-end" %} section--split-end{% endif %}{% endif %}" aria-labelledby="featured-{{ kind }}-heading" data-ga-subcategory="Featured {{ kind|title }}">
     {% if page.thumbnail %}
       <div class="section__media">
         {% picture page.thumbnail format-{avif,jpeg} fill-{400x400,800x800}-c75 sizes="(min-width: 768px) 260px, 100vw" class="section__image" alt="" %}

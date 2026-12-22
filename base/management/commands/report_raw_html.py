@@ -6,12 +6,16 @@ and re-uploading raw HTML pages (D17), and for checking pages before the
 HTML block refuses new <script> tags.
 
 Lists every live page with a raw HTML block (in any StreamField, nested
-blocks included) or of the raw HTML page type, with how many blocks, their
-size, and whether they hold scripts, inline event handlers, iframes, style
-elements, inline styles, forms or Bootstrap 3 classes. Drafts aren't
-scanned. It never changes content.
+blocks included) or of the raw HTML page type, with when it was last
+edited, how many blocks, their size, and whether they hold scripts, inline
+event handlers, iframes, style elements, inline styles, forms or Bootstrap 3
+classes. Drafts aren't scanned. It never changes content.
+
+Pages last edited more than two years ago are left out, since nobody is
+looking after them (review round 24); --all includes them.
 
     ./manage.py report_raw_html
+    ./manage.py report_raw_html --all
     ./manage.py report_raw_html --scripts-only
     ./manage.py report_raw_html --csv raw_html.csv
 """
@@ -19,8 +23,11 @@ scanned. It never changes content.
 import csv
 import re
 from collections import Counter
+from datetime import timedelta
 
 from django.core.management.base import BaseCommand
+from django.db.models import Q
+from django.utils import timezone
 from wagtail.blocks import RawHTMLBlock
 from wagtail.models import Page
 
@@ -44,6 +51,8 @@ FEATURES = [
 ]
 FEATURE_NAMES = [name for name, _ in FEATURES]
 
+STALE_AFTER = timedelta(days=2 * 365)
+
 
 class Command(BaseCommand):
     help = "Lists live pages with raw HTML, and what the HTML holds."
@@ -55,11 +64,24 @@ class Command(BaseCommand):
             action="store_true",
             help="Only pages whose raw HTML has a <script> tag.",
         )
+        parser.add_argument(
+            "--all",
+            action="store_true",
+            help="Include pages last edited more than two years ago.",
+        )
 
     def handle(self, *args, **options):
         rows = []
         totals = Counter()
-        for page in Page.objects.live().specific().iterator():
+        pages = Page.objects.live()
+        if not options["all"]:
+            # A page with no revision has no edit date; keep it in view.
+            cutoff = timezone.now() - STALE_AFTER
+            pages = pages.filter(
+                Q(latest_revision_created_at__gte=cutoff)
+                | Q(latest_revision_created_at__isnull=True)
+            )
+        for page in pages.specific().iterator():
             html = [
                 (field, value)
                 for field, block, value in walk_page_blocks(page)
@@ -81,6 +103,11 @@ class Command(BaseCommand):
                     "type": type(page).__name__,
                     "title": page.title,
                     "url": page.full_url or page.url_path,
+                    "last edited": (
+                        page.latest_revision_created_at.date().isoformat()
+                        if page.latest_revision_created_at
+                        else ""
+                    ),
                     "fields": ", ".join(sorted({field for field, _ in html})),
                     "blocks": len(html),
                     "characters": len(text),
@@ -90,10 +117,12 @@ class Command(BaseCommand):
 
         for row in rows:
             self.stdout.write(
-                f"{row['id']}\t{row['type']}\t{row['url']}\t{row['blocks']} "
+                f"{row['id']}\t{row['type']}\t{row['url']}\t{row['last edited']}"
+                f"\t{row['blocks']} "
                 f"block(s), {row['characters']} characters\t{row['holds']}"
             )
-        self.stdout.write(f"\n{totals['pages']} live pages with raw HTML.")
+        scope = "" if options["all"] else ", edited in the last two years"
+        self.stdout.write(f"\n{totals['pages']} live pages with raw HTML{scope}.")
         for name in FEATURE_NAMES:
             if totals[name]:
                 self.stdout.write(f"  {totals[name]} with: {name}")

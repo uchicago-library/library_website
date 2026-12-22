@@ -89,6 +89,7 @@ A section's heading can link to the full listing it previews, such as a page's N
 - **The heading must name where the link goes:** "News" for the news, "Workshops & Events" for the calendar. A screen reader announces it as a link with the heading's text, so a heading that names something else ("Explore") makes a vague link. Where the destination differs from what the heading says, keep a separate link with its own text.
 - One link per heading, around the whole heading text. Don't link part of a heading.
 - Widgets that feature a single item, such as an expert or a research guide, don't link their heading to a listing: the item itself is the link.
+- A widget whose rich text is only ever lists of links, such as the sidebar's quick links, wraps it in `.link-list`: no bullets or indent, and no underline until hover or focus. The rich text can't take a class, and `.list-unstyled` works only on the list itself. Never on rich text that puts links in sentences, where the underline is what marks them.
 - A sidebar widget's "View all" link, under its list (such as Hours Today's "View all library hours"), is a small default button, `.btn.btn-default.btn-sm`, or `.btn-light` on a `.panel-highlight`. Sidebar headings are small (`.h5`) and the widgets sit close together, so a linked heading would be easy to miss there.
 
 ```html
