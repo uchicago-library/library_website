@@ -1,0 +1,16 @@
+{% comment %}
+  Workshops & Events, from the page's LiveWhale JSON feed, in the main column
+  since review round 16. library_website.js (renderEvents, with
+  events_feed.js) replaces #events-target with the upcoming events as an
+  event list (Components › Event Lists), or with "There are no upcoming
+  events." The feed's /max/ sets how many. The heading links to the full
+  calendar (Components › Heading Links, review round 18).
+
+  Context: feed_url (the page's events_feed_url).
+{% endcomment %}
+<section data-ga-subcategory="Workshops & Events Widget" aria-labelledby="events-heading">
+  <h2 id="events-heading"><a class="heading-link" href="/about/news-events/events/" data-ga-label="View full calendar">Workshops &amp; Events<i class="fa-solid fa-arrow-right heading-link__icon" aria-hidden="true"></i></a></h2>
+  <div id="events" data-events-feed="{{ feed_url }}" data-events-layout="list" aria-live="polite">
+    <p id="events-target" class="text-body-secondary">Loading events…</p>
+  </div>
+</section>

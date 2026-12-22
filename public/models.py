@@ -18,23 +18,26 @@ from wagtail.admin.panels import (
 from wagtail.api import APIField
 from wagtail.blocks import RichTextBlock
 from wagtail.fields import RichTextField, StreamField
+from wagtail.images.blocks import ImageChooserBlock
 from wagtail.images.models import Image
 from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 
 from base.models import (
+    BANNER_IMAGE_HELP,
     Address,
     CarouselItem,
-    DefaultBodyFields,
     Email,
     IconLinkItem,
     LinkBlock,
     PhoneNumber,
     PublicBasePage,
-    RawHTMLBlock,
     RawHTMLBodyField,
     ReusableContentBlock,
+    ScriptFreeRawHTMLBlock,
     SocialMediaFields,
+    StandardBodyFields,
+    widget_tabs,
 )
 from base.utils import unfold
 from public.utils import get_features
@@ -58,9 +61,13 @@ class FeaturedLibraryExpertBaseBlock(blocks.StructBlock):
     Base streamfield block for "Featured Library Experts".
     """
 
-    library_expert = blocks.PageChooserBlock(  # In the future Wagtail plans to allow the limiting of PageChooserBlock by page type. This will improve when we have that.
+    # Staff pages only (review round 16): the widget reads the staff page's
+    # photo and email. Values stored before then that aren't staff pages
+    # are skipped (StandardPage.expert_from_block).
+    library_expert = blocks.PageChooserBlock(
+        page_type="staff.StaffPage",
         required=False,
-        help_text="Be sure to select a StaffPage (not a StaffPublicPage)",
+        help_text="A staff page, from the staff directory.",
     )
     libguides = blocks.ListBlock(LinkBlock(), icon="link")
 
@@ -96,6 +103,71 @@ class FeaturedLibraryExpertFields(blocks.StreamBlock):
         required=False,
         template="public/blocks/featured_library_expert.html",
     )
+
+
+# The featured collection's and exhibit's section styles (review round 18):
+# Components › Sections' split and image layouts.
+FEATURED_SECTION_STYLES = [
+    ("split", "Image on the left"),
+    ("split-end", "Image on the right"),
+    ("image", "Text over the image"),
+]
+
+
+def live_or_none(page):
+    """The page if it's published, else None: a featured page left as a draft."""
+    return page if page is not None and page.live else None
+
+
+def latest_collection():
+    """The collection published last that has a thumbnail, or None."""
+    from lib_collections.models import CollectionPage
+
+    return (
+        CollectionPage.objects.live()
+        .filter(thumbnail__isnull=False)
+        .order_by("-first_published_at")
+        .first()
+    )
+
+
+def latest_exhibit():
+    """
+    The current exhibit (open today) that opened last, or None. Exhibits
+    with a thumbnail come first.
+    """
+    from lib_collections.models import get_current_exhibits
+
+    current = get_current_exhibits().order_by("-exhibit_open_date")
+    return current.filter(thumbnail__isnull=False).first() or current.first()
+
+
+class FeaturedSubjectGuideBlock(blocks.StructBlock):
+    """
+    One research guide for the "Featured research guide" widget below the
+    content (review round 16). Dates are optional: a guide with dates shows
+    while they include today; otherwise the first guide without dates shows.
+    """
+
+    title = blocks.CharBlock(max_length=120)
+    url = blocks.URLBlock(label="Link", help_text="The guide's address.")
+    description = blocks.TextBlock(
+        required=False,
+        help_text="A sentence or two on what the guide helps with.",
+    )
+    image = ImageChooserBlock(
+        required=False, help_text="Optional. Shown above the title; decorative."
+    )
+    start_date = blocks.DateBlock(required=False)
+    end_date = blocks.DateBlock(required=False)
+
+    class Meta:
+        icon = "doc-full"
+        label = "Research guide"
+
+
+class FeaturedSubjectGuideFields(blocks.StreamBlock):
+    guide = FeaturedSubjectGuideBlock()
 
 
 class StandardPageSidebarReusableContent(Orderable, models.Model):
@@ -145,7 +217,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
 
     # Page content
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
     )
 
@@ -165,13 +237,60 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         max_length=100, blank=True, verbose_name="View More Link Label"
     )
 
-    # Featured collections
+    # Featured collection and, since review round 17, featured exhibit:
+    # each a section in the main column.
     collection_page = models.ForeignKey(
         "lib_collections.CollectionPage",
         null=True,
         blank=True,
         related_name="+",
         on_delete=models.SET_NULL,
+    )
+
+    exhibit_page = models.ForeignKey(
+        "lib_collections.ExhibitPage",
+        null=True,
+        blank=True,
+        related_name="+",
+        on_delete=models.SET_NULL,
+    )
+
+    # Or the latest, picked when the page renders (review round 22):
+    # latest_collection and latest_exhibit.
+    collection_latest = models.BooleanField(
+        default=False,
+        verbose_name="Show the latest collection",
+        help_text="The collection published last that has an image, in place "
+        "of the one chosen below.",
+    )
+    exhibit_latest = models.BooleanField(
+        default=False,
+        verbose_name="Show the latest exhibit",
+        help_text="The current exhibit that opened last, in place of the one "
+        "chosen below.",
+    )
+
+    # How each featured section shows its page's thumbnail (review round 18).
+    collection_style = models.CharField(
+        max_length=10,
+        choices=FEATURED_SECTION_STYLES,
+        default="split",
+        verbose_name="Style",
+    )
+    exhibit_style = models.CharField(
+        max_length=10,
+        choices=FEATURED_SECTION_STYLES,
+        default="split",
+        verbose_name="Style",
+    )
+
+    featured_subject_guides = StreamField(
+        FeaturedSubjectGuideFields(required=False),
+        blank=True,
+        default=[],
+        verbose_name="Featured research guides",
+        help_text="One shows at a time: the first whose dates include today, "
+        "otherwise the first without dates.",
     )
 
     # Featured Library Expert
@@ -217,41 +336,95 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         Page.content_panels
         + [
             FieldPanel("body"),
+            # The banner, on the Content tab since review round 2. Only its
+            # image since round 3: the banner shows the page's title. Stored
+            # banner titles still show on their own page, but can't be
+            # edited (report_banner_titles lists them).
+            MultiFieldPanel(
+                [FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP)],
+                heading="Banner image",
+                classname="collapsed",
+            ),
         ]
         + PublicBasePage.content_panels
     )
 
+    # In the order the widgets show on the page (review round 17): the main
+    # column's from top to bottom, then the sidebar's. widget_tabs puts the
+    # sidebar's on their own tab, in this order.
     widget_content_panels = [
         MultiFieldPanel([FieldPanel("enable_search_widget")], heading="Search Widget"),
-        MultiFieldPanel(
-            [
-                FieldPanel("quicklinks_title"),
-                FieldPanel("quicklinks"),
-                FieldPanel("view_more_link_label"),
-                FieldPanel("view_more_link"),
-                FieldPanel("change_to_callout"),
-            ],
-            heading="Quicklinks",
-        ),
         MultiFieldPanel(
             [
                 FieldPanel("enable_index"),
                 FieldPanel("display_hierarchical_listing"),
             ],
-            heading="Auto-generated Sitemap",
+            heading="List of child pages",
         ),
         MultiFieldPanel(
             [
-                FieldPanel("display_hours_in_right_sidebar"),
+                FieldPanel("cgi_mail_form_thank_you_text"),
+                FieldPanel("cgi_mail_form"),
             ],
-            heading="Granular hours",
+            heading="CGIMail Form",
+        ),
+        # One panel since review round 16: the scheduled experts only show
+        # when the default is set. The "View all experts" link left the
+        # widget in review round 18; expert_link keeps its stored values.
+        MultiFieldPanel(
+            [
+                FieldPanel(
+                    "featured_library_expert_fallback",
+                    heading="Default expert",
+                    help_text="Required for the widget to show. Shown whenever "
+                    "no scheduled expert's dates include today.",
+                ),
+                FieldPanel(
+                    "featured_library_experts",
+                    heading="Scheduled experts",
+                    help_text="Optional. Each shows between its start and end "
+                    "dates, in place of the default.",
+                ),
+            ],
+            heading="Featured Library Expert",
+        ),
+        MultiFieldPanel(
+            [FieldPanel("featured_subject_guides")],
+            heading="Featured Research Guide",
         ),
         MultiFieldPanel(
             [
-                FieldPanel("banner_image"),
-                FieldPanel("banner_title"),
+                FieldPanel("rich_text_heading"),
+                FieldPanel("rich_text"),
+                # The link is the heading's since review round 18, so its
+                # own text (rich_text_link_text) no longer shows.
+                PageChooserPanel(
+                    "rich_text_link", help_text="Optional. Links the heading."
+                ),
+                FieldPanel(
+                    "rich_text_external_link",
+                    help_text="Optional. Links the heading, in place of a page.",
+                ),
+                FieldPanel("link_queue"),
             ],
-            heading="Banner",
+            heading="Rich Text",
+        ),
+        # Below the expert and the research guide since review round 18.
+        MultiFieldPanel(
+            [
+                FieldPanel("collection_latest"),
+                PageChooserPanel("collection_page", "lib_collections.CollectionPage"),
+                FieldPanel("collection_style"),
+            ],
+            heading="Featured Collection",
+        ),
+        MultiFieldPanel(
+            [
+                FieldPanel("exhibit_latest"),
+                PageChooserPanel("exhibit_page", "lib_collections.ExhibitPage"),
+                FieldPanel("exhibit_style"),
+            ],
+            heading="Featured Exhibit",
         ),
         MultiFieldPanel(
             [
@@ -267,31 +440,25 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="News",
         ),
+        InlinePanel("reusable_content", label="Reusable Content Blocks"),
         MultiFieldPanel(
             [
-                FieldPanel("enable_find_spaces"),
-                FieldPanel("book_a_room_link"),
+                FieldPanel("quicklinks_title"),
+                FieldPanel("quicklinks"),
+                FieldPanel("view_more_link_label"),
+                FieldPanel("view_more_link"),
+                FieldPanel("change_to_callout"),
             ],
-            heading="Find Spaces",
+            heading="Quicklinks",
         ),
         MultiFieldPanel(
             [
-                PageChooserPanel("collection_page", "lib_collections.CollectionPage"),
+                FieldPanel("display_hours_in_right_sidebar"),
             ],
-            heading="Featured Collection",
+            heading="Granular hours",
         ),
-        MultiFieldPanel(
-            [
-                FieldPanel("rich_text_heading"),
-                FieldPanel("rich_text"),
-                PageChooserPanel("rich_text_link"),
-                FieldPanel("rich_text_external_link"),
-                FieldPanel("rich_text_link_text"),
-                FieldPanel("link_queue"),
-            ],
-            heading="Rich Text",
-        ),
-        InlinePanel("carousel_items", label="Carousel items"),
+        # The carousel is no longer offered or shown (#1114). Its items stay
+        # stored until after the release; REDESIGN_LOG.md lists the pages.
         MultiFieldPanel(
             [
                 FieldPanel("widget_title"),
@@ -301,16 +468,12 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ],
             heading="Custom Icon Links",
         ),
-        InlinePanel("reusable_content", label="Reusable Content Blocks"),
-        FieldPanel("expert_link"),
-        FieldPanel("featured_library_expert_fallback"),
-        FieldPanel("featured_library_experts"),
         MultiFieldPanel(
             [
-                FieldPanel("cgi_mail_form_thank_you_text"),
-                FieldPanel("cgi_mail_form"),
+                FieldPanel("enable_find_spaces"),
+                FieldPanel("book_a_room_link"),
             ],
-            heading="CGIMail Form",
+            heading="Find Spaces",
         ),
     ] + SocialMediaFields.panels
 
@@ -335,7 +498,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             ObjectList(content_panels, heading="Content"),
             ObjectList(promote_fields, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 
@@ -381,6 +544,19 @@ class StandardPage(PublicBasePage, SocialMediaFields):
                 return False
         return True
 
+    @staticmethod
+    def is_staff_expert(streamblock):
+        """
+        Whether a featured expert block holds a staff page with an email.
+        The chooser only offers staff pages since review round 16; values
+        stored before then can hold any page, and are skipped.
+        """
+        person = streamblock.value.get("library_expert")
+        if person is None:
+            return False
+        staff = person.specific
+        return isinstance(staff, StaffPage) and staff.staff_page_email.exists()
+
     def has_featured_lib_expert_fallback(self):
         """
         Test to see if a page has a "Featured
@@ -390,8 +566,8 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             Boolean
         """
         try:
-            return self.streamblock_has_all_fields(
-                self.featured_library_expert_fallback[0], ["library_expert"]
+            return self.is_staff_expert(
+                self.featured_library_expert_fallback[0]
             ) and self.streamblock_has_link(
                 self.featured_library_expert_fallback[0], "libguides"
             )
@@ -420,14 +596,16 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             # print(block.value.get('library_expert'))
             has_fields = self.streamblock_has_all_fields(
                 block, ["library_expert", "start_date", "end_date"]
-            )
+            ) and self.is_staff_expert(block)
             # Could misfire, just an estimation
             has_links = self.streamblock_has_link(block, "libguides")
+            if not (fallback and has_fields and has_links):
+                continue
             in_range = (
                 block.value.get("start_date") <= today
                 and block.value.get("end_date") >= today
             )
-            if (fallback and (has_fields and has_links)) and in_range:
+            if in_range:
                 return (True, block)
         if fallback:
             return (True, self.featured_library_expert_fallback[0])
@@ -467,6 +645,7 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         profile = public_person.relative_url(current_site) if public_person else None
 
         links = []
+        topics = []
         for guide in libguides:
             link_text = guide["link_text"]
             url = (
@@ -476,12 +655,14 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             )
             html = '<a href="%s">%s</a>' % (url, link_text)
             links.append(html)
+            topics.append({"url": url, "text": link_text})
 
         return {
             "person": person,
             "image": image,
             "profile": profile,
             "links": links,
+            "topics": topics,
             "email": email,
         }
 
@@ -517,15 +698,30 @@ class StandardPage(PublicBasePage, SocialMediaFields):
         Returns:
             boolean
         """
-        fields = [self.collection_page]
-        if self.base_has_right_sidebar():
-            return True
-        elif self.has_social_media:
-            return True
-        elif self.has_find_spaces:
-            return True
-        else:
-            return self.has_field(fields)
+        # The featured collection left the sidebar for a section in the main
+        # column in review round 16.
+        return bool(
+            self.base_has_right_sidebar()
+            or self.has_social_media
+            or self.has_find_spaces
+        )
+
+    def get_featured_subject_guide(self):
+        """
+        The research guide to feature today: the first whose start and end
+        dates include today, otherwise the first without dates. A guide with
+        only one date counts from or until it.
+        """
+        today = date.today()
+        undated = None
+        for block in self.featured_subject_guides:
+            value = block.value
+            start, end = value.get("start_date"), value.get("end_date")
+            if not start and not end:
+                undated = undated or value
+            elif (not start or start <= today) and (not end or end >= today):
+                return value
+        return undated
 
     def get_context(self, request):
         """
@@ -548,7 +744,17 @@ class StandardPage(PublicBasePage, SocialMediaFields):
             context["featured_lib_expert_profile"] = lib_expert_block["profile"]
             context["featured_lib_expert_links"] = lib_expert_block["links"]
             context["email"] = lib_expert_block["email"]
+            context["featured_lib_expert_topics"] = lib_expert_block["topics"]
 
+        context["featured_collection"] = (
+            latest_collection()
+            if self.collection_latest
+            else live_or_none(self.collection_page)
+        )
+        context["featured_exhibit"] = (
+            latest_exhibit() if self.exhibit_latest else live_or_none(self.exhibit_page)
+        )
+        context["featured_subject_guide"] = self.get_featured_subject_guide()
         context["has_search_widget"] = self.enable_search_widget
 
         return context
@@ -609,7 +815,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         [
             ("paragraph", RichTextBlock()),
             ("reusable_content_block", ReusableContentBlock()),
-            ("html", RawHTMLBlock()),
+            ("html", ScriptFreeRawHTMLBlock()),
         ],
         null=True,
         blank=True,
@@ -749,7 +955,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 
@@ -797,38 +1003,20 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         """
         return self.has_any_features()
 
-    def get_features_html(self):
-        """
-        Generate html for the display of "features"
-        on location pages.
-
-        Returns:
-            Html or an empty string
-        """
-        html = '<ul class="features-list">'
-        if self.has_any_features():
-            for item in get_features():
-                field = "self." + item[0]
-                if eval(field):
-                    html += (
-                        '<li><a href="/spaces/?space_type=None&feature=%s">%s %s</a></li>'
-                        % (item[0], item[2], item[1])
-                    )
-            html += "</ul>"
-            return html
-        else:
-            return ""
-
     @property
-    def features_html(self):
+    def feature_list(self):
         """
-        Convenience property to use in templates
-        and custom views.
+        The space's features, for public/includes/features.html: a list
+        of dicts with the field name, label and icon classes.
 
         Returns:
-            string, html
+            list
         """
-        return self.get_features_html()
+        return [
+            {"field": field, "label": label, "icon": icon}
+            for field, label, icon in get_features()
+            if getattr(self, field, False)
+        ]
 
     @property
     def has_right_sidebar(self):
@@ -843,7 +1031,7 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         return (
             self.base_has_right_sidebar()
             or self.has_any_features()
-            or self.has_floorplans
+            or self.has_floorplans()
         )
 
     def has_floorplans(self):
@@ -870,7 +1058,6 @@ class LocationPage(PublicBasePage, Email, Address, PhoneNumber):
         default_image = Image.objects.get(title="Default Placeholder Photo")
 
         context["default_image"] = default_image
-        context["features_html"] = self.get_features_html()
         context["has_floorplans"] = self.has_floorplans()
 
         return context
@@ -1082,6 +1269,10 @@ class StaffPublicPage(PublicBasePage):
                 "profile_picture": s.profile_picture,
                 "staff_page": s,
                 "subjects": get_subjects_html(s.staff_subject_placements.all()),
+                # For the new base, which escapes the names (#1114).
+                "subject_names": [
+                    str(p.subject) for p in s.staff_subject_placements.all()
+                ],
                 "positiontitle": s.position_title,
                 "parent_units": parent_units,
             }
@@ -1121,7 +1312,7 @@ class PublicRawHTMLPage(PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
         ]
     )
 

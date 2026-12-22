@@ -1004,3 +1004,26 @@ class UserActiveStateStaffPagePublishingTestCase(TestCase):
         self.public_page.refresh_from_db()
         self.assertTrue(self.staff_page.live)
         self.assertTrue(self.public_page.live)
+
+
+class LibCalButtonTestCase(TestCase):
+    """The LibCal appointment button (review round 20)."""
+
+    def render(self):
+        from django.template import Context, Template
+
+        template = Template(
+            "{% load staff_tags %}{% libcal_button None 'a@example.com' %}"
+        )
+        with patch(
+            "staff.templatetags.staff_tags.libcal_id_by_email", return_value="7"
+        ):
+            return template.render(Context())
+
+    def test_a_secondary_button_with_an_icon_and_no_mysched_id(self):
+        # The design system restyles button[id^='mysched'] for LibGuides.
+        html = self.render()
+        self.assertNotIn("mysched", html)
+        self.assertIn('data-libcal-uid="7"', html)
+        self.assertIn('class="btn btn-default btn-sm"', html)
+        self.assertIn('class="fa-regular fa-calendar me-1" aria-hidden="true"', html)

@@ -1761,7 +1761,12 @@ td.event-nav {
 }
 
 .btn-reserve {
-  // Reserve a room link
+  // Reserve a room link, added in 2016 (0a084c5b) with the Reservation
+  // choice of the old button block, and used for seat reservations (#412).
+  // Not in the design system: booking is a kind of action, not a level of
+  // emphasis. There, a calendar icon goes before a standard button's label
+  // (design_system/scss/components/_buttons.scss). Removed with this file
+  // (#1128).
   color: #fff !important;
   letter-spacing: 0.1em;
   background-color: #58593f;

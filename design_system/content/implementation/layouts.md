@@ -35,7 +35,7 @@ Put the page title above the row, so it spans the main column and the sidebar in
 
 ## Section navigation
 
-A column of links to the other pages in the current section, on the left. From `lg` it is a column of three; below `lg` it moves into an offcanvas panel opened by an "In this section" button, so the content starts near the top of a phone screen. With a right sidebar too, it collapses at `xl` instead (see below). Mark the current page with `aria-current="page"` as well as `.active`.
+A column of links to the other pages in the current section, on the left. From `lg` it is a column of three; below `lg` it moves into an offcanvas panel opened by an "In this section" button, so the content starts near the top of a phone screen. With a right sidebar too, it collapses at `xl` instead (see below). Give each list `.nav-section`, and mark the current page with `aria-current="page"` as well as `.active`: it gets a maroon bar and bold text. When the current page is deeper than the menu lists, mark the listed page above it `.in-trail` (semibold).
 
 ```html
 <div class="container-lg">
@@ -52,7 +52,7 @@ A column of links to the other pages in the current section, on the left. From `
         </div>
         <div class="offcanvas-body flex-column">
           <nav aria-label="Section">
-            <ul class="nav flex-column"><!-- .nav-item > .nav-link --></ul>
+            <ul class="nav flex-column nav-section"><!-- .nav-item > .nav-link --></ul>
           </nav>
         </div>
       </div>
@@ -100,3 +100,21 @@ Each band spans the viewport while its content stays in the standard container, 
 ```
 
 Use a surface token such as `bg-body-secondary` or `bg-primary` rather than a literal colour. For a dark band, use `text-bg-dark`, sparingly: see [Dark Surfaces](/design/guidelines/color/#dark-surfaces).
+
+For a band that calls visitors to act, with a heading, a sentence or two and buttons, use the [section component](/design/implementation/components/#sections). It has named themes, a photograph layout and a split layout, and spans the viewport only on pages with no sidebar.
+
+## Columns inside the content
+
+Short, parallel pieces of content, such as three services each with a sentence and a button, can sit side by side in the main column. Use Bootstrap's grid with `.row-cols-*`, so every column has the same width, and `.g-4` between them.
+
+- **Below `md` they stack**, in reading order.
+- **Beside a sidebar, two across at most** (`.row-cols-md-2`): the main column is too narrow for more. On a page with no sidebar, three columns stack until `lg` and then go across (two and one would look unfinished); four sit two by two from `md` and go four across from `lg`.
+- **Each column is a short piece**: a heading in its text if it needs one, a paragraph or two, and at most one [button group](/design/implementation/components/#buttons). Long text belongs in one column, where lines keep their length.
+
+```html
+<div class="row row-cols-1 row-cols-lg-3 g-4">
+  <div class="col"><!-- text, then a button group --></div>
+  <div class="col">…</div>
+  <div class="col">…</div>
+</div>
+```

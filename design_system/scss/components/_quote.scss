@@ -1,0 +1,42 @@
+// Quote — a quotation with its attribution: Bootstrap's `figure >
+// blockquote.blockquote` and `figcaption.blockquote-footer`, set apart from
+// the running text. Documented under Components › Quotes.
+
+/// A quotation and its attribution, set apart by a line at its start so it
+/// can't be read as a paragraph of the page's own text. Goes on the `figure`
+/// holding `.blockquote` and `.blockquote-footer`.
+.quote {
+  padding-inline-start: $spacer * 1.25;
+  margin-inline: 0;
+  border-inline-start: 0.25rem solid $ucl-greystone;
+
+  > .blockquote-footer {
+    margin-bottom: 0;
+  }
+}
+
+/// A quote centred on the page under a large opening quotation mark, for a
+/// short quotation that stands on its own, such as a reader's words on a
+/// landing page. The mark is decoration, hidden from screen readers.
+.quote--pull {
+  max-width: 40rem;
+  padding-inline-start: 0;
+  margin-inline: auto;
+  text-align: center;
+  border-inline-start: 0;
+
+  &::before {
+    display: block;
+    height: 2.5rem;
+    font-size: 5rem;
+    font-weight: $font-weight-bold;
+    line-height: 1;
+    color: var(--bs-secondary-color);
+    content: '\201C';
+    content: '\201C' / '';
+  }
+
+  > .blockquote {
+    font-size: $h4-font-size;
+  }
+}

@@ -1,0 +1,14 @@
+{% comment %}
+  The featured collection's or exhibit's text, for featured_page.html: the
+  kind, the title, a short abstract and the buttons. On the image layout
+  (on_dark) the buttons are .btn-light and .btn-outline-white.
+
+  Context: page, kind, on_dark.
+{% endcomment %}
+<p class="small text-uppercase fw-semibold{% if not on_dark %} text-body-secondary{% endif %} mb-1">Featured {{ kind }}</p>
+<h2 id="featured-{{ kind }}-heading">{{ page.title }}</h2>
+{% if page.short_abstract %}<p class="text-truncate-3">{{ page.short_abstract }}</p>{% endif %}
+<div class="d-flex flex-wrap gap-2">
+  <a class="btn {% if on_dark %}btn-light{% else %}btn-primary{% endif %}" href="{{ page.url }}" data-ga-label="{{ page.title }}">{% if kind == "exhibit" %}Visit the exhibit{% else %}Explore the collection{% endif %}</a>
+  <a class="btn {% if on_dark %}btn-outline-white{% else %}btn-default{% endif %}" href="/collex/{{ kind }}s/" data-ga-label="All {{ kind }}s">All {{ kind }}s</a>
+</div>

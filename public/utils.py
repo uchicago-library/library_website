@@ -9,118 +9,36 @@ from library_website.settings import (
     PROXY_REDIRECTOR_URL,
 )
 
+# Boolean LocationPage fields shown as a space's "features": the field,
+# its label, and its Font Awesome 6 icon classes (#1119).
 FEATURES_LIST = [
-    (
-        "is_quiet_zone",
-        "Quiet Zone",
-        '<i class="fa fa-bell-slash-o" aria-hidden="true"></i>',
-    ),
+    ("is_quiet_zone", "Quiet Zone", "fa-solid fa-bell-slash"),
     (
         "is_collaboration_zone",
         "Collaboration Zone / Group study",
-        '<i class="material-icons" aria-hidden="true">people</i>',
+        "fa-solid fa-people-group",
     ),
-    (
-        "is_phone_zone",
-        "Cell Phone Zone",
-        '<i class="material-icons" aria-hidden="true">phone_android</i>',
-    ),
-    (
-        "is_meal_zone",
-        "Meal Zone",
-        '<i class="material-icons" aria-hidden="true">local_dining</i>',
-    ),
-    (
-        "is_open_space",
-        "Open Space",
-        '<i class="material-icons" aria-hidden="true">all_inclusive</i>',
-    ),
-    (
-        "is_snacks_allowed",
-        "Snacks allowed",
-        '<i class="material-icons" aria-hidden="true">local_cafe</i>',
-    ),
-    (
-        "is_24_hours",
-        "All Night Study",
-        '<i class="material-icons" aria-hidden="true">access_alarm</i>',
-    ),
-    (
-        "has_printing",
-        "Copy / Print / Scan",
-        '<i class="fa fa-print" aria-hidden="true"></i>',
-    ),
-    (
-        "has_public_computer",
-        "Public Computer(s)",
-        '<i class="fa fa-desktop" aria-hidden="true"></i>',
-    ),
-    (
-        "has_dual_monitors",
-        "Dual Monitor stations",
-        '<i class="material-icons" aria-hidden="true">add_to_queue</i>',
-    ),
-    (
-        "has_book_scanner",
-        "Overhead Book Scanner",
-        '<i class="material-icons" aria-hidden="true">import_contacts</i>',
-    ),
-    (
-        "has_screen",
-        "Monitor/Projector",
-        '<i class="material-icons" aria-hidden="true">cast</i>',
-    ),
-    (
-        "has_single_tables",
-        "Individual Tables",
-        '<i class="material-icons" aria-hidden="true">widgets</i>',
-    ),
-    (
-        "has_large_tables",
-        "Large Tables",
-        '<i class="material-icons" aria-hidden="true">wb_iridescent</i>',
-    ),
-    (
-        "has_carrels",
-        "Carrels",
-        '<i class="material-icons" aria-hidden="true">border_inner</i>',
-    ),
-    (
-        "has_standing_desk",
-        "Standing Desks",
-        '<i class="material-icons" aria-hidden="true">accessibility</i>',
-    ),
-    (
-        "has_soft_seating",
-        "Comfy Seating",
-        '<i class="material-icons" aria-hidden="true">weekend</i>',
-    ),
-    (
-        "has_board",
-        "White Board",
-        '<i class="material-icons" aria-hidden="true">gesture</i>',
-    ),
-    (
-        "is_reservable",
-        "Reservable",
-        '<i class="fa fa-calendar-plus-o" aria-hidden="true"></i>',
-    ),
-    ("is_no_food_allowed", "No Food", '<i class="fa fa-ban" aria-hidden="true"></i>'),
-    (
-        "has_lockers",
-        "Lockers",
-        '<i class="material-icons" aria-hidden="true">lock_open</i>',
-    ),
-    (
-        "has_day_lockers",
-        "Day Lockers",
-        '<i class="material-icons" aria-hidden="true">lock_open</i>',
-    ),
-    (
-        "has_all_gender_restrooms",
-        "All-Gender Restrooms",
-        '<i class="fa fa-transgender-alt" aria-hidden="true"></i>',
-    ),
+    ("is_phone_zone", "Cell Phone Zone", "fa-solid fa-mobile-screen"),
+    ("is_meal_zone", "Meal Zone", "fa-solid fa-utensils"),
+    ("is_open_space", "Open Space", "fa-solid fa-door-open"),
+    ("is_snacks_allowed", "Snacks allowed", "fa-solid fa-mug-hot"),
+    ("is_24_hours", "All Night Study", "fa-solid fa-clock"),
+    ("has_printing", "Copy / Print / Scan", "fa-solid fa-print"),
+    ("has_public_computer", "Public Computer(s)", "fa-solid fa-desktop"),
+    ("has_dual_monitors", "Dual Monitor stations", "fa-solid fa-display"),
+    ("has_book_scanner", "Overhead Book Scanner", "fa-solid fa-book-open"),
+    ("has_screen", "Monitor/Projector", "fa-solid fa-tv"),
+    ("has_single_tables", "Individual Tables", "fa-solid fa-chair"),
+    ("has_large_tables", "Large Tables", "fa-solid fa-table"),
+    ("has_carrels", "Carrels", "fa-solid fa-border-all"),
+    ("has_standing_desk", "Standing Desks", "fa-solid fa-person"),
+    ("has_soft_seating", "Comfy Seating", "fa-solid fa-couch"),
+    ("has_board", "White Board", "fa-solid fa-chalkboard"),
+    ("is_reservable", "Reservable", "fa-solid fa-calendar-plus"),
+    ("is_no_food_allowed", "No Food", "fa-solid fa-ban"),
+    ("has_lockers", "Lockers", "fa-solid fa-lock"),
+    ("has_day_lockers", "Day Lockers", "fa-solid fa-lock-open"),
+    ("has_all_gender_restrooms", "All-Gender Restrooms", "fa-solid fa-restroom"),
 ]
 
 
@@ -130,10 +48,9 @@ def get_features():
     spaces browse and page display.
 
     Returns:
-        List of tuples containing three strings where
-        the first item is a field name, the second item
-        is a display label and the third item is an
-        html icon for display.
+        List of tuples containing three strings: a field
+        name, a display label and the Font Awesome classes
+        of its icon.
     """
     return FEATURES_LIST
 

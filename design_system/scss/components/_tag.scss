@@ -1,0 +1,41 @@
+// Tags — a list of linked labels, such as a person's or a collection's
+// subjects. Documented under Components › Badges.
+
+/// A list of tags: links as small neutral pills that wrap onto more lines.
+/// Neutral, not coloured, because a listing can show several per item, and
+/// each one is still a link: on hover or keyboard focus its border takes the
+/// link colour and its text is underlined. Each pill is at least 24px tall
+/// (WCAG 2.2, 2.5.8).
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $spacer * 0.375;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.tag {
+  display: inline-block;
+  min-height: 1.5rem;
+  padding: 0.2em 0.65em;
+  font-size: $font-size-sm;
+  line-height: 1.4;
+  color: var(--bs-body-color);
+  text-decoration: none;
+  background-color: var(--bs-tertiary-bg);
+  border: var(--bs-border-width) solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius-pill);
+
+  @include transition(border-color 0.15s ease-in-out);
+
+  &:hover,
+  &:focus-visible {
+    color: var(--bs-body-color);
+    text-decoration: underline;
+    text-decoration-thickness: 0.08em;
+    text-underline-offset: 0.15em;
+    border-color: $link-color;
+  }
+}

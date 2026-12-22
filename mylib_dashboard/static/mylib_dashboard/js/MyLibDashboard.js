@@ -141,27 +141,23 @@ function Dashboard() {
   // Each section handles its own loading state for progressive rendering.
 
   return (
-    <div className="mylib-dashboard">
-      {/* Account Block Warning */}
-      {blocksQuery.data?.hasBlocks && (
-        <AccountBlockWarning blocks={blocksQuery.data.blocks} />
-      )}
-
-      {/* Auto-renewal Notice */}
-      <AutoRenewalNotice content={CONFIG.autoRenewalNotice} />
-
-      {/* Alert Banner */}
-      {alerts.hasAlerts && (
-        <AlertBanner
-          recalledCount={alerts.recalledCount}
-          overdueCount={alerts.overdueCount}
-          dueSoonCount={alerts.dueSoonCount}
-        />
-      )}
-
-      <div className="mylib-dashboard__layout">
+    <div>
+      <div className="row g-4">
         {/* Main Content */}
-        <main className="mylib-dashboard__main">
+        <main className="col-lg-8" data-ga-category="Main">
+          {/* Notices, inside <main> so they sit in a landmark */}
+          {blocksQuery.data?.hasBlocks && (
+            <AccountBlockWarning blocks={blocksQuery.data.blocks} />
+          )}
+          <AutoRenewalNotice content={CONFIG.autoRenewalNotice} />
+          {alerts.hasAlerts && (
+            <AlertBanner
+              recalledCount={alerts.recalledCount}
+              overdueCount={alerts.overdueCount}
+              dueSoonCount={alerts.dueSoonCount}
+            />
+          )}
+
           {/* Tab Navigation */}
           <TabNav
             activeTab={activeTab}
@@ -171,16 +167,15 @@ function Dashboard() {
           />
 
           {/* Tab Panels */}
-          <div className="mylib-dashboard__panels" aria-live="polite">
+          <div>
             {activeTab === TABS.CHECKED_OUT && (
               <div
                 id="panel-checked-out"
                 role="tabpanel"
                 aria-labelledby="tab-checked-out"
-                className="mylib-panel"
               >
-                <h2 className="sr-only">Checked Out</h2>
-                <div className="mylib-card-grid">
+                <h2 className="visually-hidden">Checked Out</h2>
+                <div className="row row-cols-1 row-cols-md-2 g-3">
                   <CategoryCard
                     title="Non-Renewable Loans"
                     count={loansQuery.data?.nonRenewableLoans?.length || 0}
@@ -220,10 +215,9 @@ function Dashboard() {
                 id="panel-available-pickup"
                 role="tabpanel"
                 aria-labelledby="tab-available-pickup"
-                className="mylib-panel"
               >
-                <h2 className="sr-only">Available for Pickup</h2>
-                <div className="mylib-card-grid">
+                <h2 className="visually-hidden">Available for Pickup</h2>
+                <div className="row row-cols-1 row-cols-md-2 g-3">
                   <CategoryCard
                     title="Pickups"
                     count={holdsQuery.data?.holds?.length || 0}
@@ -261,10 +255,9 @@ function Dashboard() {
                 id="panel-in-process"
                 role="tabpanel"
                 aria-labelledby="tab-in-process"
-                className="mylib-panel"
               >
-                <h2 className="sr-only">In Process</h2>
-                <div className="mylib-card-grid">
+                <h2 className="visually-hidden">In Process</h2>
+                <div className="row row-cols-1 row-cols-md-2 g-3">
                   <CategoryCard
                     title="Interlibrary Loan (ILL)"
                     count={illInProcessQuery.data?.requests?.length || 0}
@@ -316,10 +309,9 @@ function Dashboard() {
                 id="panel-reservations"
                 role="tabpanel"
                 aria-labelledby="tab-reservations"
-                className="mylib-panel"
               >
-                <h2 className="sr-only">Reservations</h2>
-                <div className="mylib-card-grid">
+                <h2 className="visually-hidden">Reservations</h2>
+                <div className="row row-cols-1 row-cols-md-2 g-3">
                   <CategoryCard
                     title="Room Reservations"
                     count={reservationsQuery.data?.reservations?.length || 0}
@@ -357,10 +349,9 @@ function Dashboard() {
                 id="panel-special-collections"
                 role="tabpanel"
                 aria-labelledby="tab-special-collections"
-                className="mylib-panel"
               >
-                <h2 className="sr-only">Special Collections</h2>
-                <div className="mylib-card-grid">
+                <h2 className="visually-hidden">Special Collections</h2>
+                <div className="row row-cols-1 row-cols-md-2 g-3">
                   <CategoryCard
                     title="Material Requests"
                     count={scMaterialsQuery.data?.requests?.length || 0}

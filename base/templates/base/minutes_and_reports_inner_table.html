@@ -1,14 +1,20 @@
-<dl>
-    {% for date, items in table.items %}
-        <dt>{{date}}</dt>
-        {% for item in items %}
-            <dd>
-                {% if item.url %}
-                    <a href="{{item.url}}">{{item.summary}}</a>
-                {% else %}
-                    {{item.summary}}
-                {% endif %}
-            </dd>
-        {% endfor %}
+{% comment %}
+  Minutes or reports by date: each date, then its items, linked when they
+  have a URL.
+
+  Context: table (date: items with summary and url).
+{% endcomment %}
+<dl class="mb-4">
+  {% for date, items in table.items %}
+    <dt class="mt-3">{{ date }}</dt>
+    {% for item in items %}
+      <dd class="mb-1">
+        {% if item.url %}
+          <a href="{{ item.url }}">{{ item.summary }}</a>
+        {% else %}
+          {{ item.summary }}
+        {% endif %}
+      </dd>
     {% endfor %}
+  {% endfor %}
 </dl>

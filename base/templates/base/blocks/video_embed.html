@@ -1,0 +1,12 @@
+{% comment %}
+  External video block: the provider's player in a 16:9 frame, titled with
+  the editor's title for screen readers (Components › Images). Nothing
+  renders when the URL can't be embedded.
+
+  Context: value (url, title), embed_html (from VideoEmbedBlock.get_context).
+{% endcomment %}
+{% if embed_html %}
+  <div class="ratio ratio-16x9 mb-3 clear-both">
+    {{ embed_html }}
+  </div>
+{% endif %}

@@ -1,9 +1,19 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
 {% load wagtailcore_tags %}
+{% comment %}
+  A Loop index: the title, the intro, every page below it as a nested list
+  (escaped, through base/blocks/page_listing_nodes.html), then the body.
+
+  Context: pages (title, url, children).
+{% endcomment %}
 
 {% block content %}
-    <h1>{{ self.title }}</h1>
-    {% include_block self.intro %}
-    {{ pages_html|richtext }}
-    {% include_block self.body %}
+  <h1>{{ self.title }}</h1>
+  {% include_block self.intro %}
+  {% if pages %}
+    <nav aria-label="Pages in {{ self.title }}" data-ga-subcategory="Index">
+      {% include "base/blocks/page_listing_nodes.html" with nodes=pages only %}
+    </nav>
+  {% endif %}
+  {% include_block self.body %}
 {% endblock %}

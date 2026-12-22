@@ -77,7 +77,7 @@ design_system/                 # A Django app in the library website
 │   └── meta/                  # Documentation-only styles, never shipped
 ├── static/design_system/      # Published at /static/design_system/
 │   ├── css/                   # Compiled stylesheets, committed
-│   └── js/                    # Bootstrap's bundle and the docs scripts
+│   └── js/                    # Bootstrap's bundle, lightbox.js and the docs scripts
 ├── templates/design_system/
 │   ├── base.html              # Layout for every page
 │   ├── page.html              # A Markdown page, and a folder's listing

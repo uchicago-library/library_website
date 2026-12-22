@@ -3,6 +3,9 @@ import urllib
 from xml.etree import ElementTree
 
 from django.core.paginator import Paginator
+from django.http import HttpResponsePermanentRedirect
+from django.utils.http import urlencode
+from wagtail.contrib.routable_page.models import RoutablePageMixin, path
 from wagtail.models import Page
 from wagtailcache.cache import WagtailCacheMixin
 
@@ -13,8 +16,12 @@ from library_website.settings import (
     MARKLOGIC_HOST,
 )
 
+# The views after the title browse, each its own path, as the collex
+# browse's (review round 9). Path segment: the view's name in the template.
+VIEW_PATHS = {"topics": "topics", "online": "digitized"}
 
-class FindingAidsPage(WagtailCacheMixin, PublicBasePage):
+
+class FindingAidsPage(WagtailCacheMixin, RoutablePageMixin, PublicBasePage):
 
     # turn off Wagtail caching on this page
     cache_control = "no-cache"
@@ -23,7 +30,31 @@ class FindingAidsPage(WagtailCacheMixin, PublicBasePage):
 
     subpage_types = []
 
-    def get_context(self, request):
+    @path("")
+    def title_view(self, request):
+        """
+        The title browse, and the search. An old ?view= link moves to its
+        view's path, keeping its other parameters.
+        """
+        old_view = request.GET.get("view")
+        if old_view:
+            params = request.GET.copy()
+            del params["view"]
+            segment = {v: k for k, v in VIEW_PATHS.items()}.get(old_view)
+            url = request.path + (segment + "/" if segment else "")
+            query = urlencode(list(params.lists()), doseq=True)
+            return HttpResponsePermanentRedirect(url + ("?" + query if query else ""))
+        return self.render(request, view="title")
+
+    @path("topics/")
+    def topics_view(self, request):
+        return self.render(request, view="topics")
+
+    @path("online/")
+    def online_view(self, request):
+        return self.render(request, view="digitized")
+
+    def get_context(self, request, view="title", *args, **kwargs):
         def marklogic_url(route):
             return "https://%s.%s%s" % (
                 MARKLOGIC_FINDINGAIDS_DB,
@@ -197,7 +228,6 @@ class FindingAidsPage(WagtailCacheMixin, PublicBasePage):
         topics = request.GET.get("topics", None)
         if topics and not topics == "all":
             topics = None
-        view = request.GET.get("view", "title")
 
         # search
         searchresults = []
@@ -252,5 +282,7 @@ class FindingAidsPage(WagtailCacheMixin, PublicBasePage):
         context["topic"] = topic
         context["view"] = view
         context["e_url"] = E_FINDING_AIDS
+        context["wide_layout"] = True
+        context["page_url"] = self.url
 
         return context

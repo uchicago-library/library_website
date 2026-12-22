@@ -37,24 +37,22 @@ function AutoRenewalNotice({ content = '' }) {
 
   return (
     <div
-      className="mylib-notice"
+      className="alert alert-info alert-dismissible"
       role="note"
       data-ga-category="Floating"
       data-ga-subcategory="Dismissible Notice"
     >
       <div
-        className="mylib-notice__content"
+        className="mb-0"
         dangerouslySetInnerHTML={{ __html: content }} //eslint-disable-line react/no-danger
       />
       <button
         type="button"
-        className="mylib-notice__dismiss"
+        className="btn-close"
         onClick={handleDismiss}
         aria-label="Dismiss notice"
         data-ga-label="Dismiss notice"
-      >
-        <span aria-hidden="true">&times;</span>
-      </button>
+      />
     </div>
   )
 }

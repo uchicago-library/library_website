@@ -38,6 +38,7 @@ Other systems load these from `https://www.lib.uchicago.edu` directly, with no v
 | `/static/design_system/css/main.css` | The project controls its own `<head>`. The full product stylesheet: Bootstrap with the design system's tokens, components and typeface. | [Day Pass](https://github.com/uchicago-library/daypass#design-system), which could benefit from a leaner build |
 | `/static/design_system/css/main-libapps.css` | The page is served by Springshare, which loads its own Bootstrap first. An override sheet, not a full build; see [Styling Springshare Pages](/design/implementation/springshare/). | [LibGuides](https://guides.lib.uchicago.edu/LibGuides), in Look & Feel → Custom JS/CSS |
 | `/static/design_system/js/bootstrap.bundle.min.js` | Alongside either stylesheet, for components that need JavaScript: dropdowns, collapse, accordions, modals. | Both of the above |
+| `/static/design_system/js/lightbox.js` | After Bootstrap's bundle, on pages with images that open larger. See [Components › Images](/design/implementation/components/#images). | The library website |
 | `/static/design_system/css/meta.css` | Never, in a product. It styles these pages and the annotations. | These pages, and the [playground](https://github.com/uchicago-library/ucld) for its annotations |
 | `/design/llms.txt`, `/design/tokens.json` and `/design/<page>.md` | An agent reads the documentation. These are exempt from the site's Turnstile bot check; the HTML pages are not. | Agents, including the playground's `new-mockup` skill |
 

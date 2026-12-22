@@ -33,8 +33,10 @@ class IconAutoListBlock(StructBlock):
     icon = CharBlock(help_text="Add a Font Awesome icon name here")
     starting_page = PageChooserBlock()
 
-    def get_context(self, value):
-        context = super(IconAutoListBlock, self).get_context(value)
+    def get_context(self, value, parent_context=None):
+        # Wagtail passes the page's context when the block renders inside a
+        # page ({% include_block %}); without the argument that's a TypeError.
+        context = super().get_context(value, parent_context=parent_context)
 
         d = []
         if value["starting_page"]:

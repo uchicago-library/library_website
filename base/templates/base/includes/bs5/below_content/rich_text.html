@@ -3,16 +3,16 @@
   Rich text widget below the content (often "Explore Research Guides"). The
   link queue's current links replace the rich text while any are live.
 
-  Context: heading, link_url, link_text, link_queue ({heading: [(url, text)]}),
+  The link is the heading's (review round 18), so the stored link text no
+  longer shows.
+
+  Context: heading, link_url, link_queue ({heading: [(url, text)]}),
   rich_text.
 {% endcomment %}
 <section data-ga-subcategory="Guides Widget">
-  <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
-    <h2>{{ heading }}</h2>
-    {% if link_url and link_text %}
-      <a href="{{ link_url }}" data-ga-label="{{ link_text }}">{{ link_text }}</a>
-    {% endif %}
-  </div>
+  {% if heading %}
+    <h2>{% if link_url %}<a class="heading-link" href="{{ link_url }}" data-ga-label="{{ heading }}">{{ heading }}<i class="fa-solid fa-arrow-right heading-link__icon" aria-hidden="true"></i></a>{% else %}{{ heading }}{% endif %}</h2>
+  {% endif %}
   {% if link_queue %}
     {% for queue_heading, links in link_queue.items %}
       <h3 class="h5">{{ queue_heading }}</h3>

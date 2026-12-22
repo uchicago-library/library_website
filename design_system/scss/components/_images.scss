@@ -1,0 +1,106 @@
+// Images — figures in running content, images beside the text, embedded
+// video, and the lightbox that shows an image larger.
+//
+// A figure is Bootstrap's: `figure.figure > img.figure-img.img-fluid` with a
+// `figcaption.figure-caption`. The classes below add only what Bootstrap has
+// no class for.
+
+/// A figure that sits at the start of the text, with the text wrapping round
+/// it, from the `md` breakpoint. Below `md` it takes the full width, so a
+/// phone never shows a column of text a few words wide. At most 40% of the
+/// column. Follow the wrapped text with `.clear-both` where it must stop.
+.figure-start,
+.figure-end {
+  display: block;
+  max-width: 100%;
+
+  @include media-breakpoint-up(md) {
+    max-width: 40%;
+  }
+}
+
+/// A figure that sits at the end of the text, with the text wrapping round
+/// it, from the `md` breakpoint. See `.figure-start`.
+.figure-end {
+  @include media-breakpoint-up(md) {
+    float: right;
+    margin-left: $spacer * 1.5;
+  }
+}
+
+.figure-start {
+  @include media-breakpoint-up(md) {
+    float: left;
+    margin-right: $spacer * 1.5;
+  }
+}
+
+/// An image inserted in Wagtail rich text. Wagtail writes the class and one
+/// of `.left`, `.right` or `.full-width`, from the format the editor picks.
+/// Left and right behave like `.figure-start` and `.figure-end`; full width
+/// fills the column.
+.richtext-image {
+  max-width: 100%;
+  height: auto;
+  margin-bottom: $spacer;
+
+  &.full-width {
+    display: block;
+  }
+
+  &.left,
+  &.right {
+    display: block;
+
+    @include media-breakpoint-up(md) {
+      max-width: 40%;
+    }
+  }
+
+  @include media-breakpoint-up(md) {
+    &.left {
+      float: left;
+      margin-right: $spacer * 1.5;
+    }
+
+    &.right {
+      float: right;
+      margin-left: $spacer * 1.5;
+    }
+  }
+}
+
+/// A video embedded from Wagtail rich text. Wagtail sets the box's
+/// `padding-bottom` from the video's own aspect ratio; this makes the frame
+/// fill it. For a video block, use Bootstrap's `.ratio.ratio-16x9` instead.
+/// It starts below a floated image (see `.ratio`).
+.responsive-object {
+  position: relative;
+  clear: both;
+  margin-bottom: $spacer;
+
+  iframe,
+  object,
+  embed {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+/// An embed's frame (Bootstrap's `.ratio`, as in the video block) starts
+/// below a floated image. Its box spans the column under the float, and its
+/// absolutely placed frame was drawn on top of the image (review round 5).
+.ratio {
+  clear: both;
+}
+
+/// The larger image inside the lightbox modal. It fits the screen whatever
+/// the image's proportions. The modal itself is Bootstrap's, built by
+/// `lightbox.js` for any link marked `data-ucl-lightbox`.
+.lightbox__image {
+  max-height: 75vh;
+  object-fit: contain;
+}

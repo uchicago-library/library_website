@@ -1,3 +1,10 @@
+{% comment %}
+  A staff member's subject specialties as tags (Components › Badges), each
+  linked to the subject in the collections' subjects browse. Wrap them in a
+  <ul class="tag-list">.
+
+  Context: subjects (names).
+{% endcomment %}
 {% for subject in subjects %}
-  <li><a href="/collex/?view=subjects&amp;subject={{ subject|urlencode }}">{{ subject }}</a></li>
+  <li><a href="/collex/subjects/?subject={{ subject|urlencode }}" class="tag">{{ subject }}</a></li>
 {% endfor %}

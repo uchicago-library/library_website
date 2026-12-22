@@ -1,19 +1,21 @@
-{% extends "base/public_base.html" %}
-{% load wagtailcore_tags %}
-{% load wagtailimages_tags %}
-
+{% extends "base/public_base_bs5.html" %}
+{% load wagtailcore_tags wagtailimages_tags %}
+{% comment %}
+  A floor plan: its introduction and the plan, which opens larger in the
+  lightbox (Components › Images).
+{% endcomment %}
 
 {% block content %}
-    <article>
-        <div class="row">
-            <div class="col-xs-12 centermain">
-                {% if self.intro %}
-                    {{ self.intro|richtext }}
-                {% endif %}
-                {% if self.image %}
-                    {% image self.image original class="img-responsive" %}
-                {% endif %}
-            </div> <!--/.centermain-->
-        </div><!--/.row-->
-    </article>
+  {% if self.intro %}
+    {{ self.intro|richtext }}
+  {% endif %}
+  {% if self.image %}
+    {% image self.image max-2400x2400 as large %}
+    <figure class="figure d-block">
+      <a href="{{ large.url }}" data-ucl-lightbox="{{ self.title }}">
+        {% picture self.image format-{avif,png} width-{800,1200,1600} sizes="(min-width: 1200px) 760px, 100vw" class="figure-img img-fluid" alt="Floor plan: "|add:self.title %}
+        <span class="visually-hidden">View larger</span>
+      </a>
+    </figure>
+  {% endif %}
 {% endblock %}

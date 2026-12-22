@@ -1,0 +1,20 @@
+{% extends "wagtailcore/shared/block_preview.html" %}
+{% load static %}
+{% comment %}
+  Block picker preview for the image with text beside: a fixed image from
+  static (review round 3 of #1109).
+{% endcomment %}
+{% block content %}
+  <div class="container-md py-4 ucl-block-preview">
+    <div class="row g-4 align-items-center">
+      <div class="col-md-6">
+        <img class="img-fluid" src="{% static 'design_system/img/demo/landscape.jpg' %}" width="1600" height="1000" alt="">
+      </div>
+      <div class="col-md-6 figure-caption">
+        <span class="d-block fw-semibold text-body">The image's title</span>
+        <p>A caption says what the image shows.</p>
+        <p class="mb-0">Photographer's name</p>
+      </div>
+    </div>
+  </div>
+{% endblock %}

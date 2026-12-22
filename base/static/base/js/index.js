@@ -141,7 +141,7 @@ const Select = props => {
   } = props
   return (
     <select
-      className="form-control"
+      className="form-control form-select"
       id={id}
       type={type}
       onChange={onChange}
@@ -186,35 +186,48 @@ Select.propTypes = {
   ).isRequired,
 }
 
+// Class names work on Bootstrap 5 (the public site) and Bootstrap 3
+// (Loop) until Loop moves to the design system.
 const Label = props => {
-  const { htmlFor, text, required } = props
+  const { htmlFor, text, required, className } = props
   if (required) {
     return (
-      <label htmlFor={htmlFor}>
+      <label htmlFor={htmlFor} className={className}>
         {text} <abbr title="required">*</abbr>
       </label>
     )
   }
-  return <label htmlFor={htmlFor}>{text}</label>
+  return (
+    <label htmlFor={htmlFor} className={className}>
+      {text}
+    </label>
+  )
 }
 
 Label.defaultProps = {
   required: null,
+  className: 'form-label',
 }
 
 Label.propTypes = {
   htmlFor: PropTypes.string.isRequired,
   text: PropTypes.string.isRequired,
   required: PropTypes.bool,
+  className: PropTypes.string,
 }
 
 const Legend = props => {
-  const { text } = props
-  return <legend>{text}</legend>
+  const { text, muted } = props
+  return <legend className={muted ? 'text-muted' : undefined}>{text}</legend>
+}
+
+Legend.defaultProps = {
+  muted: false,
 }
 
 Legend.propTypes = {
   text: PropTypes.string.isRequired,
+  muted: PropTypes.bool,
 }
 
 const RequiredFieldsText = () => (
@@ -226,9 +239,9 @@ const RequiredFieldsText = () => (
 const FormFieldHelpText = props => {
   const { id, text } = props
   return (
-    <small id={id} className="form-text">
+    <div id={id} className="form-text help-block">
       {text}
-    </small>
+    </div>
   )
 }
 
@@ -241,8 +254,8 @@ const DefinitionListItem = props => {
   const { term, definition } = props
   return (
     <>
-      <dt>{term}</dt>
-      <dd>{definition}</dd>
+      <dt className="col-sm-4">{term}</dt>
+      <dd className="col-sm-8 mb-1">{definition}</dd>
     </>
   )
 }

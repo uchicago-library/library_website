@@ -1,14 +1,15 @@
-<ul class="nav navbar-nav navbar-right">
-    <li>
-        <form class="searchbox news" action="/switchboard/" method="post">
-            <input id="search-news" type="search" required="" class="searchbox-input" name="query" aira-label="search news" title="search news" placeholder="Search News Stories" value="{{ search_query }}"/>
-            <input name="news-search" value="true" type="hidden">
-            <input type="hidden" name="which-form" value="news">
-            {% csrf_token %}
-            <span class="searchbox-icon">
-                <i title="search" class="fa fa-search"></i>
-                <input type="submit" value="Search" class="searchbox-submit" style="background-color: transparent; color: transparent;">
-            </span>
-        </form>
-    </li>
-</ul>
+{% comment %}
+  The news search, posted to /switchboard/ like the other site searches.
+
+  Context: search_query, csrf_token.
+{% endcomment %}
+<form action="/switchboard/" method="post" role="search">
+  {% csrf_token %}
+  <input type="hidden" name="news-search" value="true">
+  <input type="hidden" name="which-form" value="news">
+  <label class="visually-hidden" for="search-news">Search news stories</label>
+  <div class="input-group">
+    <input id="search-news" type="search" class="form-control" name="query" placeholder="Search news stories" value="{{ search_query }}" required>
+    <button class="btn btn-primary" type="submit"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><span class="visually-hidden">Search</span></button>
+  </div>
+</form>

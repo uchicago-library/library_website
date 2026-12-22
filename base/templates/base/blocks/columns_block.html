@@ -1,7 +1,18 @@
-<div class="col-xs-12 columns">
-    {% for column in self %}
-        <div class="column">
-            {{ column }}
-        </div>
-    {% endfor %}
+{% load wagtailcore_tags %}
+{% comment %}
+  Columns block (Layouts › Columns inside the content): equal columns that
+  stack below md, two across at most beside a sidebar. Each column holds
+  rich text and a button group.
+
+  Context: value (a stream of new_column, each a stream of text and
+  buttons), grid_classes (from ColumnsBlock.get_context).
+{% endcomment %}
+<div class="row row-cols-1 {{ grid_classes }} g-4 mb-3 clear-both">
+  {% for column in value %}
+    <div class="col">
+      {% for child in column.value %}
+        {% include_block child %}
+      {% endfor %}
+    </div>
+  {% endfor %}
 </div>

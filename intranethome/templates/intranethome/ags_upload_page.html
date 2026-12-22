@@ -1,117 +1,73 @@
-{% extends "base/intranet_base.html" %}
+{% extends "base/intranet_base_bs5.html" %}
+{% comment %}
+  Article Galaxy (AGS) configuration on Loop: upload the subscriptions
+  spreadsheet, delete it, and preview it, with rows added (+) and removed
+  (-) since the last upload marked. The view's inline row colours (row.1)
+  don't show on Bootstrap 5 tables, whose cells paint their own
+  background, so the marker (row.0) picks table-success or table-danger.
 
-{% load static %}
+  Context: msg, confirm, delete, table_rows (marker, style, cells),
+  diff_column, greens, reds.
+{% endcomment %}
+
+{% block title %}Article Galaxy Configuration Management{% endblock %}
 
 {% block content %}
+  <h1>Article Galaxy configuration</h1>
 
-    {% if msg and not confirm %}
-        <div class="alert alert-danger" role="alert">
-            {{ msg }}
-        </div>
-    {% elif msg %}
-        <div class="alert alert-success" role="alert">
-            {{ msg }}
-        </div>
-    {% endif %}
+  {% if msg %}
+    <div class="alert {% if confirm %}alert-success{% else %}alert-danger{% endif %}" role="alert">{{ msg }}</div>
+  {% endif %}
 
-    <title> Article Galaxy Configuration Management </title>
-
-    <h1> Article Galaxy Configuration Management </h1>
-
-    <div>
-        <form action="/ags/" method="post" enctype="multipart/form-data" id="ags_form" onsubmit="return confirm('Are you sure you want to update the AGS spreadsheet?')">
-            {% csrf_token %}
-            <h2>Article Galaxy Spreadsheet</h2>
-            <div class="row">
-                <div class="col-sm-6">
-                    <div class="form-group">
-                        <label for="uploadFile">Select an .xlsx file to upload:</label>
-                        <input class="" type="file" name="uploadFile" required="true" id="uploadFile" accept=".xlsx" formenctype="multipart/form-data">
-                        <p class="help-block">The AGS spreadsheet .xlsx file is required to have a sheet called 'data1' and columns called 'PublicationName', 'StandardNumber', 'YearStart', and 'YearEnd'.</p>
-                    </div>
-                </div>
-                <div class="col-sm-6">
-                    <div class="form-group">
-                        <button type="submit" class="btn btn-primary">Upload spreadsheet</button>
-                    </div>
-                </div>
-            </div>
-
-        </form>
-
-        {% if table_rows %}
-            <form action="/ags/delete/" method="post" enctype="multipart/form-data" id="ags_form" onsubmit="return confirm('Are you sure you want to delete the AGS spreadsheet?')">
-                <div class="form-group">
-                    {% csrf_token %}
-                    <button class="btn btn-secondary" type="submit">Delete spreadsheet</button>
-                </div>
-            </form>
-        {% endif %}
+  <form action="/ags/" method="post" enctype="multipart/form-data" id="ags_form" class="mb-4" onsubmit="return confirm('Are you sure you want to update the AGS spreadsheet?')">
+    {% csrf_token %}
+    <h2>Upload the spreadsheet</h2>
+    <div class="mb-3">
+      <label class="form-label" for="uploadFile">An .xlsx file</label>
+      <input class="form-control" type="file" name="uploadFile" required id="uploadFile" accept=".xlsx" aria-describedby="uploadFile-help">
+      <div class="form-text" id="uploadFile-help">It needs a sheet called “data1” with the columns PublicationName, StandardNumber, YearStart and YearEnd.</div>
     </div>
+    <button type="submit" class="btn btn-primary">Upload spreadsheet</button>
+  </form>
 
-    {% if table_rows %}
-        <h2>
-            AGS spreadsheet preview:
-        </h2>
+  {% if table_rows %}
+    <form action="/ags/delete/" method="post" id="ags_delete_form" class="mb-4" onsubmit="return confirm('Are you sure you want to delete the AGS spreadsheet?')">
+      {% csrf_token %}
+      <button class="btn btn-danger-x" type="submit"><i class="fa-solid fa-exclamation me-2" aria-hidden="true"></i>Delete spreadsheet</button>
+    </form>
 
-        {% if diff_column %}
-            <div style="margin-top: 1em; margin-bottom: 1em;">
-                <span style="color: #499172;">
-                    {{ greens }} subscriptions added
-                </span>
-                ;
-                <span style="color: #c73c4f;">
-                    {{ reds }} subscriptions removed
-                </span>
-            </div>
-
-
-
-        {% endif %}
-
-        <table class="table">
-            <tr>
-                {% if diff_column %}
-                    <th>
-                    </th>
-                {% endif %}
-                <th>
-                    PublicationName
-                </th>
-                <th>
-                    StandardNumber
-                </th>
-                <th>
-                    YearStart
-                </th>
-                <th>
-                    YearEnd
-                </th>
-            </tr>
-            {% for row in table_rows %}
-                <tr style="{{ row.1 }}">
-                    {% if diff_column %}
-                        <td>
-                            {{ row.0 }}
-                        </td>
-                    {% endif %}
-                    {% for entry in row.2 %}
-                        <td>
-                            {{ entry }}
-                        </td>
-                    {% endfor %}
-                </tr>
-            {% endfor %}
-        </table>
-
-    {% elif delete %}
-        <h2>
-            AGS spreadsheet deleted.
-        </h2>
-    {% else %}
-        <h2>
-            No AGS spreadsheet uploaded.
-        </h2>
+    <h2>Spreadsheet preview</h2>
+    {% if diff_column %}
+      <p><span class="badge text-bg-success">{{ greens }} added</span> <span class="badge text-bg-danger">{{ reds }} removed</span></p>
     {% endif %}
-
+    <div class="table-responsive">
+      <table class="table table-sm">
+        <thead>
+          <tr>
+            {% if diff_column %}<th scope="col"><span class="visually-hidden">Change</span></th>{% endif %}
+            <th scope="col">PublicationName</th>
+            <th scope="col">StandardNumber</th>
+            <th scope="col">YearStart</th>
+            <th scope="col">YearEnd</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in table_rows %}
+            <tr{% if row.0 == "+" %} class="table-success"{% elif row.0 == "-" %} class="table-danger"{% endif %}>
+              {% if diff_column %}
+                <td>{% if row.0 == "+" %}<span aria-hidden="true">+</span><span class="visually-hidden">Added</span>{% elif row.0 == "-" %}<span aria-hidden="true">−</span><span class="visually-hidden">Removed</span>{% endif %}</td>
+              {% endif %}
+              {% for entry in row.2 %}
+                <td>{{ entry }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% elif delete %}
+    <p class="lead">The AGS spreadsheet has been deleted.</p>
+  {% else %}
+    <p class="lead">No AGS spreadsheet has been uploaded.</p>
+  {% endif %}
 {% endblock %}

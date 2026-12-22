@@ -1,12 +1,14 @@
-{% extends "base/intranet_base.html" %}
-{% load wagtailcore_tags %}
+{% extends "base/intranet_base_bs5.html" %}
+{% comment %}
+  One year of a unit's reports, grouped by date
+  (base/minutes_and_reports_outer_table.html).
+{% endcomment %}
+
 {% block body_class %}template-{{ self.get_verbose_name|slugify }}{% endblock %}
 
 {% block content %}
-    <article>
-        <h1>{{ self.title }}</h1>
-        {% with table=self.get_reports_grouped_by_date %}
-            {% include "base/minutes_and_reports_outer_table.html" %}
-        {% endwith %}
-    </article>
+  <h1>{{ self.title }}</h1>
+  {% with table=self.get_reports_grouped_by_date %}
+    {% include "base/minutes_and_reports_outer_table.html" %}
+  {% endwith %}
 {% endblock %}

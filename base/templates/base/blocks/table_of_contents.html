@@ -1,0 +1,12 @@
+{% comment %}
+  Table of contents block (Components › Table of Contents): the design
+  system's toc.js fills the list with links to the headings below it, and
+  shows it once there are two. Hidden without JavaScript.
+
+  Context: value (title, levels).
+{% endcomment %}
+{% firstof value.title "On this page" as title %}
+<nav class="toc" aria-label="{{ title }}" data-ucl-toc data-ucl-toc-levels="{{ value.levels|default:'2' }}" hidden>
+  <p class="toc__title">{{ title }}</p>
+  <ul class="toc__list"></ul>
+</nav>

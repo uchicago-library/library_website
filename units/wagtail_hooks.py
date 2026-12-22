@@ -16,11 +16,11 @@ def urlconf_time():
     ]
 
 
-@hooks.register("register_settings_menu_item")
-def register_frank_menu_item():
+@hooks.register("register_reports_menu_item")
+def register_unit_reporting_menu_item():
     return MenuItem(
         "Unit Reporting",
         reverse("list_units_wagtail"),
-        classname="icon icon-mail",
-        order=9999,
+        icon_name="group",
+        order=1020,
     )

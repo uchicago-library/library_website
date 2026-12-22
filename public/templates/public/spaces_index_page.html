@@ -1,139 +1,102 @@
-{% extends "base/public_base.html" %}
-{% load wagtailcore_tags %}
+{% extends "base/public_base_bs5.html" %}
 {% load wagtailimages_tags %}
+{% comment %}
+  The spaces browse (/spaces/, public.views.spaces): the space types as a
+  navigation, filters by library, floor and feature as dropdowns, and the
+  matching spaces as a list.
 
+  Context: space_type, building, buildings, floor, floors, feature,
+  feature_label, features, spaces, default_image.
+{% endcomment %}
 
 {% block content %}
-    <article>
-        <div class="row">
-            <div class="col-xs-12 col-sm-6">
-                <div class="btn-group spaces-toggle" role="navigation" aria-label="Browse Space Type">
-                    <a class="btn btn-list-toggle{% if space_type == 'is_study_space' %} active{% endif %}" aria-selected="{% if space_type == 'is_study_space' %}true{% else %}false{% endif %}" href="?space_type=is_study_space">To Study</a>
-                    <a class="btn btn-list-toggle{% if space_type == 'is_teaching_space' %} active {% endif %}" aria-selected="{% if space_type == 'is_teaching_space' %}true{% else %}false{% endif %}" href="?space_type=is_teaching_space">To Teach</a>
-                    <a class="btn btn-list-toggle{% if space_type == 'is_event_space' %} active {% endif %}" aria-selected="{% if space_type == 'is_event_space' %}true{% else %}false{% endif %}" href="?space_type=is_event_space">For Events</a>
-                    <a class="btn btn-list-toggle{% if space_type == 'is_special_use' %} active {% endif %}" aria-selected="{% if space_type == 'is_special_use' %}true{% else %}false{% endif %}" href="?space_type=is_special_use">Special Use</a>
-                </div>
-            </div>
+  <nav aria-label="Space type" data-ga-subcategory="Space type">
+    <ul class="nav nav-underline mb-4">
+      {% for value, label in space_types %}
+        <li class="nav-item">
+          <a class="nav-link{% if space_type == value %} active{% endif %}" href="?space_type={{ value }}"{% if space_type == value %} aria-current="page"{% endif %} data-ga-label="{{ label }}">{{ label }}</a>
+        </li>
+      {% endfor %}
+    </ul>
+  </nav>
 
-            <div class="col-xs-12 col-sm-6 coll-dropdown" role="group" aria-label="Filter Results">
-                <span class="headline" id="filterBy">Filter by</span>
-                <div class="btn-group" aria-labelledby="filterBy">
-                    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-default btn-textonly dropdown-toggle" type="button" aria-label="filtered to {{ building }}">
-                        {% if building %}
-                            {{ building }}
-                        {% else %}
-                            Library
-                        {% endif %}
-                        <span class="caret"></span>
-                    </button>
-                    <ul class="listings-dropdown dropdown-menu">
-                        {% if building %}
-                            <li>
-                                <a href="?{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}">All Buildings</a><br/>
-                            </li>
-                        {% endif %}
-                        {% for b in buildings %}
-                            <li>
-                                <a href="?building={{ b|urlencode }}&amp;{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}" class="dropdown-item">{{ b }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                <div class="btn-group">
-                    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-default btn-textonly dropdown-toggle" type="button"{% if not floors %} disabled="disabled"{% endif %}>
-                        {% if floor %}
-                            {{ floor }}
-                        {% else %}
-                            Floor
-                        {% endif %}
-                        <span class="caret"></span>
-                    </button>
-                    <ul class="listings-dropdown dropdown-menu">
-                        {% if floor %}
-                            <li>
-                                <a href="?building={{ building|urlencode }}&amp;{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}">All Floors</a><br/>
-                            </li>
-                        {% endif %}
-                        {% for f in floors %}
-                            <li>
-                                <a href="?building={{ building|urlencode }}&amp;{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}floor={{ f|urlencode }}&amp;space_type={{ space_type|urlencode }}" class="dropdown-item">{{ f }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-4" role="group" aria-labelledby="spaces-filter-label" data-ga-subcategory="Filters">
+    <span id="spaces-filter-label" class="me-1">Filter by</span>
 
-                <div class="btn-group">
-                    <button aria-expanded="false" aria-haspopup="true" data-toggle="dropdown" class="btn btn-default btn-textonly dropdown-toggle" type="button">
-                        {% if feature %}
-                            {{ feature_label }}
-                        {% else %}
-                            Feature
-                        {% endif %}
-                        <span class="caret"></span>
-                    </button>
-                    <ul class="listings-dropdown dropdown-menu">
-                        {% if feature %}
-                            <li>
-                                <a href="?{% if building %}building={{ building|urlencode }}&amp;{% endif %}{% if floor %}floor={{ floor|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}">All Features</a>
-                            </li>
-                        {% endif %}
-                        {% for f in features %}
-                            <li>
-                                <a href="?{% if building %}building={{ building|urlencode }}&amp;{% endif %}{% if floor %}floor={{ floor|urlencode }}&amp;{% endif %}feature={{ f.0|urlencode }}&amp;space_type={{ space_type|urlencode }}" class="dropdown-item">{{ f.1 }}</a>
-                            </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-            </div>
-        </div>
-        <div class="row sdir spacelist">
-            <h2>
-                {% if space_type == 'is_study_space' %}All Study Spaces
-                {% elif space_type == 'is_teaching_space' %}All Teaching Spaces
-                {% elif space_type == 'is_event_space' %}All Event Spaces
-                {% elif space_type == 'is_special_use' %}All Special Use Spaces
-                {% else %}Browse Spaces{% endif %}
-            </h2>
-            {% for space in spaces %}
-                <article>
-                    <div>
-                        <h3><a href="{{ space.url }}">{{ space.title }}</a></h3>
-                        {% if space.parent_building %}{{ space.parent_building }}<br/>{% endif %}
-                        <!-- floor coming soon -->
-                        {% if space.reservation_url %}
-                            <form action="{{ space.reservation_url }}" method="get">
-                                <button class="btn btn-reserve" type="submit">
-                                    {% if space.reservation_display_text %}
-                                        {{space.reservation_display_text}}
-                                    {% else %}
-                                        Reserve
-                                    {% endif %}
-                                </button>
-                            </form>
-                        {% endif %}
-                    </div>
-                    <div>
-                        {% autoescape off %}
-                            <h3 class="visually-hidden">features of {{ space.title }}</h3>
-                            {{space.features_html}}
-                        {% endautoescape %}
-                    </div>
-                    <div>
-                        <h3 class="visually-hidden">space description</h3>
-                        {{ space.short_description|safe }}
-                    </div>
-                    <div class="profile-image">
-                        {% if space.location_photo %}
-                            {% image space.location_photo width-100 %}
-                        {% else %}
-                            {% image default_image width-100 alt="" %}
-                        {% endif %}
-                    </div>
-                </article>
-            {% empty %}
-                <p class="empty-state">
-                    <span class="nothing">Sorry, no spaces available with these features</span>Need assistance? <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">Ask a Librarian</a>.</p>
-            {% endfor %}
-        </div>
-    </article>
+    <div class="dropdown">
+      <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        {% if building %}<span class="visually-hidden">Library: </span>{{ building }}{% else %}Library{% endif %}
+      </button>
+      <ul class="dropdown-menu shadow">
+        {% if building %}
+          <li><a class="dropdown-item" href="?{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}">All libraries</a></li>
+        {% endif %}
+        {% for b in buildings %}
+          <li><a class="dropdown-item{% if b == building %} active{% endif %}" href="?building={{ b|urlencode }}&amp;{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}"{% if b == building %} aria-current="true"{% endif %}>{{ b }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="dropdown">
+      <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false"{% if not floors %} disabled{% endif %}>
+        {% if floor %}<span class="visually-hidden">Floor: </span>{{ floor }}{% else %}Floor{% endif %}
+      </button>
+      <ul class="dropdown-menu shadow">
+        {% if floor %}
+          <li><a class="dropdown-item" href="?building={{ building|urlencode }}&amp;{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}">All floors</a></li>
+        {% endif %}
+        {% for f in floors %}
+          <li><a class="dropdown-item{% if f == floor %} active{% endif %}" href="?building={{ building|urlencode }}&amp;{% if feature %}feature={{ feature|urlencode }}&amp;{% endif %}floor={{ f|urlencode }}&amp;space_type={{ space_type|urlencode }}"{% if f == floor %} aria-current="true"{% endif %}>{{ f }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+
+    <div class="dropdown">
+      <button class="btn btn-default dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        {% if feature %}<span class="visually-hidden">Feature: </span>{{ feature_label }}{% else %}Feature{% endif %}
+      </button>
+      <ul class="dropdown-menu shadow">
+        {% if feature %}
+          <li><a class="dropdown-item" href="?{% if building %}building={{ building|urlencode }}&amp;{% endif %}{% if floor %}floor={{ floor|urlencode }}&amp;{% endif %}space_type={{ space_type|urlencode }}">All features</a></li>
+        {% endif %}
+        {% for f in features %}
+          <li><a class="dropdown-item{% if f.0 == feature %} active{% endif %}" href="?{% if building %}building={{ building|urlencode }}&amp;{% endif %}{% if floor %}floor={{ floor|urlencode }}&amp;{% endif %}feature={{ f.0|urlencode }}&amp;space_type={{ space_type|urlencode }}"{% if f.0 == feature %} aria-current="true"{% endif %}>{{ f.1 }}</a></li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <h2>{% firstof space_type_heading "Browse spaces" %}</h2>
+  {% if spaces %}
+    <ul class="list-unstyled" data-ga-subcategory="Spaces">
+      {% for space in spaces %}
+        <li class="d-flex gap-3 py-3 border-bottom">
+          {% if space.location_photo %}
+            {% picture space.location_photo format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
+          {% elif default_image %}
+            {% picture default_image format-{avif,jpeg} fill-{100x100,200x200} sizes="100px" class="rounded flex-shrink-0" alt="" %}
+          {% endif %}
+          <div class="flex-grow-1">
+            <h3 class="h5 mb-1"><a href="{{ space.url }}" data-ga-position="{{ forloop.counter }}">{{ space.title }}</a></h3>
+            {% if space.parent_building %}<p class="text-muted small mb-2">{{ space.parent_building }}</p>{% endif %}
+            {% if space.short_description %}<div class="mb-2">{{ space.short_description|safe }}</div>{% endif %}
+            {% with features=space.feature_list %}
+              {% if features %}
+                <ul class="list-inline small mb-2" aria-label="Features of {{ space.title }}">
+                  {% for f in features %}
+                    <li class="list-inline-item"><i class="{{ f.icon }} fa-fw" aria-hidden="true"></i> {{ f.label }}</li>
+                  {% endfor %}
+                </ul>
+              {% endif %}
+            {% endwith %}
+            {% if space.reservation_url %}
+              <a class="btn btn-default btn-sm" href="{{ space.reservation_url }}" data-ga-label="Reserve">{% firstof space.reservation_display_text "Reserve" %}<span class="visually-hidden"> {{ space.title }}</span></a>
+            {% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>No spaces match these filters. <a href="?space_type={{ space_type|urlencode }}">Clear the filters</a>, or <a href="https://www.lib.uchicago.edu/research/help/ask-librarian/">ask a librarian</a> to help you find one.</p>
+  {% endif %}
 {% endblock %}

@@ -27,7 +27,14 @@ from wagtail.models import Orderable, Page, Site
 from wagtail.search import index
 from wagtail.snippets.models import register_snippet
 
-from base.models import DefaultBodyFields, PublicBasePage
+from base.models import (
+    BANNER_IMAGE_HELP,
+    DefaultBodyFields,
+    PublicBasePage,
+    StandardBodyFields,
+    widget_tabs,
+)
+from base.page_theme import page_theme_style
 from library_website.settings import (
     COLLECTION_OBJECT_TRUNCATE,
     CRERAR_BUILDING_ID,
@@ -40,6 +47,15 @@ from staff.models import StaffPage
 
 from .marklogic import get_record_for_display, get_record_no_parsing
 from .utils import CBrowseURL, CitationInfo, DisplayBrowse, IIIFDisplay, LBrowseURL
+
+
+def exhibit_theme_style(exhibit):
+    """
+    A web exhibit's page theme (Components › Page Themes): its font and its
+    branding colour.
+    """
+    return page_theme_style(exhibit.font_family, exhibit.branding_color)
+
 
 DEFAULT_WEB_EXHIBIT_FONT = '"Helvetica Neue", Helvetica, Arial, sans-serif'
 
@@ -729,7 +745,7 @@ class CollectionPage(RoutablePageMixin, PublicBasePage):
     acknowledgments = models.TextField(null=False, blank=True, default="")
     short_abstract = models.TextField(null=False, blank=False, default="")
     full_description = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
         null=True,
     )
@@ -1053,6 +1069,9 @@ class CollectionPage(RoutablePageMixin, PublicBasePage):
             # default to subject browses if no browse type is specified in
             # route
             default_browse = all_browse_types.first()
+            if default_browse is None:
+                # A collection with no cluster browses has nothing to list.
+                raise Http404
             default = default_browse.label.lower()
             browse_type = default
             browse_title = unslugify_browse(browse_type)
@@ -1915,7 +1934,7 @@ class ExhibitPage(PublicBasePage):
         null=False, blank=False, default="", help_text="Shown in Exhibit browse view"
     )
     full_description = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
         null=True,
     )
@@ -2038,8 +2057,24 @@ class ExhibitPage(PublicBasePage):
     web_exhibit_panels = [
         MultiFieldPanel(
             [
-                FieldPanel("web_exhibit"),
-                FieldPanel("banner_image"),
+                # Review round 4: the field's own help ("Turns on custom
+                # styling") predates the design system; the theme no longer
+                # depends on it. Set here, so no migration.
+                FieldPanel(
+                    "web_exhibit",
+                    heading="This page is a web exhibit",
+                    help_text=(
+                        "Tick when this page and the pages below it are the "
+                        "online exhibition. It's then found by “Web "
+                        "exhibits only” in the exhibits list, and listings "
+                        "link to it as the web exhibit. Its description shows "
+                        "no thumbnail beside it, and its footer image shows "
+                        "at the bottom. For an online exhibition hosted "
+                        "elsewhere, leave it unticked and use “Web Exhibit "
+                        "URL”."
+                    ),
+                ),
+                FieldPanel("banner_image", help_text=BANNER_IMAGE_HELP),
                 FieldPanel("banner_feature"),
                 FieldPanel("banner_title"),
                 FieldPanel("banner_subtitle"),
@@ -2051,8 +2086,8 @@ class ExhibitPage(PublicBasePage):
                 FieldPanel("branding_color"),
                 FieldPanel("google_font_link"),
                 FieldPanel("font_family"),
-                FieldPanel("font_scaler"),
-                FieldPanel("font_kerning"),
+                # font_scaler and font_kerning are no longer used (the page
+                # header has one size, D18 of #1109); their data stays.
             ],
             heading="Custom color and fonts",
         ),
@@ -2064,7 +2099,7 @@ class ExhibitPage(PublicBasePage):
                 FieldPanel("enable_index"),
                 FieldPanel("display_hierarchical_listing"),
             ],
-            heading="Auto-generated Sitemap",
+            heading="List of child pages",
         ),
     ]
 
@@ -2189,7 +2224,7 @@ class ExhibitPage(PublicBasePage):
             ObjectList(content_panels, heading="Content"),
             ObjectList(PublicBasePage.promote_panels, heading="Promote"),
             ObjectList(Page.settings_panels, heading="Settings", classname="settings"),
-            ObjectList(widget_content_panels, heading="Widgets"),
+            *widget_tabs(widget_content_panels),
             ObjectList(web_exhibit_panels, heading="Web Exhibit"),
         ]
     )
@@ -2352,9 +2387,12 @@ class ExhibitPage(PublicBasePage):
         context["has_exhibit_footer"] = not (not footer_img)
         context["is_web_exhibit"] = self.is_web_exhibit()
         context["related_collections"] = self.get_related_collections(request)
+        context["exhibit"] = self
+        context["exhibit_theme_style"] = exhibit_theme_style(self)
         context["exhibit_open_date"] = self.exhibit_open_date
         context["exhibit_close_date"] = self.exhibit_close_date
-        context["exhibit_close_date"] = self.exhibit_location
+        # This overwrote exhibit_close_date before #1115.
+        context["exhibit_location"] = self.exhibit_location
         context["unit_contact"] = self.unit_contact
         context["unit_title"] = unit_title
         context["unit_url"] = unit_url
@@ -2377,7 +2415,7 @@ class ExhibitChildPage(PublicBasePage):
     """
 
     body = StreamField(
-        DefaultBodyFields(),
+        StandardBodyFields(),
         blank=True,
     )
 
@@ -2413,7 +2451,10 @@ class ExhibitChildPage(PublicBasePage):
         context["has_exhibit_footer"] = not (not footer_img)
         context["is_web_exhibit"] = True
         context["related_collections"] = exhibit.get_related_collections(request)
+        context["exhibit"] = exhibit
+        context["exhibit_theme_style"] = exhibit_theme_style(exhibit)
         context["exhibit_open_date"] = exhibit.exhibit_open_date
         context["exhibit_close_date"] = exhibit.exhibit_close_date
-        context["exhibit_close_date"] = exhibit.exhibit_location
+        # This overwrote exhibit_close_date before #1115.
+        context["exhibit_location"] = exhibit.exhibit_location
         return context

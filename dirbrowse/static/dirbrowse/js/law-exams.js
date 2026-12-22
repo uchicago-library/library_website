@@ -116,7 +116,7 @@ $(document).ready(function() {
     var length = data['title'].length;	
 
     var title = data['title'][length - 1]['pretty'];
-    $('#dirbrowsetitle').html(title);
+    $('#dirbrowsetitle').html(title).prop('hidden', !title);
 
     /*
 		 * If is entry in the directory listing is itself a directory,
@@ -205,7 +205,7 @@ $(document).ready(function() {
   function processDirbrowse() {
     if (onHomepage()) {
       $('#nonhomepagecontent').hide();
-      $('#dirbrowsetitle').text('');
+      $('#dirbrowsetitle').text('').prop('hidden', true);
 
       if ($('#dirbrowse li').size() > 0) {
         clearInterval(intervalId);

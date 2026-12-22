@@ -132,11 +132,89 @@ def urlconf_time():
     return [re_path(r"^page_owners_report/$", admin_view, name="page_owners_report")]
 
 
-@hooks.register("register_settings_menu_item")
-def register_frank_menu_item():
+@hooks.register("register_reports_menu_item")
+def register_page_owners_report_menu_item():
     return MenuItem(
         "Page Owners Report",
         reverse("page_owners_report"),
-        classname="icon icon-download",
-        order=10009,
+        icon_name="download",
+        order=1000,
     )
+
+
+@hooks.register("insert_global_admin_css")
+def block_editor_css():
+    """
+    Collapsed panel headings that keep their icons in place, and the closed
+    group for rarely used link fields (review round 3 of #1109).
+    """
+    return format_html(
+        '<link rel="stylesheet" href="{}">', static("base/css/admin/editor.css")
+    )
+
+
+@hooks.register("insert_global_admin_js")
+def chooser_focus_js():
+    """Chooser modals open with the cursor in their search box."""
+    return format_html(
+        '<script src="{}" defer></script>', static("base/js/admin/chooser_focus.js")
+    )
+
+
+@hooks.register("insert_global_admin_js")
+def tab_links_js():
+    """Links to "#tab-promote" and the like switch the editor's tab."""
+    return format_html(
+        '<script src="{}" defer></script>', static("base/js/admin/tab_links.js")
+    )
+
+
+def warn_about_narrow_banner(request, page):
+    """
+    A banner image narrower than BANNER_MIN_WIDTH comes out blurry on a
+    large screen. A warning after saving, not an error, so the page still
+    saves (review round 3 of #1109).
+    """
+    from django.contrib import messages
+
+    from base.models import BANNER_MIN_WIDTH
+
+    image = getattr(page.specific, "banner_image", None)
+    if image and image.width < BANNER_MIN_WIDTH:
+        messages.warning(
+            request,
+            f"The banner image is {image.width} pixels wide, and may look blurry "
+            f"on a large screen. Use one at least {BANNER_MIN_WIDTH} pixels wide.",
+        )
+
+
+hooks.register("after_create_page", warn_about_narrow_banner)
+hooks.register("after_edit_page", warn_about_narrow_banner)
+
+
+@hooks.register("insert_global_admin_js")
+def image_alt_prefill_js():
+    """Choosing an image fills a blank alt text field (review round 22)."""
+    return format_html(
+        '<script src="{}" defer></script>',
+        static("base/js/admin/image_alt_prefill.js"),
+    )
+
+
+@hooks.register("register_admin_urls")
+def child_menus_urls():
+    from base.alt_text import image_alt_view
+    from base.child_menus import child_menus_view
+
+    return [
+        re_path(r"^pages/(\d+)/child-menus/$", child_menus_view, name="child_menus"),
+        re_path(r"^image-alt/(\d+)/$", image_alt_view, name="image_alt"),
+    ]
+
+
+@hooks.register("register_page_header_buttons")
+def child_menus_header_button(page, user, view_name, next_url=None):
+    """ "Show child pages in menus" in the page's "…" menu (review round 5)."""
+    from base.child_menus import ChildMenusButton
+
+    yield ChildMenusButton(page=page, user=user, priority=72)

@@ -1,9 +1,10 @@
 {% comment %}
-  The page's own social media accounts.
+  The page's own social media accounts. A list of links, like the quick
+  links: `.link-list` (review round 25).
 
   Context: page (with the social media fields), friendly_name.
 {% endcomment %}
-<section data-ga-subcategory="Social Media Widget">
+<section class="link-list" data-ga-subcategory="Social Media Widget">
   <h2 class="h5">{% if friendly_name %}{{ friendly_name }} {% endif %}Social Media</h2>
   <ul class="list-unstyled mb-0">
     {% if page.twitter_page %}

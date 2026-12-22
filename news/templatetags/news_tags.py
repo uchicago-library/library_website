@@ -59,4 +59,9 @@ def news_excerpt(news_page):
         excerpt = news_page.body
         richtext = False
 
-    return {"excerpt": excerpt, "news_page_url": news_page.url, "rt": richtext}
+    return {
+        "excerpt": excerpt,
+        "news_page_url": news_page.url,
+        "news_page_title": news_page.title,
+        "rt": richtext,
+    }

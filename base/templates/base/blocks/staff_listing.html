@@ -1,66 +1,71 @@
-{% load wagtailimages_tags %}
-{% load staff_tags %}
-{% load units_tags %}
+{% load wagtailimages_tags staff_tags units_tags %}
+{% comment %}
+  Staff listing block. With photos, contact details or subject specialties
+  shown, a table (Typography › Tables) with each name as a row header;
+  otherwise a plain list of names and titles. Only live staff pages show.
+
+  Context: value (staff_listing: staff pages, show_photos, show_contact_info,
+  show_subject_specialties).
+{% endcomment %}
 {% if value.show_photos or value.show_subject_specialties or value.show_contact_info %}
-  <table class="table table-striped directory-list">
-    <tbody>
-      <tr class="etable-header">
-        <td colspan="4">
-          Staff Listing
-        </td>
-      </tr>
-      {% for staff in value.staff_listing %}
-        {% if staff.live %}
-          <tr>
-            {% if value.show_photos %}
-              <td>
-                {% if staff.specific.profile_picture %}
-                  {% image staff.specific.profile_picture fill-100x100 %}
-                {% else %}
-                  <img width="100" height="100" src="/media/images/default-photo.2e16d0ba.fill-100x100.jpg" alt="Default Placeholder Photo">
-                {% endif %}
-              </td>
-            {% endif %}
-            <td>
-              <strong>{{ staff.title }}</strong>
-              <br/>
-              <p>
-                {{ staff.specific.position_title }}<br/>
-                {{ staff.specific.staff_page_units.first.library_unit.get_full_name }}
-              </p>
-            </td>
-            {% if value.show_contact_info %}
-              <td>
-                <strong>Contact</strong>
-                <br/>
-                {% staff_email_addresses staff.specific %}
-                {% staff_faculty_exchanges_phone_numbers staff.specific %}
-                {% staff_libcal_schedules staff.specific %}
-              </td>
-            {% endif %}
-            {% if value.show_subject_specialties %}
-              <td>
-                {% if staff.specific.staff_subject_placements.all %}
-                  <strong>Subject Specialties</strong><br/>
-                  {% staff_subjects staff.specific %}
-                  {% if staff.specific.libguide_url %}
-                    <a href="{{ staff.specific.libguide_url }}" class="guide-link"> Subject Guides</a>
+  <div class="table-responsive">
+    <table class="table table-striped align-top">
+      <caption>Staff</caption>
+      <thead>
+        <tr>
+          {% if value.show_photos %}<td></td>{% endif %}
+          <th scope="col">Name and title</th>
+          {% if value.show_contact_info %}<th scope="col">Contact</th>{% endif %}
+          {% if value.show_subject_specialties %}<th scope="col">Subject specialties</th>{% endif %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for staff in value.staff_listing %}
+          {% if staff.live %}
+            <tr>
+              {% if value.show_photos %}
+                <td>
+                  {% if staff.specific.profile_picture %}
+                    {% image staff.specific.profile_picture fill-100x100 class="rounded" alt="" %}
+                  {% else %}
+                    <img width="100" height="100" class="rounded" src="/media/images/default-photo.2e16d0ba.fill-100x100.jpg" alt="">
                   {% endif %}
-                {% endif %}
-              </td>
-            {% endif %}
-          </tr>
-        {% endif %}
-      {% endfor %}
-    </tbody>
-  </table>
+                </td>
+              {% endif %}
+              <th scope="row" class="fw-normal">
+                <span class="d-block fw-semibold">{{ staff.title }}</span>
+                {{ staff.specific.position_title }}<br>
+                {{ staff.specific.staff_page_units.first.library_unit.get_full_name }}
+              </th>
+              {% if value.show_contact_info %}
+                <td>
+                  {% staff_email_addresses staff.specific %}
+                  {% staff_faculty_exchanges_phone_numbers staff.specific %}
+                  {% staff_libcal_schedules staff.specific %}
+                </td>
+              {% endif %}
+              {% if value.show_subject_specialties %}
+                <td>
+                  {% if staff.specific.staff_subject_placements.all %}
+                    <ul class="tag-list mb-2">{% staff_subjects staff.specific %}</ul>
+                    {% if staff.specific.libguide_url %}
+                      <a href="{{ staff.specific.libguide_url }}">Subject guides<span class="visually-hidden"> by {{ staff.title }}</span></a>
+                    {% endif %}
+                  {% endif %}
+                </td>
+              {% endif %}
+            </tr>
+          {% endif %}
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% else %}
   <ul>
     {% for staff in value.staff_listing %}
       {% if staff.live %}
-        <li>{{ staff.title }} &#8212; <em>{{ staff.specific.position_title }}</em></li>
+        <li>{{ staff.title }} — <em>{{ staff.specific.position_title }}</em></li>
       {% endif %}
     {% endfor %}
   </ul>
 {% endif %}
-

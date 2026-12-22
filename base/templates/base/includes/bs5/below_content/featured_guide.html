@@ -1,0 +1,21 @@
+{% load wagtailimages_tags %}
+{% comment %}
+  Featured research guide (review rounds 16 and 17): one guide beside the
+  featured library expert, kept as light as it: the guide's title, a sentence
+  and a secondary button, no box, and since review round 19 no visible
+  heading (it stays for screen readers). StandardPage.get_featured_subject_guide
+  picks it. No link to all the guides since review round 18.
+
+  Context: guide (title, url, description, image).
+{% endcomment %}
+<section aria-labelledby="featured-guide-heading" data-ga-subcategory="Featured Guide Widget">
+  <h2 id="featured-guide-heading" class="visually-hidden">Featured research guide</h2>
+  <div class="d-flex align-items-center gap-3 mb-2">
+    {% if guide.image %}
+      {% picture guide.image format-{avif,jpeg} fill-{72x72,144x144} sizes="72px" alt="" class="d-block rounded flex-shrink-0 h-auto" %}
+    {% endif %}
+    <p class="h5 mb-0"><a href="{{ guide.url }}" data-ga-label="{{ guide.title }}">{{ guide.title }}</a></p>
+  </div>
+  {% if guide.description %}<p class="text-truncate-3 mb-2">{{ guide.description }}</p>{% endif %}
+  <a class="btn btn-default btn-sm" href="{{ guide.url }}" data-ga-label="Open the guide">Open the guide<span class="visually-hidden">: {{ guide.title }}</span></a>
+</section>

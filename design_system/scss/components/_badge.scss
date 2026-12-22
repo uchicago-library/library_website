@@ -1,0 +1,43 @@
+// Badge tints — brand colours for tags that only tell neighbours apart,
+// such as news categories (Components › Badges, review round 22).
+
+// Each tint: the brand colour mixed 15% into white behind, 40% for the
+// border, and the colour's dark shade for the text (at least 5:1).
+// Goldenrod's dark shade is too light for text, so its text is a darker
+// mix of it. Brick is left out (it reads as an error) and so is maroon
+// (it is for calls to action).
+$ucl-badge-tints: (
+  'lake': (
+    $ucl-lake,
+    $ucl-lake-dark,
+  ),
+  'ivy': (
+    $ucl-ivy,
+    $ucl-ivy-dark,
+  ),
+  'violet': (
+    $ucl-violet,
+    $ucl-violet-dark,
+  ),
+  'terracotta': (
+    $ucl-terracotta,
+    $ucl-terracotta-dark,
+  ),
+  'goldenrod': (
+    $ucl-goldenrod,
+    mix($ucl-goldenrod-dark, #000, 45%),
+  ),
+);
+
+/// A light brand-colour badge for tags whose colour means nothing, such as
+/// news categories: `.badge.badge-tint-lake`, or `-ivy`, `-violet`,
+/// `-terracotta` or `-goldenrod`. Pick the colour from the tag's name, so a
+/// tag has the same colour everywhere.
+@each $name, $colors in $ucl-badge-tints {
+  .badge-tint-#{$name} {
+    --bs-badge-color: #{nth($colors, 2)};
+
+    background-color: mix(nth($colors, 1), #fff, 15%);
+    border: var(--bs-border-width) solid mix(nth($colors, 1), #fff, 40%);
+  }
+}

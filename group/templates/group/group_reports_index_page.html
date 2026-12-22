@@ -1,6 +1,8 @@
-{% extends "base/intranet_base.html" %}
-{% load wagtailcore_tags %}
+{% extends "base/intranet_base_bs5.html" %}
+{% comment %}
+  A group's minutes or reports, by year (base/minutes_and_reports_index.html).
+{% endcomment %}
 
 {% block content %}
-    {% include "base/minutes_and_reports_index.html" %}
+  {% include "base/minutes_and_reports_index.html" %}
 {% endblock %}

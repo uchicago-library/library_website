@@ -30,12 +30,19 @@ test('a single-day timed event', () => {
   )
   assert.deepEqual(event, {
     title: 'Oct 29, 2026: Latex with Overleaf Pro: the Basics',
+    name: 'Latex with Overleaf Pro: the Basics',
     link: 'https://events.uchicago.edu/event/281164-latex-with-overleaf-pro-the-basics',
+    weekday: 'Thu',
+    month: 'Oct',
+    day: '29',
     startDate: 'Oct 29, 2026',
     startTime: '12:00 pm',
     endDate: 'Oct 29, 2026',
     endTime: '1:00 pm',
     multiDay: false,
+    online: false,
+    summary: '',
+    location: '',
   })
 })
 
@@ -56,12 +63,19 @@ test('an occurrence of a weekly series is a single-day event', () => {
   assert.equal(events.length, 2)
   assert.deepEqual(events[0], {
     title: 'Nov 2, 2026: Let’s Talk',
+    name: 'Let’s Talk',
     link: 'https://events.uchicago.edu/live/events/274857-lets-talk',
+    weekday: 'Mon',
+    month: 'Nov',
+    day: '2',
     startDate: 'Nov 2, 2026',
     startTime: '1:00 pm',
     endDate: 'Nov 2, 2026',
     endTime: '2:00 pm',
     multiDay: false,
+    online: false,
+    summary: '',
+    location: '',
   })
   assert.equal(events[1].startDate, 'Nov 9, 2026')
 })
@@ -77,12 +91,19 @@ test('per-day rows of a multi-day event collapse to one event', () => {
   assert.deepEqual(matches[0], {
     title:
       'Sep 8, 2026: Created Equal: The Premises and Promises of the Declaration of Independence',
+    name: 'Created Equal: The Premises and Promises of the Declaration of Independence',
     link: 'https://events.uchicago.edu/event/273314-created-equal-the-premises-and-promises-of-the',
+    weekday: 'Tue',
+    month: 'Sep',
+    day: '8',
     startDate: 'Sep 8, 2026',
     startTime: '9:00 am',
     endDate: 'Dec 11, 2026',
     endTime: '4:45 pm',
     multiDay: true,
+    online: false,
+    summary: '',
+    location: '',
   })
 })
 
@@ -381,4 +402,34 @@ test('an empty feed logs nothing', async t => {
   const { events, logged } = await load(t, respondWith(200, empty))
   assert.deepEqual(events, [])
   assert.deepEqual(logged, [])
+})
+
+test('the request asks for summaries and locations once', () => {
+  assert.equal(
+    EventsFeed.withResponseFields(FEED_URL),
+    FEED_URL + '/response_fields/summary,location',
+  )
+  assert.equal(
+    EventsFeed.withResponseFields(FEED_URL + '/'),
+    FEED_URL + '/response_fields/summary,location',
+  )
+  const named = FEED_URL + '/response_fields/summary'
+  assert.equal(EventsFeed.withResponseFields(named), named)
+})
+
+test('summaries and locations come as plain text', () => {
+  const feed = {
+    data: [
+      {
+        id: '1',
+        title: 'Talk',
+        date_iso: '2026-10-29T12:00:00-05:00',
+        summary: '<p>\n  A <em>short</em> talk &amp; tour.</p>',
+        location: 'Regenstein Library',
+      },
+    ],
+  }
+  const [event] = EventsFeed.parseEvents(feed, OCT_28_MORNING)
+  assert.equal(event.summary, 'A short talk & tour.')
+  assert.equal(event.location, 'Regenstein Library')
 })
