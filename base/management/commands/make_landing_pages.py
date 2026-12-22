@@ -12,7 +12,7 @@ Pages are found by their path on the default site, links by path too
 its banner image or an image already in its body. Sections without an image
 use the plain layout. The home page features its newest collection and
 exhibit in the featured widgets rather than its body
-(review rounds 16 and 17).
+(review rounds 16 and 17), and has no rich text widget (round 26).
 
 Each page gets a new revision, so its earlier content stays in its history
 (Wagtail: History › Revisions › Review this version, or Replace current
@@ -180,16 +180,8 @@ class Builder:
         return ids
 
 
-# The rich text widget ("Explore Research Guides" on production) and the
-# featured library expert, restored from the page's history if a run of this
-# command before review round 16 cleared them.
-RICH_TEXT_FIELDS = [
-    "rich_text_heading",
-    "rich_text",
-    "rich_text_link",
-    "rich_text_external_link",
-    "rich_text_link_text",
-]
+# The featured library expert, restored from the page's history if a run of
+# this command before review round 16 cleared it.
 EXPERT_FIELDS = [
     "featured_library_expert_fallback",
     "featured_library_experts",
@@ -209,9 +201,8 @@ def restore_from_history(page, fields, filled):
         if content.get(filled) in (None, "", "[]", []):
             continue
         for field in fields:
-            key = field + "_id" if field == "rich_text_link" else field
             if field in content:
-                setattr(page, key, content[field])
+                setattr(page, field, content[field])
         return True
     return False
 
@@ -220,8 +211,10 @@ def home(b, page):
     """
     The Minimalist home page mockup, as composed on dev in round 10, with
     the widgets of review rounds 16 and 17: the newest collection and exhibit
-    as featured sections, the expert and a research guide side by side, and
-    the rich text below them. No reusable content in the sidebar.
+    as featured sections, and the expert and a research guide side by side.
+    No rich text widget (production's "Explore Research Guides"; review
+    round 26): it's emptied if the page has one, and stays in the page's
+    history. No reusable content in the sidebar.
     """
     from lib_collections.models import CollectionPage, ExhibitPage
     from public.models import StandardPageIconLinkItem
@@ -243,9 +236,13 @@ def home(b, page):
     page.body = json.dumps([])
     page.collection_page = collection
     page.exhibit_page = exhibit
+    removed = "rich text widget" if page.has_richtext_widget else ""
+    page.rich_text_heading = ""
+    page.rich_text = ""
+    page.rich_text_link = None
+    page.rich_text_external_link = ""
+    page.rich_text_link_text = ""
     restored = []
-    if restore_from_history(page, RICH_TEXT_FIELDS, "rich_text"):
-        restored.append("rich text")
     if restore_from_history(page, EXPERT_FIELDS, "featured_library_expert_fallback"):
         restored.append("expert")
 
@@ -300,7 +297,8 @@ def home(b, page):
     return (
         f"featured: {', '.join(p.title for p in featured) or 'none found'}; "
         f"guide: {guide.title if guide else 'none found'}; "
-        f"restored: {', '.join(restored) or 'nothing needed'}"
+        f"restored: {', '.join(restored) or 'nothing needed'}; "
+        f"removed: {removed or 'nothing needed'}"
     )
 
 
