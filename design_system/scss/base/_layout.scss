@@ -16,9 +16,11 @@
 }
 
 /// A widget whose rich text is only ever lists of links, such as the
-/// sidebar's quick links: its lists have no bullets or indent, and its links
-/// no underline until hovered, since a column of underlines is hard to read
-/// and every item is plainly a link (review rounds 22 and 24). The rich text
+/// sidebar's quick links and social media: its lists have no bullets or
+/// indent, and its links take the text colour with no underline until
+/// hovered or focused, since a column of underlines is hard to read and every
+/// item is plainly a link (review rounds 22, 24 and 25). On a
+/// `.panel-highlight` that colour is white. The rich text
 /// can't take classes, so this reaches its lists from the wrapper, which
 /// `.list-unstyled` can't. Not for rich text that mixes links into prose.
 .link-list {
@@ -28,6 +30,7 @@
   }
 
   a:not(.btn) {
+    color: inherit;
     text-decoration: none;
 
     &:hover,
